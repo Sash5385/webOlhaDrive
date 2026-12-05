@@ -12,6 +12,13 @@ import { ThemeContext } from "./theme.js";
 const _backStack = [];
 let _ignorePops = 0;
 let _backListening = false;
+let _pendingBacks = 0; // закриті вікна, чий запис в історії ще не прибрали
+// Відкладено: якщо в тому ж рендері відкрилось інше вікно — воно перевикористає запис
+function _flushBacks() {
+  setTimeout(() => {
+    while (_pendingBacks > 0) { _pendingBacks--; _ignorePops++; window.history.back(); }
+  }, 0);
+}
 function _ensureBackListener() {
   if (_backListening || typeof window === "undefined") return;
   _backListening = true;
@@ -29,12 +36,13 @@ export function useBackClose(active, onClose) {
     _ensureBackListener();
     const entry = { popped: false, close: () => closeRef.current?.() };
     _backStack.push(entry);
-    window.history.pushState({ ui4Modal: true }, "");
+    if (_pendingBacks > 0) _pendingBacks--; // перевикористовуємо запис щойно закритого вікна
+    else window.history.pushState({ ui4Modal: true }, "");
     return () => {
       const idx = _backStack.indexOf(entry);
       if (idx >= 0) _backStack.splice(idx, 1);
       // Закрито не «назад», а кнопкою/тапом — прибираємо свій запис з історії
-      if (!entry.popped) { _ignorePops++; window.history.back(); }
+      if (!entry.popped) { _pendingBacks++; _flushBacks(); }
     };
   }, [active]);
 }
