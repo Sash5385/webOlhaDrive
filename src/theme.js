@@ -14,7 +14,7 @@ export const DARK = {
   BG: "#1c1d21", BG_DEEP: "#161719",
   SURFACE: "#26282c", SURF_HI: "#2e3034", SURF_LO: "#1f2125",
   BORDER: "rgba(255,255,255,0.06)",
-  TEXT: "#e8e8ea", DIM: "#8b8d93", FAINT: "#5a5c62",
+  TEXT: "#e8e8ea", DIM: "#a0a2a8", FAINT: "#7a7c83", // DIM/FAINT підсвітлено для контрасту (читабельність на сонці)
   ACCENT: "#ff5a3c", ACC_HI: "#ff7a5c",
   GREEN: "#7ed957", BLUE: "#5b9bff", PURPLE: "#c084fc",
   GOLD: "#f7c948", RED: "#ef4444", TEAL: "#2dd4bf",
@@ -31,7 +31,7 @@ export const LIGHT = {
   BG: "#efe2cf", BG_DEEP: "#e3d0b4",
   SURFACE: "#faf2e7", SURF_HI: "#fff8ef", SURF_LO: "#ecd9bf",
   BORDER: "rgba(92,42,26,0.14)",
-  TEXT: "#3a200f", DIM: "#7c5331", FAINT: "#a9845c",
+  TEXT: "#3a200f", DIM: "#6e4627", FAINT: "#8f6a44", // DIM/FAINT темніші для контрасту
   ACCENT: "#9c5a34", ACC_HI: "#b87142",
   GREEN: "#3a8c1e", BLUE: "#2060b8", PURPLE: "#7a3ab8",
   GOLD: "#9a7010", RED: "#c02020", TEAL: "#1a8878",

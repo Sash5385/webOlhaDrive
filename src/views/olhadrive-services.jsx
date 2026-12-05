@@ -41,7 +41,7 @@ const fmtDur = min => {
 };
 
 function Pill({ label, color, bg }) {
-  return <span style={{background:bg,color,padding:"3px 10px",borderRadius:8,fontSize:11,fontWeight:700,whiteSpace:"nowrap"}}>{label}</span>;
+  return <span style={{background:bg,color,padding:"3px 10px",borderRadius:8,fontSize:12,fontWeight:700,whiteSpace:"nowrap"}}>{label}</span>;
 }
 function Toggle({ on, onChange }) {
   return <div className={`toggle ${on?"on":""}`} onClick={()=>onChange(!on)}><div className="toggle-thumb"/></div>;
@@ -84,7 +84,7 @@ function SlotPreview({ svc, height=80 }) {
       display:"flex",flexDirection:"column",justifyContent:"space-between"
     }}>
       <div style={{fontSize:12,fontWeight:800,color:"#fff",textShadow:"0 1px 2px rgba(0,0,0,0.5)",position:"relative",zIndex:3}}>{svc.name}</div>
-      <div style={{fontSize:10,color:"rgba(255,255,255,0.8)",fontWeight:700,position:"relative",zIndex:3}}>{fmtDur(svc.duration)} · {svc.price} ₴</div>
+      <div style={{fontSize:11,color:"rgba(255,255,255,0.8)",fontWeight:700,position:"relative",zIndex:3}}>{fmtDur(svc.duration)} · {svc.price} ₴</div>
     </div>
   );
 }
@@ -137,17 +137,17 @@ function ServiceFormModal({ svc, onSave, onClose }) {
 
         {/* live slot preview */}
         <div style={{marginBottom:16}}>
-          <div style={{fontSize:10,color:"rgba(255,255,255,0.55)",letterSpacing:1.5,textTransform:"uppercase",marginBottom:8}}>ПОПЕРЕДНІЙ ПЕРЕГЛЯД СЛОТУ</div>
+          <div style={{fontSize:11,color:"rgba(255,255,255,0.55)",letterSpacing:1.5,textTransform:"uppercase",marginBottom:8}}>ПОПЕРЕДНІЙ ПЕРЕГЛЯД СЛОТУ</div>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
             <SlotPreview svc={form} height={72}/>
             <SlotPreview svc={{...form, duration:form.duration*2}} height={72}/>
           </div>
-          <div style={{fontSize:10,color:"rgba(255,255,255,0.55)",marginTop:4,textAlign:"center"}}>1 слот · 2 слоти (подвійний)</div>
+          <div style={{fontSize:11,color:"rgba(255,255,255,0.55)",marginTop:4,textAlign:"center"}}>1 слот · 2 слоти (подвійний)</div>
         </div>
 
         {/* name */}
         <div style={{marginBottom:14}}>
-          <div style={{fontSize:10,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:6}}>НАЗВА</div>
+          <div style={{fontSize:11,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:6}}>НАЗВА</div>
           <Inset style={{padding:"4px 14px"}}>
             <input value={form.name} onChange={e=>upd("name",e.target.value)}
               placeholder="Назва послуги..."
@@ -157,7 +157,7 @@ function ServiceFormModal({ svc, onSave, onClose }) {
 
         {/* type */}
         <div style={{marginBottom:14}}>
-          <div style={{fontSize:10,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:8}}>ТИП</div>
+          <div style={{fontSize:11,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:8}}>ТИП</div>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
             <Chip label="🏫 Автошкола" active={form.type==="school"}  onClick={()=>upd("type","school")} />
             <Chip label="🚗 Приватний" active={form.type==="private"} onClick={()=>upd("type","private")}/>
@@ -167,17 +167,17 @@ function ServiceFormModal({ svc, onSave, onClose }) {
         {/* duration + price */}
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:14}}>
           <div>
-            <div style={{fontSize:10,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:6}}>ТРИВАЛІСТЬ (хв)</div>
+            <div style={{fontSize:11,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:6}}>ТРИВАЛІСТЬ (хв)</div>
             <Inset style={{padding:"10px 14px",display:"flex",alignItems:"center",gap:6}}>
               <input type="number" value={form.duration} min={5} max={480}
                 onChange={e=>upd("duration",+e.target.value)}
                 style={{flex:1,background:"transparent",border:"none",outline:"none",color:TEXT,fontSize:18,fontWeight:800,width:60}}/>
-              <span style={{color:DIM,fontSize:11}}>хв</span>
+              <span style={{color:DIM,fontSize:12}}>хв</span>
             </Inset>
             <div style={{display:"flex",gap:5,marginTop:6,flexWrap:"wrap"}}>
               {[30,60,90,120,180].map(v=>(
                 <button key={v} onClick={()=>upd("duration",v)} style={{
-                  padding:"4px 8px",borderRadius:8,border:"none",cursor:"pointer",fontSize:11,fontWeight:700,
+                  padding:"4px 8px",borderRadius:8,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,
                   background:form.duration===v?`linear-gradient(165deg,${ACC_HI},${ACCENT})`:`linear-gradient(135deg,${SURF_HI},${SURFACE})`,
                   color:form.duration===v?"#fff":DIM, boxShadow:SO
                 }}>{v}</button>
@@ -185,7 +185,7 @@ function ServiceFormModal({ svc, onSave, onClose }) {
             </div>
           </div>
           <div>
-            <div style={{fontSize:10,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:6}}>ЦІНА (₴)</div>
+            <div style={{fontSize:11,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:6}}>ЦІНА (₴)</div>
             <Inset style={{padding:"10px 14px",display:"flex",alignItems:"center",gap:6}}>
               <input type="number" value={form.price} min={0}
                 onChange={e=>upd("price",+e.target.value)}
@@ -197,7 +197,7 @@ function ServiceFormModal({ svc, onSave, onClose }) {
 
         {/* scheduled price change */}
         <div style={{marginBottom:14}}>
-          <div style={{fontSize:10,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:6}}>ЗАПЛАНОВАНА ЗМІНА ЦІНИ (опційно)</div>
+          <div style={{fontSize:11,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:6}}>ЗАПЛАНОВАНА ЗМІНА ЦІНИ (опційно)</div>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr auto",gap:10,alignItems:"center"}}>
             <Inset style={{padding:"8px 12px"}}>
               <input type="date" value={form.nextPriceFrom||""} onChange={e=>upd("nextPriceFrom", e.target.value||null)}
@@ -217,7 +217,7 @@ function ServiceFormModal({ svc, onSave, onClose }) {
             )}
           </div>
           {form.nextPrice != null && form.nextPriceFrom && (
-            <div style={{fontSize:10,color:"rgba(255,255,255,0.55)",marginTop:6}}>
+            <div style={{fontSize:11,color:"rgba(255,255,255,0.55)",marginTop:6}}>
               З {form.nextPriceFrom} ціна автоматично стане {form.nextPrice}₴ для записів на уроки з цією датою й пізніше.
             </div>
           )}
@@ -225,7 +225,7 @@ function ServiceFormModal({ svc, onSave, onClose }) {
 
         {/* color */}
         <div style={{marginBottom:20}}>
-          <div style={{fontSize:10,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:8}}>КОЛІР СЛОТУ</div>
+          <div style={{fontSize:11,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:8}}>КОЛІР СЛОТУ</div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:8}}>
             {PALETTE.map(p=>(
               <button key={p.id} title={p.name} onClick={()=>upd("colorId",p.id)} style={{
@@ -364,7 +364,7 @@ function ServiceCard({ svc, isDragging, onEdit, onToggle, onDelete, dragHandlePr
             borderRight:i<arr.length-1?`1px solid ${BORDER}`:"none"
           }}>
             <div style={{fontSize:13,fontWeight:800,color:m.c}}>{m.val}</div>
-            <div style={{fontSize:9,color:FAINT,marginTop:2,letterSpacing:0.5,textTransform:"uppercase"}}>{m.label}</div>
+            <div style={{fontSize:11,color:FAINT,marginTop:2,letterSpacing:0.5,textTransform:"uppercase"}}>{m.label}</div>
           </div>
         ))}
       </div>
@@ -375,7 +375,7 @@ function ServiceCard({ svc, isDragging, onEdit, onToggle, onDelete, dragHandlePr
           {svc.description && <div style={{fontSize:12,color:DIM,fontStyle:"italic"}}>"{svc.description}"</div>}
           {svc.accessCats.length>0 && (
             <div style={{display:"flex",gap:5,alignItems:"center",flexWrap:"wrap"}}>
-              <span style={{fontSize:10,color:FAINT,flexShrink:0}}>Доступ:</span>
+              <span style={{fontSize:11,color:FAINT,flexShrink:0}}>Доступ:</span>
               {svc.accessCats.map(id=>{const cc=CATEGORIES[id];return cc?<Pill key={id} label={cc.name} color={cc.color} bg={`${cc.color}22`}/>:null;})}
             </div>
           )}
@@ -441,7 +441,7 @@ function ServiceRow({ svc, onEdit, onToggle, onDelete, dragHandleProps, isDraggi
           <div onClick={stop} {...dragHandleProps} style={{cursor:"grab",touchAction:"none",opacity:0.6,flexShrink:0}}>{Ic.drag(18)}</div>
           <div style={{minWidth:0}}>
             <div style={{fontSize:13.5,fontWeight:800,color:"#fff",textShadow:"0 1px 3px rgba(0,0,0,0.5)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{svc.name}</div>
-            <div style={{fontSize:10,color:"rgba(255,255,255,0.78)",fontWeight:700,marginTop:1,display:"flex",gap:5,alignItems:"center",flexWrap:"wrap"}}>
+            <div style={{fontSize:11,color:"rgba(255,255,255,0.78)",fontWeight:700,marginTop:1,display:"flex",gap:5,alignItems:"center",flexWrap:"wrap"}}>
               <span>{svc.type==="school"?"🏫 Автошкола":"🚗 Приватний"}</span>
               {svc.archived && <Pill label="Архів" color="#fff" bg="rgba(0,0,0,0.28)"/>}
               {!svc.active && !svc.archived && <Pill label="Вимкнена" color="#fff" bg="rgba(0,0,0,0.28)"/>}
@@ -452,18 +452,18 @@ function ServiceRow({ svc, onEdit, onToggle, onDelete, dragHandleProps, isDraggi
       </div>
 
       <div style={{position:"relative",zIndex:2,display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:6}}>
-        <div style={{fontSize:10.5,color:"rgba(255,255,255,0.85)",fontWeight:700}}>{fmtDur(svc.duration)} · {svc.lessons} уроків</div>
+        <div style={{fontSize:11.5,color:"rgba(255,255,255,0.85)",fontWeight:700}}>{fmtDur(svc.duration)} · {svc.lessons} уроків</div>
         <div onClick={stop}><Toggle on={svc.active&&!svc.archived} onChange={v=>onToggle(svc.id,v)}/></div>
       </div>
 
       {hasInstructions && (
-        <button onClick={e=>{stop(e);setOpen(v=>!v);}} style={{position:"relative",zIndex:2,background:"rgba(0,0,0,0.22)",border:"none",borderRadius:7,cursor:"pointer",marginTop:6,padding:"4px 7px",color:"rgba(255,255,255,0.85)",fontSize:10,fontWeight:700,display:"flex",alignItems:"center",gap:5}}>
+        <button onClick={e=>{stop(e);setOpen(v=>!v);}} style={{position:"relative",zIndex:2,background:"rgba(0,0,0,0.22)",border:"none",borderRadius:7,cursor:"pointer",marginTop:6,padding:"4px 7px",color:"rgba(255,255,255,0.85)",fontSize:11,fontWeight:700,display:"flex",alignItems:"center",gap:5}}>
           📋 Інструкція
           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" style={{transform:open?"rotate(180deg)":"none",transition:"transform .2s"}}><polyline points="6 9 12 15 18 9"/></svg>
         </button>
       )}
       {open && hasInstructions && (
-        <div onClick={stop} style={{position:"relative",zIndex:2,marginTop:5,padding:"7px 9px",borderRadius:9,background:"rgba(0,0,0,0.22)",fontSize:11,color:"rgba(255,255,255,0.9)",lineHeight:1.5}}>{svc.instructions}</div>
+        <div onClick={stop} style={{position:"relative",zIndex:2,marginTop:5,padding:"7px 9px",borderRadius:9,background:"rgba(0,0,0,0.22)",fontSize:12,color:"rgba(255,255,255,0.9)",lineHeight:1.5}}>{svc.instructions}</div>
       )}
     </div>
   );

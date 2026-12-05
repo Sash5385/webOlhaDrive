@@ -145,7 +145,7 @@ function Row({ label, hint, children, last, color, compact }) {
     <div className="fog-row" style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,minHeight:56,padding:"9px 0"}}>
       <div style={{flex:1,minWidth:0}}>
         <div style={{fontSize:14,fontWeight:600,color:TEXT}}>{label}</div>
-        {hint && <div style={{fontSize:11.5,color:DIM,marginTop:2,lineHeight:1.35}}>{hint}</div>}
+        {hint && <div style={{fontSize:12.5,color:DIM,marginTop:2,lineHeight:1.35}}>{hint}</div>}
       </div>
       <div style={{flexShrink:0}}>{children}</div>
     </div>
@@ -175,7 +175,7 @@ function RowBlock({ label, hint, children, last, color }) {
   if (FOG) return (
     <div className="fog-row" style={{padding:"9px 0"}}>
       <div style={{fontSize:14,fontWeight:600,color:TEXT}}>{label}</div>
-      {hint && <div style={{fontSize:11.5,color:DIM,marginTop:2,lineHeight:1.35}}>{hint}</div>}
+      {hint && <div style={{fontSize:12.5,color:DIM,marginTop:2,lineHeight:1.35}}>{hint}</div>}
       <div style={{marginTop:8}}>{children}</div>
     </div>
   );
@@ -188,7 +188,7 @@ function RowBlock({ label, hint, children, last, color }) {
       marginBottom: last ? 0 : 6,
     }}>
       <div style={{fontSize:13,fontWeight:700,color:PK.main,marginBottom:hint?2:8}}>{label}</div>
-      {hint && <div style={{fontSize:10,color:PK.sub,marginBottom:8,lineHeight:1.35}}>{hint}</div>}
+      {hint && <div style={{fontSize:11,color:PK.sub,marginBottom:8,lineHeight:1.35}}>{hint}</div>}
       {children}
     </div>
   );
@@ -203,7 +203,7 @@ function Chip({ label, active, onClick, equal }) {
   );
   return (
     <button onClick={onClick} style={{
-      ...eq,padding:"6px 12px",borderRadius:9,border:"none",cursor:"pointer",fontSize:11,fontWeight:700,
+      ...eq,padding:"6px 12px",borderRadius:9,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,
       background:active?`linear-gradient(145deg,${ACC_HI},${ACCENT})`:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,
       color:active?"#fff":DIM,boxShadow:active?"none":SO,
     }}>{label}</button>
@@ -219,8 +219,8 @@ function Info({ title, text, color }) {
       border:`1px solid ${c}30`,
       borderRadius:10,padding:"10px 12px",marginTop:2,marginBottom:10,
     }}>
-      <div style={{fontSize:11,fontWeight:700,color:c,marginBottom:4}}>💡 {title}</div>
-      <div style={{fontSize:11,color:DIM,lineHeight:1.6,whiteSpace:"pre-line"}}>{text}</div>
+      <div style={{fontSize:12,fontWeight:700,color:c,marginBottom:4}}>💡 {title}</div>
+      <div style={{fontSize:12,color:DIM,lineHeight:1.6,whiteSpace:"pre-line"}}>{text}</div>
     </div>
   );
 }
@@ -335,7 +335,7 @@ function WeekScheduleEditor({ weekSchedule, updDay, setWeek, step = 5, setStep }
     : d));
   return (
     <div style={{paddingTop:10}}>
-      <div style={{fontSize:11,color:PK.main,letterSpacing:1.2,textTransform:"uppercase",marginBottom:10,textAlign:"center"}}>Тижневий шаблон</div>
+      <div style={{fontSize:12,color:PK.main,letterSpacing:1.2,textTransform:"uppercase",marginBottom:10,textAlign:"center"}}>Тижневий шаблон</div>
       <div style={{display:"flex",gap:5,marginBottom:10}}>
         {DAY_NAMES.map((n, i) => {
           const d = weekSchedule[i];
@@ -353,7 +353,7 @@ function WeekScheduleEditor({ weekSchedule, updDay, setWeek, step = 5, setStep }
               transform:on?"translateY(-2px)":"none",transition:"all .15s",
             }}>
               <span style={{fontSize:14,fontWeight:800,color:on?"#0b1a08":d.enabled?"#fff":FAINT}}>{n}</span>
-              <span style={{fontSize:10,fontWeight:700,color:on?"#0b1a08":FAINT}}>{d.enabled ? `${hrs(d)}г` : "—"}</span>
+              <span style={{fontSize:11,fontWeight:700,color:on?"#0b1a08":FAINT}}>{d.enabled ? `${hrs(d)}г` : "—"}</span>
             </button>
           );
         })}
@@ -388,7 +388,7 @@ function WeekScheduleEditor({ weekSchedule, updDay, setWeek, step = 5, setStep }
             </div>
           )}
           <div style={{marginTop:14,padding:"0 4px"}}>
-            <div style={{fontSize:11,fontWeight:800,letterSpacing:1.2,color:DIM,marginBottom:6}}>СЛОТИ ДНЯ · {slots.length}</div>
+            <div style={{fontSize:12,fontWeight:800,letterSpacing:1.2,color:DIM,marginBottom:6}}>СЛОТИ ДНЯ · {slots.length}</div>
             <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(64px,1fr))",gap:5}}>
               {slots.map(m => (
                 <span key={m} style={{textAlign:"center",fontSize:12,fontWeight:800,padding:"4px 8px",borderRadius:8,color:TEXT,
@@ -396,7 +396,7 @@ function WeekScheduleEditor({ weekSchedule, updDay, setWeek, step = 5, setStep }
               ))}
             </div>
             {gaps.map((g, i) => (
-              <div key={i} style={{fontSize:11,color:GOLD,marginTop:6}}>⚠ {fmt(g[0]/60)}–{fmt(g[1]/60)} без слота (не вміщається урок 1 год)</div>
+              <div key={i} style={{fontSize:12,color:GOLD,marginTop:6}}>⚠ {fmt(g[0]/60)}–{fmt(g[1]/60)} без слота (не вміщається урок 1 год)</div>
             ))}
           </div>
         </>)}
@@ -692,7 +692,7 @@ select{color-scheme:${isKava?"light":"dark"}}
         const stColor = !st ? DIM : !st.ok ? RED : ageH > 26 ? GOLD : GREEN;
         const stText = !st ? "Ще не було жодного бекапу" : !st.ok ? `Помилка: ${st.error || "невідома"}` : ageH > 26 ? "Останній бекап старший за добу" : "Усе гаразд";
         const fmtSize = b => b >= 1048576 ? `${(b / 1048576).toFixed(1)} МБ` : `${Math.max(1, Math.round(b / 1024))} КБ`;
-        const btn = (color) => ({padding:"6px 12px",borderRadius:8,border:"none",cursor:"pointer",fontSize:11,fontWeight:700,background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color,boxShadow:SO});
+        const btn = (color) => ({padding:"6px 12px",borderRadius:8,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color,boxShadow:SO});
         return (
         <div>
           {showHint && <Info color={TEAL} title="Резервні копії" text="Щоночі о 03:17 уся база (записи, учні, чати, налаштування) зберігається у Cloud Storage. Лишаються 30 останніх копій. Кнопка «Зробити зараз» — додатковий бекап, напр. перед великими змінами. Відновлення — лише вручну через консоль Firebase."/>}
@@ -701,22 +701,22 @@ select{color-scheme:${isKava?"light":"dark"}}
               <span style={{width:10,height:10,borderRadius:"50%",background:stColor,boxShadow:`0 0 8px ${stColor}`,flexShrink:0}}/>
               <div style={{fontSize:13,fontWeight:800,color:TEXT,wordBreak:"break-word"}}>{stText}</div>
             </div>
-            {st?.at && <div style={{fontSize:11,color:DIM,marginTop:6}}>
+            {st?.at && <div style={{fontSize:12,color:DIM,marginTop:6}}>
               Останній: {new Date(st.at).toLocaleString("uk-UA")} · {st.trigger === "manual" ? "вручну" : "за розкладом"}{st.ok ? ` · ${st.sizeKB} КБ (база ${st.rawKB} КБ) · ${((st.ms || 0) / 1000).toFixed(1)} с` : ""}
             </div>}
-            <div style={{fontSize:11,color:DIM,marginTop:2}}>Версія застосунку: {APP_VERSION}</div>
+            <div style={{fontSize:12,color:DIM,marginTop:2}}>Версія застосунку: {APP_VERSION}</div>
           </div>
           <div style={{display:"flex",justifyContent:"flex-end",marginBottom:10}}>
             <button disabled={!!backupBusy} onClick={runBackupNow} style={{...btn(TEAL),opacity:backupBusy?0.6:1}}>{backupBusy === "now" ? "⏳ Створюємо..." : "💾 Зробити зараз"}</button>
           </div>
-          <div style={{fontSize:11,fontWeight:800,color:DIM,margin:"4px 2px 6px"}}>Версії ({files.length})</div>
+          <div style={{fontSize:12,fontWeight:800,color:DIM,margin:"4px 2px 6px"}}>Версії ({files.length})</div>
           {files.length === 0 ? (
             <div style={{textAlign:"center",padding:"18px 12px",color:DIM,fontSize:12}}>Поки немає збережених копій</div>
           ) : files.map(f => (
             <div key={f.file} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,padding:"8px 12px",borderRadius:11,marginBottom:6,background:SURF_LO,boxShadow:SI}}>
               <div style={{minWidth:0}}>
                 <div style={{fontSize:12,fontWeight:800,color:TEXT,wordBreak:"break-all"}}>{f.file.split("/").pop().replace(".json.gz", "")}</div>
-                <div style={{fontSize:10,color:FAINT}}>{new Date(f.at).toLocaleString("uk-UA")} · {fmtSize(f.size || 0)}</div>
+                <div style={{fontSize:11,color:FAINT}}>{new Date(f.at).toLocaleString("uk-UA")} · {fmtSize(f.size || 0)}</div>
               </div>
               <button disabled={!!backupBusy} onClick={() => downloadBackup(f.file)} style={{...btn(DIM),flexShrink:0,opacity:backupBusy?0.6:1}}>{backupBusy === f.file ? "⏳" : "⬇️"}</button>
             </div>
@@ -784,14 +784,14 @@ select{color-scheme:${isKava?"light":"dark"}}
           <div style={{borderRadius:10,padding:"10px",marginTop:5,background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,boxShadow:SO,display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}>
             <div style={{minWidth:0}}>
               <div style={{fontSize:12,color:DIM}}>Час у слоті</div>
-              <div style={{fontSize:10,color:DIM,opacity:0.7,marginTop:2}}>Показувати "з–до" всередині слотів у графіку</div>
+              <div style={{fontSize:11,color:DIM,opacity:0.7,marginTop:2}}>Показувати "з–до" всередині слотів у графіку</div>
             </div>
             <Toggle color={svColor(settings.showSlotTimes !== false)} on={settings.showSlotTimes !== false} onChange={v=>upd("showSlotTimes",v)}/>
           </div>
           <div style={{borderRadius:10,padding:"10px",marginTop:5,background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,boxShadow:SO,display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}>
             <div style={{minWidth:0}}>
               <div style={{fontSize:12,color:DIM}}>Автокольори учнів</div>
-              <div style={{fontSize:10,color:DIM,opacity:0.7,marginTop:2}}>Увімкнено — кольори слотів розподіляються автоматично. Вимкнено — колір задається вручну в картці учня</div>
+              <div style={{fontSize:11,color:DIM,opacity:0.7,marginTop:2}}>Увімкнено — кольори слотів розподіляються автоматично. Вимкнено — колір задається вручну в картці учня</div>
             </div>
             <Toggle color={svColor(settings.autoStudentColors !== false)} on={settings.autoStudentColors !== false} onChange={v=>upd("autoStudentColors",v)}/>
           </div>
@@ -809,7 +809,7 @@ select{color-scheme:${isKava?"light":"dark"}}
               {cleaning ? "Очищення..." : "🧹 Очистити сирітські слоти"}
             </button>
             {cleanResult !== null && (
-              <div style={{fontSize:11, color:DIM, marginTop:6, textAlign:"center"}}>
+              <div style={{fontSize:12, color:DIM, marginTop:6, textAlign:"center"}}>
                 {cleanResult === "Помилка" ? "Помилка при очищенні" : `Видалено: ${cleanResult}`}
               </div>
             )}
@@ -828,7 +828,7 @@ select{color-scheme:${isKava?"light":"dark"}}
               {restoring ? "Відновлення..." : "🔄 Відновити позначки зайнятості"}
             </button>
             {restoreResult !== null && (
-              <div style={{fontSize:11, color:DIM, marginTop:6, textAlign:"center"}}>
+              <div style={{fontSize:12, color:DIM, marginTop:6, textAlign:"center"}}>
                 {restoreResult === "Помилка" ? "Помилка при відновленні" : `Позначено: ${restoreResult}`}
               </div>
             )}
@@ -870,7 +870,7 @@ select{color-scheme:${isKava?"light":"dark"}}
         <div>
           {showHint && <Info color={GREEN} title={t('set.queue.info_t')} text={t('set.queue.info')}/>}
           <div style={{paddingTop:2}}>
-            <div style={{fontSize:9,color:"#fff",letterSpacing:1,textTransform:"uppercase",marginBottom:8,textAlign:"center"}}>{t('set.queue.mode')}</div>
+            <div style={{fontSize:11,color:"#fff",letterSpacing:1,textTransform:"uppercase",marginBottom:8,textAlign:"center"}}>{t('set.queue.mode')}</div>
             {[
               {k:"fifo",      label:t('set.queue.fifo'),   hint:t('set.queue.fifo_h')   },
               {k:"broadcast", label:t('set.queue.bc'),     hint:t('set.queue.bc_h')     },
@@ -910,7 +910,7 @@ select{color-scheme:${isKava?"light":"dark"}}
         <div>
           {showHint && <Info color={GOLD} title={t('set.auto.info_t')} text={t('set.auto.info')}/>}
           <div style={{paddingTop:10,display:"flex",flexDirection:"column",gap:5}}>
-            <div style={{fontSize:9,color:"#fff",letterSpacing:1,textTransform:"uppercase",marginBottom:2,textAlign:"center"}}>{t('set.auto.reminder')}</div>
+            <div style={{fontSize:11,color:"#fff",letterSpacing:1,textTransform:"uppercase",marginBottom:2,textAlign:"center"}}>{t('set.auto.reminder')}</div>
             {reminders.map((r,i)=>(
               <div key={i} style={{
                 display:"flex",alignItems:"center",gap:8,
@@ -919,11 +919,12 @@ select{color-scheme:${isKava?"light":"dark"}}
                 borderRadius:10,padding:"7px 10px",
               }}>
                 <SmallToggle color={svColor(r.enabled)} on={r.enabled} onChange={v=>updReminder(i,{enabled:v})}/>
-                <span style={{fontSize:12,color:DIM,flex:1}}>
-                  {lang==="en"?"Reminder":"Нагадування"} #{i+1}
+                <span style={{fontSize:12,color:DIM,flexShrink:0,marginRight:"auto",whiteSpace:"nowrap"}}>
+                  {/* заголовок «Нагадування» вже над списком — тут лише номер */}
+                  {lang==="en"?"#":"№"}{i+1}
                 </span>
                 <NumInput value={r.hoursBefore} onChange={v=>updReminder(i,{hoursBefore:v})} min={1} max={168} suffix={` ${t('hr')}`}/>
-                <span style={{fontSize:11,color:FAINT}}>{t('set.auto.rem_h')}</span>
+                <span style={{fontSize:12,color:FAINT,flexShrink:0,whiteSpace:"nowrap"}}>{lang==="en"?"before":"до уроку"}</span>
               </div>
             ))}
           </div>
@@ -997,28 +998,28 @@ select{color-scheme:${isKava?"light":"dark"}}
       case "errors": return (
         <div>
           {renderBackup()}
-          <div style={{fontSize:11,fontWeight:800,color:DIM,margin:"14px 2px 6px"}}>Журнал помилок</div>
+          <div style={{fontSize:12,fontWeight:800,color:DIM,margin:"14px 2px 6px"}}>Журнал помилок</div>
           {showHint && <Info color={RED} title="Помилки" text="Необроблені помилки з адмінки та застосунку учня. Однакові помилки групуються (×N). Журнал зберігається 14 днів."/>}
           {errorLog.length === 0 ? (
             <div style={{textAlign:"center",padding:"24px 12px",color:DIM,fontSize:12}}>Помилок немає 🎉</div>
           ) : (
             <>
               <div style={{display:"flex",justifyContent:"flex-end",gap:8,marginBottom:10,flexWrap:"wrap"}}>
-                <button onClick={copyErrorsReport} style={{padding:"6px 12px",borderRadius:8,border:"none",cursor:"pointer",fontSize:11,fontWeight:700,background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:DIM,boxShadow:SO}}>📋 Копіювати для Claude</button>
-                <button onClick={()=>{ if (window.confirm("Очистити журнал помилок?")) remove(ref(db, "system/errorLog")).catch(() => {}); }} style={{padding:"6px 12px",borderRadius:8,border:"none",cursor:"pointer",fontSize:11,fontWeight:700,background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:RED,boxShadow:SO}}>Очистити все</button>
+                <button onClick={copyErrorsReport} style={{padding:"6px 12px",borderRadius:8,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:DIM,boxShadow:SO}}>📋 Копіювати для Claude</button>
+                <button onClick={()=>{ if (window.confirm("Очистити журнал помилок?")) remove(ref(db, "system/errorLog")).catch(() => {}); }} style={{padding:"6px 12px",borderRadius:8,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:RED,boxShadow:SO}}>Очистити все</button>
               </div>
               {errorLog.slice(0, 100).map(e => (
                 <div key={e.id} style={{padding:"10px 12px",borderRadius:11,marginBottom:6,background:SURF_LO,boxShadow:SI,opacity:e.fresh?1:0.6}}>
                   <div style={{display:"flex",justifyContent:"space-between",gap:8,alignItems:"flex-start"}}>
                     <div style={{minWidth:0,fontSize:13,fontWeight:800,color:TEXT,wordBreak:"break-word"}}>{e.message}</div>
-                    <div style={{fontSize:11,fontWeight:800,color:RED,flexShrink:0}}>×{e.count || 1}</div>
+                    <div style={{fontSize:12,fontWeight:800,color:RED,flexShrink:0}}>×{e.count || 1}</div>
                   </div>
-                  <div style={{fontSize:11,color:DIM,marginTop:4,wordBreak:"break-word"}}>
+                  <div style={{fontSize:12,color:DIM,marginTop:4,wordBreak:"break-word"}}>
                     {e.app === "client" ? "учень" : e.app === "server" ? "сервер" : "адмінка"} · {e.version} · {e.url} · {new Date(e.last).toLocaleString("uk-UA")}
                   </div>
-                  {e.stack && <pre style={{fontSize:10,color:FAINT,whiteSpace:"pre-wrap",wordBreak:"break-all",margin:"8px 0 0",maxHeight:120,overflow:"auto"}}>{e.stack}</pre>}
-                  <div style={{fontSize:10,color:FAINT,marginTop:6,wordBreak:"break-word"}}>{e.ua}</div>
-                  <button onClick={()=>remove(ref(db, `system/errorLog/${e.id}`)).catch(() => {})} style={{marginTop:8,padding:"4px 10px",borderRadius:8,border:"none",cursor:"pointer",fontSize:11,fontWeight:700,background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:DIM,boxShadow:SO}}>✓ Виправлено</button>
+                  {e.stack && <pre style={{fontSize:11,color:FAINT,whiteSpace:"pre-wrap",wordBreak:"break-all",margin:"8px 0 0",maxHeight:120,overflow:"auto"}}>{e.stack}</pre>}
+                  <div style={{fontSize:11,color:FAINT,marginTop:6,wordBreak:"break-word"}}>{e.ua}</div>
+                  <button onClick={()=>remove(ref(db, `system/errorLog/${e.id}`)).catch(() => {})} style={{marginTop:8,padding:"4px 10px",borderRadius:8,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:DIM,boxShadow:SO}}>✓ Виправлено</button>
                 </div>
               ))}
             </>
@@ -1042,9 +1043,9 @@ select{color-scheme:${isKava?"light":"dark"}}
               </div>
               {rv.text && <div style={{fontSize:12,color:DIM,lineHeight:1.5,marginBottom:6}}>{rv.text}</div>}
               <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-                <div style={{fontSize:10,color:FAINT}}>{rv.createdAt ? new Date(rv.createdAt).toLocaleDateString("uk-UA") : ""}</div>
+                <div style={{fontSize:11,color:FAINT}}>{rv.createdAt ? new Date(rv.createdAt).toLocaleDateString("uk-UA") : ""}</div>
                 <button onClick={()=>toggleReviewHidden(rv)} style={{
-                  padding:"4px 10px",borderRadius:8,border:"none",cursor:"pointer",fontSize:11,fontWeight:700,
+                  padding:"4px 10px",borderRadius:8,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,
                   background:rv.status==="hidden"?`linear-gradient(145deg,${GREEN},${GREEN})`:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,
                   color:rv.status==="hidden"?"#fff":DIM,boxShadow:rv.status==="hidden"?"none":SO,
                 }}>{rv.status==="hidden"?"Показати":"Сховати"}</button>
@@ -1165,7 +1166,7 @@ select{color-scheme:${isKava?"light":"dark"}}
             margin:"12px 14px 0", padding:"12px 14px", borderRadius:14,
             background:SURF_HI, border:`1px solid ${BORDER}`, boxShadow:SI,
           }}>
-            <div style={{fontSize:11, fontWeight:800, color:DIM, textTransform:"uppercase", letterSpacing:0.5, marginBottom:4}}>Підписка</div>
+            <div style={{fontSize:12, fontWeight:800, color:DIM, textTransform:"uppercase", letterSpacing:0.5, marginBottom:4}}>Підписка</div>
             <div style={{fontSize:14, fontWeight:700, color:statusColor}}>{statusLabel}</div>
             {daysLeft != null && !blocked && (
               <div style={{fontSize:12, color:DIM, marginTop:2}}>Залишилось днів: {daysLeft}</div>

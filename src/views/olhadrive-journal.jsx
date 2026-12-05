@@ -177,7 +177,7 @@ function LoginsSheet({ events, prevReadAt, onClose, theme }) {
                       {isNew && <div style={{width:5,height:5,borderRadius:"50%",flexShrink:0,background:"#fff",boxShadow:"0 0 4px #fff"}}/>}
                     </div>
                     {ev.name && ev.phone && (
-                      <div style={{fontSize:10.5,marginTop:2,color:"rgba(255,255,255,0.7)"}}>{ev.phone}</div>
+                      <div style={{fontSize:11.5,marginTop:2,color:"rgba(255,255,255,0.7)"}}>{ev.phone}</div>
                     )}
                   </div>
                 </div>
@@ -268,7 +268,7 @@ function EventDetailSheet({ ev, meta, onClose, theme }) {
               fontSize:20,
             }}>{meta.icon}</div>
             <div style={{flex:1}}>
-              <div style={{fontSize:11,color:theme.FAINT,marginBottom:2}}>{formatDT(ev.ts)}</div>
+              <div style={{fontSize:12,color:theme.FAINT,marginBottom:2}}>{formatDT(ev.ts)}</div>
               <div style={{fontSize:15,fontWeight:700,color:meta.color}}>{meta.label}</div>
             </div>
             <div
@@ -302,7 +302,7 @@ function InfoRow({ label, value, theme, valueStyle = {} }) {
       border:`1px solid ${theme.BORDER}`,
       padding:"10px 14px",
     }}>
-      <div style={{fontSize:10,color:theme.FAINT,letterSpacing:1,marginBottom:4}}>{label}</div>
+      <div style={{fontSize:11,color:theme.FAINT,letterSpacing:1,marginBottom:4}}>{label}</div>
       <div style={{fontSize:14,fontWeight:600,color:theme.DIM,...valueStyle}}>{value}</div>
     </div>
   );
@@ -427,7 +427,7 @@ export default function JournalView() {
 
       {/* Type filter — stat tiles */}
       <div style={{ display:"flex", justifyContent:"flex-end", marginBottom:6 }}>
-        <span style={{fontSize:10,color:FAINT}}>{bySection.length} {noun(bySection.length)}</span>
+        <span style={{fontSize:11,color:FAINT}}>{bySection.length} {noun(bySection.length)}</span>
       </div>
       <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:6, marginBottom:12 }}>
         {[
@@ -449,7 +449,7 @@ export default function JournalView() {
               transition:"all .15s",
             }}>
               <div style={{fontSize:15,fontWeight:800,color: active ? "#fff" : color}}>{count}</div>
-              <div style={{fontSize:9,fontWeight:700,letterSpacing:0.5,marginTop:2,color: active ? "rgba(255,255,255,0.8)" : FAINT}}>{lbl}</div>
+              <div style={{fontSize:11,fontWeight:700,letterSpacing:0.5,marginTop:2,color: active ? "rgba(255,255,255,0.8)" : FAINT}}>{lbl}</div>
             </button>
           );
         })}
@@ -474,7 +474,7 @@ export default function JournalView() {
             <div style={{width:28,height:3,borderRadius:2,background:glow(0.10),flexShrink:0}}/>
             <span style={{fontSize:13,fontWeight:800,color:"#fff",letterSpacing:1,textTransform:"uppercase",flexShrink:0}}>{group.label}</span>
             <div style={{flex:1,height:1,background:BORDER}}/>
-            <span style={{fontSize:9,color:FAINT,flexShrink:0}}>{group.evs.length} {noun(group.evs.length)}</span>
+            <span style={{fontSize:11,color:FAINT,flexShrink:0}}>{group.evs.length} {noun(group.evs.length)}</span>
           </div>
 
           {/* Events — tinted cards, big time on the left */}
@@ -510,7 +510,7 @@ export default function JournalView() {
                     }}>{ev.name}</span>
                     {isNew && <div style={{width:5,height:5,borderRadius:"50%",flexShrink:0,background:"#fff",boxShadow:"0 0 4px #fff"}}/>}
                   </div>
-                  <div style={{fontSize:10.5,marginTop:2,fontWeight:700,color:"rgba(255,255,255,0.8)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
+                  <div style={{fontSize:11.5,marginTop:2,fontWeight:700,color:"rgba(255,255,255,0.8)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
                     {prefix} {meta.label}
                     {ev.slot && <span> · {ev.slot}</span>}
                     {byLabel && <span> · {byLabel}</span>}
@@ -546,7 +546,7 @@ export default function JournalView() {
               <div style={{
                 position:"absolute",top:-4,right:-4,
                 background:theme.PURPLE,color:"#fff",borderRadius:10,
-                padding:"1px 5px",fontSize:9,fontWeight:800,
+                padding:"1px 5px",fontSize:11,fontWeight:800,
                 boxShadow:`0 0 8px ${theme.PURPLE}88`,lineHeight:1.4,
               }}>{loginBadge}</div>
             )}

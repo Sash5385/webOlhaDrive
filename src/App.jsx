@@ -113,7 +113,7 @@ function InstallBanner({ theme }) {
       <div style={{fontSize:24, flexShrink:0}}>📲</div>
       <div style={{flex:1, minWidth:0}}>
         <div style={{fontSize:13, fontWeight:800, color:theme.TEXT}}>Встановіть застосунок</div>
-        <div style={{fontSize:11, color:theme.DIM, marginTop:2}}>
+        <div style={{fontSize:12, color:theme.DIM, marginTop:2}}>
           {ios && !deferredPrompt ? 'Поділитися → «На екран Домівка»' : 'Швидкий доступ з головного екрана, без браузера'}
         </div>
       </div>
@@ -235,7 +235,7 @@ function BottomNav({ active, onChange, settings, chatUnread, journalUnread }) {
     <div style={{
       position:"absolute",top:-4,right:-6,
       background:theme.ACCENT,color:"#fff",borderRadius:10,
-      padding:"1px 5px",fontSize:11,fontWeight:800,
+      padding:"1px 5px",fontSize:12,fontWeight:800,
       boxShadow:`0 0 8px ${theme.ACCENT}88`,lineHeight:1.3
     }}>{n > 99 ? "99+" : n}</div>
   ) : null;
@@ -351,14 +351,14 @@ function QueueStrip({ tab, onChange }) {
       }}
     >
       <span style={{fontSize:14}}>⏳</span>
-      <span style={{fontSize:11,fontWeight:700,color:"#c084fc",flex:1}}>
+      <span style={{fontSize:12,fontWeight:700,color:"#c084fc",flex:1}}>
         Черга очікування
       </span>
       {waiting > 0 && (
         <span style={{
           background:"linear-gradient(145deg,#c084fc,#7c3aed)",
           color:"#fff",borderRadius:8,padding:"1px 8px",
-          fontSize:11,fontWeight:800,
+          fontSize:12,fontWeight:800,
           boxShadow:"0 0 8px rgba(192,132,252,0.5)",
         }}>{waiting} очікує</span>
       )}
@@ -429,7 +429,7 @@ function TopBar({ tab, onChange, settings, setSettings }) {
                 color:settings.autoHourHeight?"#fff":btnInactiveColor,
                 boxShadow:settings.autoHourHeight?`0 3px 8px rgba(91,155,255,0.5)`:"none",
               }}>
-                <span style={{fontSize:11,fontWeight:800}}>Авто</span>
+                <span style={{fontSize:12,fontWeight:800}}>Авто</span>
                 <span style={{fontSize:8,fontWeight:600,opacity:0.8}}>годин</span>
               </button>
               {[8,9,10,12].map(n=>{

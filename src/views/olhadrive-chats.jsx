@@ -70,7 +70,7 @@ function Conversation({ contact, messages, onSend, onEdit, isBroadcast }) {
     <div className="drop" style={{display:"flex",flexDirection:"column",borderTop:`1px solid ${borderCol}`,background:BG_DEEP}}>
       {isBroadcast && (
         <div style={{padding:"8px 12px",background:"rgba(168,85,247,0.06)",borderBottom:`1px solid ${borderCol}`}}>
-          <div style={{fontSize:11,color:"rgba(168,85,247,0.9)",fontWeight:700,letterSpacing:0.3}}>
+          <div style={{fontSize:12,color:"rgba(168,85,247,0.9)",fontWeight:700,letterSpacing:0.3}}>
             📢 Повідомлення отримають усі учні
           </div>
         </div>
@@ -82,7 +82,7 @@ function Conversation({ contact, messages, onSend, onEdit, isBroadcast }) {
         {(messages||[]).map(m => {
           if (m.type==="sys") return (
             <div key={m.id} style={{display:"flex",justifyContent:"center",padding:"2px 0"}}>
-              <span className="bubble-sys msg-in" style={{padding:"4px 12px",fontSize:10,color:DIM}}>{m.text}</span>
+              <span className="bubble-sys msg-in" style={{padding:"4px 12px",fontSize:11,color:DIM}}>{m.text}</span>
             </div>
           );
           const isMe = m.from==="admin";
@@ -90,7 +90,7 @@ function Conversation({ contact, messages, onSend, onEdit, isBroadcast }) {
             <div key={m.id} className="msg-in" style={{display:"flex",justifyContent:isMe?"flex-end":"flex-start",padding:"1px 10px"}}>
               <div className={isMe?(m.broadcast?"bubble-broadcast":"bubble-out"):"bubble-in"} style={{maxWidth:"72%",padding:"8px 12px"}}>
                 <div style={{fontSize:13,color:isMe?"#fff":TEXT,lineHeight:1.4,wordBreak:"break-word"}}>{m.text}</div>
-                <div style={{fontSize:9,color:isMe?"rgba(255,255,255,0.5)":FAINT,marginTop:3,textAlign:"right"}}>
+                <div style={{fontSize:11,color:isMe?"rgba(255,255,255,0.5)":FAINT,marginTop:3,textAlign:"right"}}>
                   {m.editedAt ? `ред. ${new Date(m.editedAt).toLocaleTimeString("uk",{hour:"2-digit",minute:"2-digit"})} · ` : ""}{m.time}
                   {isMe && !m.broadcast && !isBroadcast && Date.now()-(m.ts||0) < 86400000 && (
                     <button onClick={()=>{setEditing(m.id);setText(m.text||"");taRef.current?.focus();}} aria-label="Редагувати"
@@ -109,7 +109,7 @@ function Conversation({ contact, messages, onSend, onEdit, isBroadcast }) {
           {QUICK.map((q,i)=>(
             <button key={i} onClick={()=>{setText(q);setQuick(false);taRef.current?.focus();}} style={{
               background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,border:"none",borderRadius:8,
-              padding:"5px 10px",cursor:"pointer",color:DIM,fontSize:11,fontWeight:600,
+              padding:"5px 10px",cursor:"pointer",color:DIM,fontSize:12,fontWeight:600,
               whiteSpace:"nowrap",boxShadow:SO,fontFamily:"inherit",
             }}>{q}</button>
           ))}
@@ -117,7 +117,7 @@ function Conversation({ contact, messages, onSend, onEdit, isBroadcast }) {
       )}
 
       {editing && (
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"6px 12px",fontSize:11,color:DIM,borderTop:`1px solid ${borderCol}`}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"6px 12px",fontSize:12,color:DIM,borderTop:`1px solid ${borderCol}`}}>
           <span>✎ Редагування повідомлення</span>
           <button onClick={()=>{setEditing(null);setText("");}} style={{background:"none",border:"none",cursor:"pointer",color:DIM,fontSize:14}}>✕</button>
         </div>
@@ -377,7 +377,7 @@ ${FOG?`
             {search && <button onClick={()=>setSearch("")} style={{background:"none",border:"none",cursor:"pointer",color:FAINT,fontSize:16,padding:0,lineHeight:1}}>×</button>}
           </div>
           {totalUnread > 0 && (
-            <div style={{background:ACCENT,color:"#fff",borderRadius:10,padding:"3px 9px",fontSize:11,fontWeight:800,flexShrink:0,boxShadow:`0 0 8px ${ACCENT}66`}}>
+            <div style={{background:ACCENT,color:"#fff",borderRadius:10,padding:"3px 9px",fontSize:12,fontWeight:800,flexShrink:0,boxShadow:`0 0 8px ${ACCENT}66`}}>
               {totalUnread}
             </div>
           )}
@@ -395,12 +395,12 @@ ${FOG?`
               <div style={{flex:1,minWidth:0}}>
                 <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:2}}>
                   <span style={{fontSize:13,fontWeight:800,color:"#fff"}}>📢 Загальний</span>
-                  <span style={{fontSize:9,color:"rgba(255,255,255,0.75)",fontWeight:700,letterSpacing:0.3}}>BROADCAST</span>
+                  <span style={{fontSize:11,color:"rgba(255,255,255,0.75)",fontWeight:700,letterSpacing:0.3}}>BROADCAST</span>
                 </div>
-                <div style={{fontSize:11,color:"rgba(255,255,255,0.8)"}}>Надіслати повідомлення всім учням</div>
+                <div style={{fontSize:12,color:"rgba(255,255,255,0.8)"}}>Надіслати повідомлення всім учням</div>
               </div>
               <div style={{flexShrink:0,textAlign:"right"}}>
-                <div style={{fontSize:9,color:"rgba(255,255,255,0.7)",fontWeight:700}}>{contacts.length} учнів</div>
+                <div style={{fontSize:11,color:"rgba(255,255,255,0.7)",fontWeight:700}}>{contacts.length} учнів</div>
               </div>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.65)" strokeWidth="2.2" strokeLinecap="round"
                 style={{flexShrink:0,transform:broadcastOpen?"rotate(180deg)":"none",transition:"transform .22s"}}>
@@ -428,14 +428,14 @@ ${FOG?`
               <div style={{flex:1,minWidth:0}}>
                 <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:2}}>
                   <span style={{fontSize:13,fontWeight:800,color:"#fff"}}>👥 Загальний чат</span>
-                  <span style={{fontSize:9,color:"rgba(255,255,255,0.75)",fontWeight:700,letterSpacing:0.3}}>ГРУПП. ЧАТ</span>
+                  <span style={{fontSize:11,color:"rgba(255,255,255,0.75)",fontWeight:700,letterSpacing:0.3}}>ГРУПП. ЧАТ</span>
                 </div>
-                <div style={{fontSize:11,color:"rgba(255,255,255,0.8)"}}>
+                <div style={{fontSize:12,color:"rgba(255,255,255,0.8)"}}>
                   {generalMsgs.length > 0 ? generalMsgs[generalMsgs.length-1].text : "Чат учнів між собою"}
                 </div>
               </div>
               <div style={{flexShrink:0,textAlign:"right"}}>
-                <div style={{fontSize:9,color:"rgba(255,255,255,0.7)",fontWeight:700}}>{generalMsgs.length} повід.</div>
+                <div style={{fontSize:11,color:"rgba(255,255,255,0.7)",fontWeight:700}}>{generalMsgs.length} повід.</div>
               </div>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.65)" strokeWidth="2.2" strokeLinecap="round"
                 style={{flexShrink:0,transform:generalOpen?"rotate(180deg)":"none",transition:"transform .22s"}}>
@@ -481,14 +481,14 @@ ${FOG?`
                     <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:2}}>
                       <span style={{fontSize:13,fontWeight:800,color:"#fff",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.name || c.phone}</span>
                     </div>
-                    <div style={{fontSize:11,color:"rgba(255,255,255,0.78)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
+                    <div style={{fontSize:12,color:"rgba(255,255,255,0.78)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
                       {c.lastMsg || c.phone || "Немає повідомлень"}
                     </div>
                   </div>
                   <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:4,flexShrink:0}}>
-                    <span style={{fontSize:10,color:"rgba(255,255,255,0.65)"}}>{c.lastTime}</span>
+                    <span style={{fontSize:11,color:"rgba(255,255,255,0.65)"}}>{c.lastTime}</span>
                     {(unreadMeta[c.id]||0) > 0
-                      ? <span style={{background:ACCENT,color:"#fff",borderRadius:9,padding:"1px 6px",fontSize:10,fontWeight:800}}>{unreadMeta[c.id]}</span>
+                      ? <span style={{background:ACCENT,color:"#fff",borderRadius:9,padding:"1px 6px",fontSize:11,fontWeight:800}}>{unreadMeta[c.id]}</span>
                       : <span style={{width:8,height:8,borderRadius:4,background:"rgba(255,255,255,0.25)",display:"inline-block"}}/>
                     }
                   </div>

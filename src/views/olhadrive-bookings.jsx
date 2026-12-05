@@ -67,7 +67,7 @@ function QueueOfferModal({ cancelledBk, waiting, queueMode, onInvite, onClose, s
               <div style={{width:4,height:32,borderRadius:3,background:PURPLE,flexShrink:0}}/>
               <div style={{flex:1}}>
                 <div style={{fontSize:13,fontWeight:800,color:TEXT}}>{q.name}</div>
-                <div style={{fontSize:10,color:DIM}}>{q.phone} · {(svcsMap||SERVICES)[q.svcId]?.name||q.svcId}</div>
+                <div style={{fontSize:11,color:DIM}}>{q.phone} · {(svcsMap||SERVICES)[q.svcId]?.name||q.svcId}</div>
               </div>
               {selected.includes(q.id) && <span style={{fontSize:16}}>✓</span>}
             </div>
@@ -134,14 +134,14 @@ function CardShell({ color, children }) {
 function Pill({ color, children }) {
   const { shade } = useFX();
   return (
-    <span style={{fontSize:9.5,fontWeight:800,color,background:shade(0.35),padding:"2px 8px",borderRadius:7,whiteSpace:"nowrap"}}>{children}</span>
+    <span style={{fontSize:11.5,fontWeight:800,color,background:shade(0.35),padding:"2px 8px",borderRadius:7,whiteSpace:"nowrap"}}>{children}</span>
   );
 }
 
 function HoursChip({ h }) {
   const { GOLD } = useContext(ThemeContext);
   if (!h) return null;
-  return <span style={{padding:"2px 7px",borderRadius:7,background:`${GOLD}26`,border:`1px solid ${GOLD}4d`,fontSize:10.5,fontWeight:900,color:GOLD,whiteSpace:"nowrap"}}>{h} год</span>;
+  return <span style={{padding:"2px 7px",borderRadius:7,background:`${GOLD}26`,border:`1px solid ${GOLD}4d`,fontSize:11.5,fontWeight:900,color:GOLD,whiteSpace:"nowrap"}}>{h} год</span>;
 }
 
 function BkCard({ b, st }) {
@@ -162,11 +162,11 @@ function BkCard({ b, st }) {
         </div>
         <div style={{flex:1,minWidth:0}}>
           <div style={{fontSize:13,fontWeight:800,color:"#fff",textShadow:`0 1px 3px ${shade(0.5)}`,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{b.name}</div>
-          <div style={{fontSize:10,color:"rgba(255,255,255,0.7)",marginTop:2,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>
+          <div style={{fontSize:11,color:"rgba(255,255,255,0.7)",marginTop:2,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>
             {b.time || "—"}{b.phone ? ` · ${b.phone}` : ""}{b.serviceName ? ` · ${b.serviceName}` : ""}{b.price != null ? ` · ${b.price}₴` : ""}
           </div>
           {b.studentNote && (
-            <div style={{fontSize:11,color:GOLD,marginTop:3,whiteSpace:"pre-wrap",wordBreak:"break-word"}}>💬 {b.studentNote}</div>
+            <div style={{fontSize:12,color:GOLD,marginTop:3,whiteSpace:"pre-wrap",wordBreak:"break-word"}}>💬 {b.studentNote}</div>
           )}
         </div>
         <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:4,flexShrink:0}}>
@@ -185,7 +185,7 @@ function QCard({ q, pos, svc, now, onInvite, onRemove }) {
   const label = q.status === "offered" ? "Запрошено" : q.status === "booked" ? "Записаний" : "Очікує";
   const hrs = q.durationHours || (svc.name || "").match(/(\d+)г/)?.[1];
   const waiting = q.status === "waiting";
-  const btn = { padding:"8px 0",border:"none",cursor:"pointer",background:"transparent",fontSize:11,fontWeight:700,fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center",gap:5 };
+  const btn = { padding:"8px 0",border:"none",cursor:"pointer",background:"transparent",fontSize:12,fontWeight:700,fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center",gap:5 };
   return (
     <CardShell color={color}>
       <div style={{display:"flex",alignItems:"center",gap:10,padding:"9px 11px"}}>
@@ -205,19 +205,19 @@ function QCard({ q, pos, svc, now, onInvite, onRemove }) {
         </div>
         <div style={{flex:1,minWidth:0}}>
           <div style={{fontSize:13,fontWeight:800,color:"#fff",textShadow:`0 1px 3px ${shade(0.5)}`,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{q.name}</div>
-          <div style={{fontSize:10,color:"rgba(255,255,255,0.7)",marginTop:2,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>
+          <div style={{fontSize:11,color:"rgba(255,255,255,0.7)",marginTop:2,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>
             {q.phone}{svc.name ? `${q.phone ? " · " : ""}${svc.name}` : ""}
           </div>
           {(q.slotKey || hrs) && (
             <div style={{display:"flex",gap:5,flexWrap:"wrap",marginTop:5}}>
-              {q.slotKey && <span style={{padding:"2px 8px",borderRadius:7,background:shade(0.3),fontSize:10.5,fontWeight:800,color:"#fff",whiteSpace:"nowrap"}}>📅 {slotLabel(q.slotKey)}</span>}
+              {q.slotKey && <span style={{padding:"2px 8px",borderRadius:7,background:shade(0.3),fontSize:11.5,fontWeight:800,color:"#fff",whiteSpace:"nowrap"}}>📅 {slotLabel(q.slotKey)}</span>}
               <HoursChip h={hrs}/>
             </div>
           )}
         </div>
         <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:4,flexShrink:0}}>
           <Pill color={color}>{label}</Pill>
-          {q.addedAt ? <div style={{fontSize:9.5,color:"rgba(255,255,255,0.7)"}}>{fmtWait(q.addedAt, now)}</div> : null}
+          {q.addedAt ? <div style={{fontSize:11.5,color:"rgba(255,255,255,0.7)"}}>{fmtWait(q.addedAt, now)}</div> : null}
         </div>
       </div>
       <div style={{display:"grid",gridTemplateColumns:waiting?"1fr 1fr":"1fr",borderTop:`1px solid ${BORDER}`}}>
@@ -348,7 +348,7 @@ textarea{color-scheme:dark}
           <div onClick={()=>setBookingsOpen(v=>!v)} style={{display:"flex",alignItems:"center",gap:10,padding:"12px 14px",cursor:"pointer",userSelect:"none"}}>
             <div style={{width:32,height:32,borderRadius:10,flexShrink:0,background:"linear-gradient(165deg,#5b9bff,#2563eb)",boxShadow:SO,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>📋</div>
             <span style={{flex:1,fontSize:13,fontWeight:800,color:TEXT}}>Записи</span>
-            <span style={{fontSize:11,color:DIM,fontWeight:700}}>{(bookings||[]).length}</span>
+            <span style={{fontSize:12,color:DIM,fontWeight:700}}>{(bookings||[]).length}</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={FAINT} strokeWidth="2.2" strokeLinecap="round" style={{transform:bookingsOpen?"rotate(180deg)":"none",transition:"transform .2s",flexShrink:0}}>
               <polyline points="6 9 12 15 18 9"/>
             </svg>
@@ -385,7 +385,7 @@ textarea{color-scheme:dark}
             <div style={{width:32,height:32,borderRadius:10,flexShrink:0,background:"linear-gradient(165deg,#c084fc,#7c3aed)",boxShadow:SO,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>⏳</div>
             <span style={{flex:1,fontSize:13,fontWeight:800,color:TEXT}}>Черга очікування</span>
             {waitingCount>0 && (
-              <span style={{background:"linear-gradient(145deg,#c084fc,#7c3aed)",color:"#fff",borderRadius:8,padding:"1px 8px",fontSize:11,fontWeight:700,boxShadow:"0 0 8px rgba(192,132,252,0.5)"}}>
+              <span style={{background:"linear-gradient(145deg,#c084fc,#7c3aed)",color:"#fff",borderRadius:8,padding:"1px 8px",fontSize:12,fontWeight:700,boxShadow:"0 0 8px rgba(192,132,252,0.5)"}}>
                 {waitingCount} очікує
               </span>
             )}

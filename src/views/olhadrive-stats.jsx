@@ -206,13 +206,13 @@ const Chip = ({label, active, onClick, color}) => {
   const { ACC_HI, ACCENT, SURF_HI, SURFACE, DIM, SO, FOG, TEXT } = useContext(ThemeContext);
   if (FOG && !color) return (
     <button onClick={onClick} style={{
-      flex:"1 1 0", minWidth:0, padding:"9px 0", borderRadius:11, border:"none", cursor:"pointer", fontSize:11, fontWeight:600, fontFamily:"inherit", textAlign:"center", whiteSpace:"nowrap",
+      flex:"1 1 0", minWidth:0, padding:"9px 0", borderRadius:11, border:"none", cursor:"pointer", fontSize:12, fontWeight:600, fontFamily:"inherit", textAlign:"center", whiteSpace:"nowrap",
       background: active ? SURF_HI : "transparent", color: active ? TEXT : DIM, boxShadow: active ? "0 2px 8px rgba(0,0,0,.12)" : "none",
     }}>{label}</button>
   );
   return (
     <button onClick={onClick} style={{
-      flex:1, padding:"7px 4px", borderRadius:9, border:"none", cursor:"pointer", fontSize:11, fontWeight:700, fontFamily:"inherit", textAlign:"center",
+      flex:1, padding:"7px 4px", borderRadius:9, border:"none", cursor:"pointer", fontSize:12, fontWeight:700, fontFamily:"inherit", textAlign:"center",
       background: active ? `linear-gradient(145deg,${color||ACC_HI},${color?color+"bb":ACCENT})` : `linear-gradient(145deg,${SURF_HI},${SURFACE})`,
       color: active ? "#fff" : DIM, boxShadow: active ? "none" : SO,
     }}>{label}</button>
@@ -627,7 +627,7 @@ export default function StatsView() {
               </div>
             </>
           ) : (
-            <div style={{fontSize:11,color:FAINT}}>Встановіть ціль доходу на місяць</div>
+            <div style={{fontSize:12,color:FAINT}}>Встановіть ціль доходу на місяць</div>
           )}
         </Card>
 
@@ -698,7 +698,7 @@ export default function StatsView() {
               const pct = s.count / maxCount;
               return (
                 <div key={s.hour} style={{display:"flex",alignItems:"center",gap:8,marginBottom:7}}>
-                  <span style={{fontSize:11,color:i===0?GOLD:FAINT,fontWeight:700,width:36,flexShrink:0}}>{s.hour}</span>
+                  <span style={{fontSize:12,color:i===0?GOLD:FAINT,fontWeight:700,width:36,flexShrink:0}}>{s.hour}</span>
                   <div style={{flex:1,height:6,background:BG_DEEP,borderRadius:3,boxShadow:SI,overflow:"hidden"}}>
                     <div style={{height:"100%",width:`${pct*100}%`,borderRadius:3,
                       background:i===0?`linear-gradient(90deg,${GOLD},${GREEN})`:`linear-gradient(90deg,${PURPLE},${ACCENT})`,

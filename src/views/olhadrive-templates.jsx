@@ -171,7 +171,7 @@ function SendModal({ tpl, onClose }) {
   const allIds   = students.map(s => s.uid);
   const toggleSel = uid => setSelected(sel => sel.includes(uid) ? sel.filter(x=>x!==uid) : [...sel,uid]);
   const selBtn = (active, color) => ({
-    padding:"7px 12px",borderRadius:12,border:"none",cursor:"pointer",fontSize:11,fontWeight:700,fontFamily:"inherit",
+    padding:"7px 12px",borderRadius:12,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,fontFamily:"inherit",
     background:active?`linear-gradient(165deg,${color}99,${color}44)`:`linear-gradient(135deg,${SURF_HI},${SURFACE})`,
     color:active?color:DIM,boxShadow:SO,
   });
@@ -210,10 +210,10 @@ function SendModal({ tpl, onClose }) {
       <div style={{fontSize:12,color:DIM,marginTop:-12,marginBottom:18}}>«{tpl.title}»</div>
 
       {/* students */}
-      <div style={{fontSize:10,color:FAINT,letterSpacing:1,marginBottom:8}}>КОМУ НАДІСЛАТИ</div>
+      <div style={{fontSize:11,color:FAINT,letterSpacing:1,marginBottom:8}}>КОМУ НАДІСЛАТИ</div>
       <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:16}}>
         {students.length === 0
-          ? <span style={{fontSize:11,color:FAINT}}>Завантаження учнів…</span>
+          ? <span style={{fontSize:12,color:FAINT}}>Завантаження учнів…</span>
           : <>
             <button onClick={()=>setSelected(allIds)} style={selBtn(selected.length===students.length&&students.length>0, ACCENT)}>Всі учні</button>
             {students.map(s=>(
@@ -224,9 +224,9 @@ function SendModal({ tpl, onClose }) {
       </div>
 
       {/* preview bubble */}
-      <div style={{fontSize:10,color:FAINT,letterSpacing:1,marginBottom:8}}>ПОПЕРЕДНІЙ ПЕРЕГЛЯД</div>
+      <div style={{fontSize:11,color:FAINT,letterSpacing:1,marginBottom:8}}>ПОПЕРЕДНІЙ ПЕРЕГЛЯД</div>
       <div style={{marginBottom:6}}>
-        <div style={{fontSize:10,color:ch.color,marginBottom:6,fontWeight:700}}>{ch.emoji} {ch.label}</div>
+        <div style={{fontSize:11,color:ch.color,marginBottom:6,fontWeight:700}}>{ch.emoji} {ch.label}</div>
         <div className="bubble-preview">
           <BodyPreview body={preview}/>
         </div>
@@ -234,7 +234,7 @@ function SendModal({ tpl, onClose }) {
 
       {/* editable preview */}
       <Inset style={{marginBottom:0,padding:"10px 14px"}}>
-        <div style={{fontSize:9,color:FAINT,letterSpacing:1,marginBottom:6}}>РЕДАГУВАТИ ПЕРЕД ВІДПРАВКОЮ</div>
+        <div style={{fontSize:11,color:FAINT,letterSpacing:1,marginBottom:6}}>РЕДАГУВАТИ ПЕРЕД ВІДПРАВКОЮ</div>
         <textarea value={preview} onChange={e=>setPreview(e.target.value)} rows={4}
           style={{width:"100%",background:"transparent",border:"none",outline:"none",color:TEXT,fontSize:13,resize:"none",fontFamily:"inherit",lineHeight:1.5}}/>
       </Inset>
@@ -267,7 +267,7 @@ function EditModal({ tpl, onSave, onClose }) {
       }}>
       {/* title */}
       <div style={{marginBottom:14}}>
-        <div style={{fontSize:10,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:6}}>НАЗВА ШАБЛОНУ</div>
+        <div style={{fontSize:11,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:6}}>НАЗВА ШАБЛОНУ</div>
         <Inset style={{padding:"4px 14px"}}>
           <input value={form.title} onChange={e=>upd("title",e.target.value)} placeholder="Наприклад: Нагадування за 24 год"
             style={{width:"100%",background:"transparent",border:"none",outline:"none",color:TEXT,fontSize:15,fontWeight:800,padding:"10px 0",fontFamily:"inherit"}}/>
@@ -276,7 +276,7 @@ function EditModal({ tpl, onSave, onClose }) {
 
       {/* category */}
       <div style={{marginBottom:14}}>
-        <div style={{fontSize:10,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:8}}>КАТЕГОРІЯ</div>
+        <div style={{fontSize:11,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:8}}>КАТЕГОРІЯ</div>
         <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:6}}>
           {CATEGORIES.map(c=>(
             <Chip key={c.id} active={form.catId===c.id} color={c.color} onClick={()=>upd("catId",c.id)}>{c.emoji} {c.label}</Chip>
@@ -286,20 +286,20 @@ function EditModal({ tpl, onSave, onClose }) {
 
       {/* channel */}
       <div style={{marginBottom:14}}>
-        <div style={{fontSize:10,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:8}}>КАНАЛ ВІДПРАВКИ</div>
+        <div style={{fontSize:11,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:8}}>КАНАЛ ВІДПРАВКИ</div>
         <div style={{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:6}}>
           {CHANNELS.map(c=>(
             <Chip key={c.id} active={(form.channel||"chat")===c.id} color={c.color} onClick={()=>upd("channel",c.id)}>{c.emoji} {c.label}</Chip>
           ))}
         </div>
-        <div style={{fontSize:10,color:"rgba(255,255,255,0.5)",marginTop:6}}>
+        <div style={{fontSize:11,color:"rgba(255,255,255,0.5)",marginTop:6}}>
           {(form.channel||"chat")==="push" ? "Лише сповіщення, без запису в чат" : "Повідомлення в чат (учень також отримає push)"}
         </div>
       </div>
 
       {/* trigger */}
       <div style={{marginBottom:14}}>
-        <div style={{fontSize:10,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:8}}>УМОВА ВІДПРАВКИ</div>
+        <div style={{fontSize:11,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:8}}>УМОВА ВІДПРАВКИ</div>
         <div style={{display:"flex",flexDirection:"column",gap:6}}>
           {TRIGGERS.map(t=>(
             <button key={t.id} onClick={()=>upd("trigger",t.id)} style={{
@@ -317,7 +317,7 @@ function EditModal({ tpl, onSave, onClose }) {
       {/* reminder hours — тільки для auto_reminder: за скільки годин слати */}
       {form.trigger==="auto_reminder" && (
         <div style={{marginBottom:14}}>
-          <div style={{fontSize:10,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:8}}>ЗА СКІЛЬКИ ГОДИН ДО УРОКУ</div>
+          <div style={{fontSize:11,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:8}}>ЗА СКІЛЬКИ ГОДИН ДО УРОКУ</div>
           <div style={{display:"flex",gap:6}}>
             {[24,2].map(h=>(
               <button key={h} onClick={()=>upd("reminderHours",h)} style={{
@@ -333,8 +333,8 @@ function EditModal({ tpl, onSave, onClose }) {
 
       {/* body */}
       <div style={{marginBottom:10}}>
-        <div style={{fontSize:10,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:8}}>ТЕКСТ ПОВІДОМЛЕННЯ</div>
-        <div style={{fontSize:10,color:"rgba(255,255,255,0.55)",marginBottom:6}}>Змінні — клікни щоб вставити:</div>
+        <div style={{fontSize:11,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:8}}>ТЕКСТ ПОВІДОМЛЕННЯ</div>
+        <div style={{fontSize:11,color:"rgba(255,255,255,0.55)",marginBottom:6}}>Змінні — клікни щоб вставити:</div>
         <div style={{display:"flex",gap:5,flexWrap:"wrap",marginBottom:8}}>
           {VARS.map(v=>(
             <span key={v} className="var-chip" onClick={()=>insertVar(v)}>{v}</span>
@@ -350,7 +350,7 @@ function EditModal({ tpl, onSave, onClose }) {
       {/* live bubble preview */}
       {form.body.trim() && (
         <div style={{marginBottom:16}}>
-          <div style={{fontSize:10,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:6}}>ПОПЕРЕДНІЙ ПЕРЕГЛЯД</div>
+          <div style={{fontSize:11,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:6}}>ПОПЕРЕДНІЙ ПЕРЕГЛЯД</div>
           <div className="bubble-preview"><BodyPreview body={form.body}/></div>
         </div>
       )}
@@ -359,7 +359,7 @@ function EditModal({ tpl, onSave, onClose }) {
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:0,padding:"12px 14px",background:`linear-gradient(155deg,${SURF_HI},${SURFACE})`,borderRadius:12,boxShadow:SI}}>
         <div>
           <div style={{fontSize:13,fontWeight:700,color:TEXT}}>Активний шаблон</div>
-          <div style={{fontSize:11,color:DIM,marginTop:2}}>Вимкнений шаблон не відправляється автоматично</div>
+          <div style={{fontSize:12,color:DIM,marginTop:2}}>Вимкнений шаблон не відправляється автоматично</div>
         </div>
         <Toggle on={form.active} onChange={v=>upd("active",v)}/>
       </div>
@@ -399,7 +399,7 @@ function TemplateCard({ tpl, onEdit, onSend, onToggle, onDelete }) {
         <span style={{fontSize:18,flexShrink:0,lineHeight:1}}>{cat.emoji}</span>
         <div style={{flex:1,minWidth:0}}>
           <div style={{fontSize:13.5,fontWeight:800,color:"#fff",textShadow:`0 1px 3px ${shade(0.5)}`,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{tpl.title}</div>
-          <div style={{fontSize:10,color:"rgba(255,255,255,0.78)",fontWeight:700,marginTop:2,display:"flex",alignItems:"center",gap:5}}>
+          <div style={{fontSize:11,color:"rgba(255,255,255,0.78)",fontWeight:700,marginTop:2,display:"flex",alignItems:"center",gap:5}}>
             <span>{ch.emoji} {ch.label}</span>
             <span>·</span>
             <span>{tpl.trigger==="manual"?"✋ Вручну":"⚡ Авто"}</span>
@@ -410,7 +410,7 @@ function TemplateCard({ tpl, onEdit, onSend, onToggle, onDelete }) {
       <div style={{position:"relative",zIndex:2,display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:8}}>
         <button onClick={e=>{stop(e);onSend(tpl);}} style={{
           padding:"6px 10px",border:"none",borderRadius:8,cursor:"pointer",fontFamily:"inherit",
-          background:"rgba(0,0,0,0.22)",color:"#fff",fontSize:10.5,fontWeight:700,
+          background:"rgba(0,0,0,0.22)",color:"#fff",fontSize:11.5,fontWeight:700,
           display:"flex",alignItems:"center",gap:5,
         }}>
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
@@ -440,7 +440,7 @@ function SimpleEditModal({ tpl, onSave, onClose }) {
     setBody(body.slice(0, a) + v + body.slice(b));
     setTimeout(() => { if (el) { el.focus(); el.setSelectionRange(a + v.length, a + v.length); } }, 0);
   };
-  const label = { fontSize:10, color:"rgba(255,255,255,0.55)", letterSpacing:1, marginBottom:8 };
+  const label = { fontSize:11, color:"rgba(255,255,255,0.55)", letterSpacing:1, marginBottom:8 };
   const valid = body.trim().length > 0;
 
   return (
@@ -476,7 +476,7 @@ function SimpleEditModal({ tpl, onSave, onClose }) {
             style={{width:"100%",background:"transparent",border:"none",outline:"none",color:TEXT,fontSize:13,resize:"none",fontFamily:"inherit",lineHeight:1.5}}/>
         </Inset>
 
-        <div style={{fontSize:10.5,color:"rgba(255,255,255,0.55)",marginBottom:6}}>Натисніть, щоб вставити в текст — підставиться автоматично:</div>
+        <div style={{fontSize:11.5,color:"rgba(255,255,255,0.55)",marginBottom:6}}>Натисніть, щоб вставити в текст — підставиться автоматично:</div>
         <div style={{display:"flex",gap:5,flexWrap:"wrap",marginBottom:16}}>
           {VAR_LABELS.map(x=>(
             <span key={x.v} className="var-chip" onClick={()=>insertVar(x.v)}>{x.label}</span>
@@ -492,7 +492,7 @@ function SimpleEditModal({ tpl, onSave, onClose }) {
 
         {std && std.body !== body && (
           <button onClick={()=>setBody(std.body)} style={{
-            background:"none",border:"none",cursor:"pointer",color:FAINT,fontSize:11.5,fontWeight:700,
+            background:"none",border:"none",cursor:"pointer",color:FAINT,fontSize:12.5,fontWeight:700,
             fontFamily:"inherit",padding:"4px 0",textDecoration:"underline",
           }}>Повернути стандартний текст</button>
         )}
@@ -517,14 +517,14 @@ function SimpleRow({ emoji, title, hint, color, active, onToggle, onEdit, snippe
         <span style={{fontSize:20,flexShrink:0,lineHeight:1}}>{emoji}</span>
         <div style={{flex:1,minWidth:0}}>
           <div style={{fontSize:14,fontWeight:800,color:"#fff"}}>{title}</div>
-          <div style={{fontSize:11,color:"rgba(255,255,255,0.7)",fontWeight:600,marginTop:1}}>{hint}</div>
+          <div style={{fontSize:12,color:"rgba(255,255,255,0.7)",fontWeight:600,marginTop:1}}>{hint}</div>
         </div>
         {onToggle && <div onClick={stop}><Toggle on={active} onChange={onToggle}/></div>}
         {action}
       </div>
       {snippet && (
         <div style={{
-          marginTop:8,fontSize:11.5,lineHeight:1.4,color:"rgba(255,255,255,0.6)",
+          marginTop:8,fontSize:12.5,lineHeight:1.4,color:"rgba(255,255,255,0.6)",
           display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden",
         }}>{snippet}</div>
       )}
@@ -609,7 +609,7 @@ export default function TemplatesView() {
                   }}>
                     <div style={{flex:1,minWidth:0}}>
                       <div style={{fontSize:12.5,fontWeight:800,color:"#fff"}}>За {r.reminderHours ?? 24} год до уроку</div>
-                      <div style={{fontSize:11,color:"rgba(255,255,255,0.6)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{snip(r)}</div>
+                      <div style={{fontSize:12,color:"rgba(255,255,255,0.6)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{snip(r)}</div>
                     </div>
                     <div onClick={e=>e.stopPropagation()}><Toggle on={r.active} onChange={v=>onToggle(r.id,v)}/></div>
                   </div>
@@ -628,7 +628,7 @@ export default function TemplatesView() {
                 action={manual ? (
                   <button onClick={e=>{e.stopPropagation();setSendTpl(tpl);}} style={{
                     padding:"7px 11px",border:"none",borderRadius:9,cursor:"pointer",fontFamily:"inherit",
-                    background:"rgba(0,0,0,0.28)",color:"#fff",fontSize:11,fontWeight:800,flexShrink:0,
+                    background:"rgba(0,0,0,0.28)",color:"#fff",fontSize:12,fontWeight:800,flexShrink:0,
                   }}>Надіслати</button>
                 ) : null}/>
             );
@@ -644,7 +644,7 @@ export default function TemplatesView() {
             <span style={{fontSize:18}}>⚙️</span>
             <div style={{flex:1,minWidth:0}}>
               <div style={{fontSize:14,fontWeight:800,color:TEXT}}>Додатково</div>
-              <div style={{fontSize:11,color:FAINT,marginTop:1}}>Свої шаблони, канали, умови відправки</div>
+              <div style={{fontSize:12,color:FAINT,marginTop:1}}>Свої шаблони, канали, умови відправки</div>
             </div>
             <span style={{color:FAINT,fontSize:12}}>{advOpen?"▲":"▼"}</span>
           </div>
@@ -669,7 +669,7 @@ export default function TemplatesView() {
               </Btn>
               {missingStd.length > 0 && (
                 <button onClick={restoreStd} style={{
-                  background:"none",border:"none",cursor:"pointer",color:FAINT,fontSize:11.5,fontWeight:700,
+                  background:"none",border:"none",cursor:"pointer",color:FAINT,fontSize:12.5,fontWeight:700,
                   fontFamily:"inherit",padding:"6px 0",textDecoration:"underline",
                 }}>Відновити стандартні шаблони ({missingStd.length})</button>
               )}
