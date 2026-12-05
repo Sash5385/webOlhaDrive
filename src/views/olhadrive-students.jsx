@@ -791,7 +791,7 @@ function StudentDetailSheet({ s, onClose, onUpdate, onDelete, onBlock, onRemoveB
 }
 
 // ─── MAIN ────────────────────────────────────────────────────────
-export default function StudentsView({ studentJump, onStudentJumpHandled, bookings=[], settings } = {}) {
+export default function StudentsView({ studentJump, onStudentJumpHandled, bookings=[], settings, newStudentReq, onNewStudentHandled } = {}) {
   const { BG_DEEP, SURFACE, SURF_HI, BORDER, TEXT, DIM, FAINT, ACCENT, ACC_HI, GREEN, BLUE, SO, SI } = useContext(ThemeContext);
   const { ink } = useFX();
 
@@ -815,6 +815,13 @@ export default function StudentsView({ studentJump, onStudentJumpHandled, bookin
   const [showNew,      setShowNew]      = useState(false);
   const [autoOpenHistory, setAutoOpenHistory] = useState(false);
   useBackClose(showNew, () => setShowNew(false));
+  // Довге натискання «+» у нижній панелі — одразу вікно нового учня
+  useEffect(() => {
+    if (!newStudentReq) return;
+    setShowNew(true);
+    onNewStudentHandled?.();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newStudentReq]);
 
   // Перехід із модалки запису в розкладі ("Профіль"/"Історія") — відкриваємо
   // картку учня, щойно список учнів завантажений

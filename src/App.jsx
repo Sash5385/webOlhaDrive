@@ -1,4 +1,4 @@
-import React, { useState, useEffect, lazy, Suspense, createContext, useContext } from "react";
+import React, { useState, useEffect, lazy, Suspense, createContext, useContext, useRef } from "react";
 import { useAppUpdate } from "./hooks/useAppUpdate"
 import { useLicense, isLicenseBlocked } from "./hooks/useLicense"
 import { APP_VERSION } from "./version.js";
@@ -211,7 +211,7 @@ const TAB_TITLES = {
 // і панель не займала пів екрана). Порядок — як у TAB_IDS.
 const PRIMARY_TABS = ["schedule", "journal", "students", "chats"];
 
-function BottomNav({ active, onChange, settings, chatUnread, journalUnread, onAdd }) {
+function BottomNav({ active, onChange, settings, chatUnread, journalUnread, onAdd, onAddLong }) {
   const lang = useContext(LangContext);
   const tl = createT(lang);
   const theme = useContext(ThemeContext);
@@ -221,6 +221,21 @@ function BottomNav({ active, onChange, settings, chatUnread, journalUnread, onAd
   const primary = visible.filter(t => PRIMARY_TABS.includes(t.id));
   const more = visible.filter(t => !PRIMARY_TABS.includes(t.id));
   const [moreOpen, setMoreOpen] = useState(false);
+  // «+»: тап — новий запис, довге натискання (0.5 с) — новий учень
+  const pressTimer = useRef(null);
+  const longFired = useRef(false);
+  const pressStart = () => {
+    longFired.current = false;
+    clearTimeout(pressTimer.current);
+    if (!onAddLong) return;
+    pressTimer.current = setTimeout(() => {
+      longFired.current = true;
+      navigator.vibrate?.(30);
+      setMoreOpen(false);
+      onAddLong();
+    }, 500);
+  };
+  const pressEnd = () => clearTimeout(pressTimer.current);
   useBackClose(moreOpen, () => setMoreOpen(false)); // «Назад» закриває меню «Ще»
 
   // "Щільний ряд скляних чипів" (обраний варіант дизайну) — компактні чипи в
@@ -320,7 +335,14 @@ function BottomNav({ active, onChange, settings, chatUnread, journalUnread, onAd
         {/* «+» по центру — новий запис */}
         {onAdd && (
           <div style={{flex:"0 0 auto",display:"flex",alignItems:"center",justifyContent:"center",padding:"0 3px"}}>
-            <button onClick={() => { setMoreOpen(false); onAdd(); }} aria-label={lang === "en" ? "New booking" : "Новий запис"} style={{
+            <button
+              onClick={() => { if (longFired.current) { longFired.current = false; return; } setMoreOpen(false); onAdd(); }}
+              onPointerDown={pressStart} onPointerUp={pressEnd} onPointerLeave={pressEnd} onPointerCancel={pressEnd}
+              onContextMenu={e => e.preventDefault()}
+              aria-label={lang === "en" ? "New booking" : "Новий запис"}
+              title={lang === "en" ? "Hold — new student" : "Утримати — новий учень"}
+              style={{
+              WebkitTouchCallout:"none",userSelect:"none",WebkitUserSelect:"none",touchAction:"manipulation",
               width:52,height:52,marginTop:-18,borderRadius:"50%",cursor:"pointer",padding:0,
               border:`3px solid ${isKava ? "#d4ba96" : theme.BG}`,
               background:"linear-gradient(165deg,#4ade80,#16a34a)",
@@ -548,12 +570,12 @@ const DEFAULT_SETTINGS = {
 };
 
 // ─── VIEW RENDERER ───────────────────────────────────────────────
-function ViewRenderer({ tab, settings, setSettings, bookings, setBookings, onSlotClick, onEmptySlotClick, openInfos, toggleInfo, activeDragIds, navTo, slotExistsRef, openSlotsRef, jumpTarget, setJumpTarget, onViewStudent, studentJump, onStudentJumpHandled, newBookingReq, onNewBookingHandled }) {
+function ViewRenderer({ tab, settings, setSettings, bookings, setBookings, onSlotClick, onEmptySlotClick, openInfos, toggleInfo, activeDragIds, navTo, slotExistsRef, openSlotsRef, jumpTarget, setJumpTarget, onViewStudent, studentJump, onStudentJumpHandled, newBookingReq, onNewBookingHandled, newStudentReq, onNewStudentHandled }) {
   if (tab === "schedule")  return <ScheduleView settings={settings} setSettings={setSettings} bookings={bookings} setBookings={setBookings} onSlotClick={onSlotClick} onEmptySlotClick={onEmptySlotClick} activeDragIds={activeDragIds} navTo={navTo} slotExistsRef={slotExistsRef} openSlotsRef={openSlotsRef} jumpTarget={jumpTarget} setJumpTarget={setJumpTarget} onViewStudent={onViewStudent} newBookingReq={newBookingReq} onNewBookingHandled={onNewBookingHandled}/>;
   if (tab === "settings")  return <SettingsView settings={settings} setSettings={setSettings}/>;
   if (tab === "bookings")  return <BookingsView settings={settings} bookings={bookings}/>;
   if (tab === "queue")     return <QueueView settings={settings}/>;
-  if (tab === "students")  return <StudentsView studentJump={studentJump} onStudentJumpHandled={onStudentJumpHandled} bookings={bookings} settings={settings}/>;
+  if (tab === "students")  return <StudentsView studentJump={studentJump} onStudentJumpHandled={onStudentJumpHandled} bookings={bookings} settings={settings} newStudentReq={newStudentReq} onNewStudentHandled={onNewStudentHandled}/>;
   if (tab === "services")  return <ServicesView/>;
   if (tab === "chats")     return <ChatsView/>;
   if (tab === "templates") return <TemplatesView/>;
@@ -665,6 +687,7 @@ export default function App() {
   const journalUnread = journalUnreadBookings + journalUnreadStudents;
 
   const [newBookingReq, setNewBookingReq] = useState(0); // запит з «+» у нижній панелі
+  const [newStudentReq, setNewStudentReq] = useState(0); // довге натискання «+» — новий учень
 
   const switchTab = t => {
     setTab(t);
@@ -1288,13 +1311,14 @@ const pendingDeletesRef = React.useRef(new Set());
         }}>
           <div style={displayedTab==="schedule" ? {display:"contents"} : {zoom: uiScaleZoom(uiScale)}}>
           <Suspense fallback={<Loader/>}>
-            <ViewRenderer tab={displayedTab} settings={settings} setSettings={setSettings} bookings={bookings} setBookings={handleSetBookings} onSlotClick={setSelectedBooking} onEmptySlotClick={setNewBookingData} openInfos={openInfos} toggleInfo={toggleInfo} activeDragIds={activeDragIds} navTo={switchTab} slotExistsRef={slotExistsRef} openSlotsRef={openSlotsRef} jumpTarget={jumpTarget} setJumpTarget={setJumpTarget} onViewStudent={onViewStudent} studentJump={studentJump} onStudentJumpHandled={()=>setStudentJump(null)} newBookingReq={newBookingReq} onNewBookingHandled={()=>setNewBookingReq(0)}/>
+            <ViewRenderer tab={displayedTab} settings={settings} setSettings={setSettings} bookings={bookings} setBookings={handleSetBookings} onSlotClick={setSelectedBooking} onEmptySlotClick={setNewBookingData} openInfos={openInfos} toggleInfo={toggleInfo} activeDragIds={activeDragIds} navTo={switchTab} slotExistsRef={slotExistsRef} openSlotsRef={openSlotsRef} jumpTarget={jumpTarget} setJumpTarget={setJumpTarget} onViewStudent={onViewStudent} studentJump={studentJump} onStudentJumpHandled={()=>setStudentJump(null)} newBookingReq={newBookingReq} onNewBookingHandled={()=>setNewBookingReq(0)} newStudentReq={newStudentReq} onNewStudentHandled={()=>setNewStudentReq(0)}/>
           </Suspense>
           </div>
           <MosaicOverlay phase={mosaicPhase} tileColor={theme.BG_IMAGE ? "#d4ba96" : theme.BG} speed={0.5}/>
         </div>
         <BottomNav active={tab} onChange={switchTab} settings={settings} chatUnread={chatUnread} journalUnread={journalUnread}
-          onAdd={() => { if (tab !== "schedule") switchTab("schedule"); setNewBookingReq(n => n + 1); }}/>
+          onAdd={() => { if (tab !== "schedule") switchTab("schedule"); setNewBookingReq(n => n + 1); }}
+          onAddLong={() => { if (tab !== "students") switchTab("students"); setNewStudentReq(n => n + 1); }}/>
       </div>
       {needRefresh && (
         <div className={`update-banner${isUpdating ? ' update-banner--loading' : ''}`} onClick={updateServiceWorker}>
