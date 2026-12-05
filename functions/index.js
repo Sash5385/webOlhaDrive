@@ -1377,3 +1377,29 @@ exports.cleanupErrorLog = onSchedule({ schedule: "every 24 hours", region: "euro
   for (const [k, v] of Object.entries(rate)) if (!v || (v.w || 0) < now - 3600000) upd[`system/errorRate/${k}`] = null;
   if (Object.keys(upd).length) await db.ref().update(upd);
 });
+
+// ─── РЕЗЕРВНА КОПІЯ БАЗИ ─────────────────────────────────────────
+// Щодня о 03:17 (Київ) — повний знімок RTDB у Cloud Storage: backups/rtdb/YYYY-MM-DD.json.gz.
+// Зберігаються останні 30 копій. Відновлення: завантажити файл, розпакувати й імпортувати
+// через консоль Firebase → Realtime Database → ⋮ → Import JSON (лише після підтвердження!).
+const BACKUP_BUCKET = "olhadrive-booking.firebasestorage.app";
+const BACKUP_PREFIX = "backups/rtdb/";
+const BACKUP_KEEP = 30;
+exports.backupDatabase = onSchedule(
+  { schedule: "17 3 * * *", timeZone: "Europe/Kiev", region: "europe-west1", memory: "1GiB", timeoutSeconds: 540 },
+  async () => {
+    const zlib = require("zlib");
+    const snap = await db.ref("/").get();
+    const json = JSON.stringify(snap.val() || {});
+    const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Kiev" }).format(new Date());
+    const bucket = admin.storage().bucket(BACKUP_BUCKET);
+    await bucket.file(`${BACKUP_PREFIX}${day}.json.gz`).save(zlib.gzipSync(json), {
+      contentType: "application/gzip", resumable: false,
+    });
+    // Ротація: видаляємо найстаріші понад BACKUP_KEEP (імена сортуються за датою)
+    const [files] = await bucket.getFiles({ prefix: BACKUP_PREFIX });
+    const old = files.map(f => f.name).filter(n => n.endsWith(".json.gz")).sort().slice(0, -BACKUP_KEEP);
+    await Promise.all(old.map(n => bucket.file(n).delete().catch(() => {})));
+    console.log(`backup ${day}: ${(json.length / 1024).toFixed(0)} KB, removed ${old.length} old`);
+  }
+);

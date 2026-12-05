@@ -2,6 +2,7 @@ import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getDatabase, ref, set } from "firebase/database";
 import { getMessaging, getToken, onMessage } from "firebase/messaging";
+import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCkkR95_vT4sYJBxwPeDT4bfkO-E7PVXe0",
@@ -16,6 +17,18 @@ const firebaseConfig = {
 const VAPID_KEY = "BJzB84MYVCjYxFGRJa1t2hTyMjlyYhCfDBz_wgD8VCX84rUA1ircVYMkCEe8gYrKkceaM6Mweup8AW9DoFUyncY";
 
 const app = initializeApp(firebaseConfig);
+
+// ─── APP CHECK (захист від ботів / SMS-накрутки) ──────────────────
+// Ключ reCAPTCHA v3 (публічний site key) — з консолі Firebase → App Check.
+// Порожній ключ = App Check вимкнено (нічого не ламає). Увімкнення enforcement у консолі —
+// лише ПІСЛЯ того, як усі клієнти оновились і метрики App Check показують ~100% перевірених запитів.
+const APPCHECK_SITE_KEY = import.meta.env.VITE_APPCHECK_SITE_KEY || ""
+if (APPCHECK_SITE_KEY) {
+  try {
+    if (import.meta.env.DEV) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true
+    initializeAppCheck(app, { provider: new ReCaptchaV3Provider(APPCHECK_SITE_KEY), isTokenAutoRefreshEnabled: true })
+  } catch (e) { console.warn("AppCheck init:", e?.message) }
+}
 export const auth = getAuth(app);
 export const db = getDatabase(app);
 
