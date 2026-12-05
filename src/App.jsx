@@ -211,7 +211,7 @@ const TAB_TITLES = {
 // і панель не займала пів екрана). Порядок — як у TAB_IDS.
 const PRIMARY_TABS = ["schedule", "journal", "students", "chats"];
 
-function BottomNav({ active, onChange, settings, chatUnread, journalUnread }) {
+function BottomNav({ active, onChange, settings, chatUnread, journalUnread, onAdd }) {
   const lang = useContext(LangContext);
   const tl = createT(lang);
   const theme = useContext(ThemeContext);
@@ -316,7 +316,22 @@ function BottomNav({ active, onChange, settings, chatUnread, journalUnread }) {
         pointerEvents:"auto",
         position:"relative", zIndex:61,
       }}>
-        {primary.map(t => tabBtn(t.id, active === t.id, tabIcons[t.id]?.(34, active === t.id), tl(t.lk), badgeOf(t.id), () => pick(t.id)))}
+        {primary.slice(0, 2).map(t => tabBtn(t.id, active === t.id, tabIcons[t.id]?.(34, active === t.id), tl(t.lk), badgeOf(t.id), () => pick(t.id)))}
+        {/* «+» по центру — новий запис */}
+        {onAdd && (
+          <div style={{flex:"0 0 auto",display:"flex",alignItems:"center",justifyContent:"center",padding:"0 3px"}}>
+            <button onClick={() => { setMoreOpen(false); onAdd(); }} aria-label={lang === "en" ? "New booking" : "Новий запис"} style={{
+              width:52,height:52,marginTop:-18,borderRadius:"50%",cursor:"pointer",padding:0,
+              border:`3px solid ${isKava ? "#d4ba96" : theme.BG}`,
+              background:"linear-gradient(165deg,#4ade80,#16a34a)",
+              boxShadow:"0 6px 18px rgba(22,163,74,0.45)",
+              display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"inherit",
+            }}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.6" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </div>
+        )}
+        {primary.slice(2).map(t => tabBtn(t.id, active === t.id, tabIcons[t.id]?.(34, active === t.id), tl(t.lk), badgeOf(t.id), () => pick(t.id)))}
         {more.length > 0 && tabBtn("__more",
           !!activeInMore || moreOpen,
           activeInMore ? tabIcons[activeInMore.id]?.(34, true) : moreIcon(34, moreOpen),
@@ -533,8 +548,8 @@ const DEFAULT_SETTINGS = {
 };
 
 // ─── VIEW RENDERER ───────────────────────────────────────────────
-function ViewRenderer({ tab, settings, setSettings, bookings, setBookings, onSlotClick, onEmptySlotClick, openInfos, toggleInfo, activeDragIds, navTo, slotExistsRef, openSlotsRef, jumpTarget, setJumpTarget, onViewStudent, studentJump, onStudentJumpHandled }) {
-  if (tab === "schedule")  return <ScheduleView settings={settings} setSettings={setSettings} bookings={bookings} setBookings={setBookings} onSlotClick={onSlotClick} onEmptySlotClick={onEmptySlotClick} activeDragIds={activeDragIds} navTo={navTo} slotExistsRef={slotExistsRef} openSlotsRef={openSlotsRef} jumpTarget={jumpTarget} setJumpTarget={setJumpTarget} onViewStudent={onViewStudent}/>;
+function ViewRenderer({ tab, settings, setSettings, bookings, setBookings, onSlotClick, onEmptySlotClick, openInfos, toggleInfo, activeDragIds, navTo, slotExistsRef, openSlotsRef, jumpTarget, setJumpTarget, onViewStudent, studentJump, onStudentJumpHandled, newBookingReq, onNewBookingHandled }) {
+  if (tab === "schedule")  return <ScheduleView settings={settings} setSettings={setSettings} bookings={bookings} setBookings={setBookings} onSlotClick={onSlotClick} onEmptySlotClick={onEmptySlotClick} activeDragIds={activeDragIds} navTo={navTo} slotExistsRef={slotExistsRef} openSlotsRef={openSlotsRef} jumpTarget={jumpTarget} setJumpTarget={setJumpTarget} onViewStudent={onViewStudent} newBookingReq={newBookingReq} onNewBookingHandled={onNewBookingHandled}/>;
   if (tab === "settings")  return <SettingsView settings={settings} setSettings={setSettings}/>;
   if (tab === "bookings")  return <BookingsView settings={settings} bookings={bookings}/>;
   if (tab === "queue")     return <QueueView settings={settings}/>;
@@ -648,6 +663,8 @@ export default function App() {
   const [journalUnreadBookings, setJournalUnreadBookings] = useState(0);
   const [journalUnreadStudents, setJournalUnreadStudents] = useState(0);
   const journalUnread = journalUnreadBookings + journalUnreadStudents;
+
+  const [newBookingReq, setNewBookingReq] = useState(0); // запит з «+» у нижній панелі
 
   const switchTab = t => {
     setTab(t);
@@ -1271,12 +1288,13 @@ const pendingDeletesRef = React.useRef(new Set());
         }}>
           <div style={displayedTab==="schedule" ? {display:"contents"} : {zoom: uiScaleZoom(uiScale)}}>
           <Suspense fallback={<Loader/>}>
-            <ViewRenderer tab={displayedTab} settings={settings} setSettings={setSettings} bookings={bookings} setBookings={handleSetBookings} onSlotClick={setSelectedBooking} onEmptySlotClick={setNewBookingData} openInfos={openInfos} toggleInfo={toggleInfo} activeDragIds={activeDragIds} navTo={switchTab} slotExistsRef={slotExistsRef} openSlotsRef={openSlotsRef} jumpTarget={jumpTarget} setJumpTarget={setJumpTarget} onViewStudent={onViewStudent} studentJump={studentJump} onStudentJumpHandled={()=>setStudentJump(null)}/>
+            <ViewRenderer tab={displayedTab} settings={settings} setSettings={setSettings} bookings={bookings} setBookings={handleSetBookings} onSlotClick={setSelectedBooking} onEmptySlotClick={setNewBookingData} openInfos={openInfos} toggleInfo={toggleInfo} activeDragIds={activeDragIds} navTo={switchTab} slotExistsRef={slotExistsRef} openSlotsRef={openSlotsRef} jumpTarget={jumpTarget} setJumpTarget={setJumpTarget} onViewStudent={onViewStudent} studentJump={studentJump} onStudentJumpHandled={()=>setStudentJump(null)} newBookingReq={newBookingReq} onNewBookingHandled={()=>setNewBookingReq(0)}/>
           </Suspense>
           </div>
           <MosaicOverlay phase={mosaicPhase} tileColor={theme.BG_IMAGE ? "#d4ba96" : theme.BG} speed={0.5}/>
         </div>
-        <BottomNav active={tab} onChange={switchTab} settings={settings} chatUnread={chatUnread} journalUnread={journalUnread}/>
+        <BottomNav active={tab} onChange={switchTab} settings={settings} chatUnread={chatUnread} journalUnread={journalUnread}
+          onAdd={() => { if (tab !== "schedule") switchTab("schedule"); setNewBookingReq(n => n + 1); }}/>
       </div>
       {needRefresh && (
         <div className={`update-banner${isUpdating ? ' update-banner--loading' : ''}`} onClick={updateServiceWorker}>
