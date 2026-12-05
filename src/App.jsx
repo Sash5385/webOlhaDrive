@@ -209,7 +209,7 @@ const TAB_TITLES = {
 // ─── BOTTOM NAV ──────────────────────────────────────────────────
 // Головні вкладки завжди внизу; решта — у меню «Ще» (щоб підписи не обрізались
 // і панель не займала пів екрана). Порядок — як у TAB_IDS.
-const PRIMARY_TABS = ["schedule", "journal", "students", "chats"];
+const PRIMARY_TABS = ["schedule", "journal", "students", "bookings", "chats"];
 
 function BottomNav({ active, onChange, settings, chatUnread, journalUnread, onAdd, onAddLong }) {
   const lang = useContext(LangContext);
@@ -220,6 +220,8 @@ function BottomNav({ active, onChange, settings, chatUnread, journalUnread, onAd
   const visible = TAB_IDS.filter(t => settings?.navTabs?.includes(t.id) ?? true);
   const primary = visible.filter(t => PRIMARY_TABS.includes(t.id));
   const more = visible.filter(t => !PRIMARY_TABS.includes(t.id));
+  // «+» рівно по центру: ліворуч половина кнопок (з урахуванням «Ще»)
+  const leftN = Math.min(primary.length, Math.ceil((primary.length + (more.length > 0 ? 1 : 0)) / 2));
   const [moreOpen, setMoreOpen] = useState(false);
   // «+»: тап — новий запис, довге натискання (0.5 с) — новий учень
   const pressTimer = useRef(null);
@@ -331,7 +333,7 @@ function BottomNav({ active, onChange, settings, chatUnread, journalUnread, onAd
         pointerEvents:"auto",
         position:"relative", zIndex:61,
       }}>
-        {primary.slice(0, 2).map(t => tabBtn(t.id, active === t.id, tabIcons[t.id]?.(34, active === t.id), tl(t.lk), badgeOf(t.id), () => pick(t.id)))}
+        {primary.slice(0, leftN).map(t => tabBtn(t.id, active === t.id, tabIcons[t.id]?.(34, active === t.id), tl(t.lk), badgeOf(t.id), () => pick(t.id)))}
         {/* «+» по центру — новий запис */}
         {onAdd && (
           <div style={{flex:"0 0 auto",display:"flex",alignItems:"center",justifyContent:"center",padding:"0 3px"}}>
@@ -353,7 +355,7 @@ function BottomNav({ active, onChange, settings, chatUnread, journalUnread, onAd
             </button>
           </div>
         )}
-        {primary.slice(2).map(t => tabBtn(t.id, active === t.id, tabIcons[t.id]?.(34, active === t.id), tl(t.lk), badgeOf(t.id), () => pick(t.id)))}
+        {primary.slice(leftN).map(t => tabBtn(t.id, active === t.id, tabIcons[t.id]?.(34, active === t.id), tl(t.lk), badgeOf(t.id), () => pick(t.id)))}
         {more.length > 0 && tabBtn("__more",
           !!activeInMore || moreOpen,
           activeInMore ? tabIcons[activeInMore.id]?.(34, true) : moreIcon(34, moreOpen),

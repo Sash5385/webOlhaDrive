@@ -4,7 +4,7 @@ import { ref, onValue, update, push, remove, get } from "firebase/database";
 import { db } from "../firebase";
 
 import { ThemeContext } from "../theme.js";
-import { UICss, Field, Btn as UIBtn, useFX, useBackClose } from "../ui";
+import { UICss, Field, Btn as UIBtn, useFX, useBackClose, Modal, ModalSection, Toggle } from "../ui";
 import { makePalette } from "./olhadrive-services";
 import { STUDENT_COLOR_CHOICES } from "../studentColors";
 import { dbFail } from "../errorReporter.js";
@@ -164,6 +164,74 @@ function StudentForm({ initial, onSave, onCancel, saveLabel="Зберегти" }
         <UIBtn variant="ghost"   flex={1} onClick={onCancel}>Скасувати</UIBtn>
       </div>
     </div>
+  );
+}
+
+
+// ─── NEW STUDENT (вікно в стилі решти модалок: заголовок з іконкою, секції, футер) ──
+function NewStudentModal({ open, onClose, onSave }) {
+  const T = useContext(ThemeContext);
+  // монтується лише коли відкрите — стан щоразу чистий
+  const [d, setD] = useState({name:"",phone:"+380",email:"",discount:"",customPrice:"",notes:"",type:"private",isVip:false,noIntervalLimit:false});
+  const upd = (k,v) => setD(x=>({...x,[k]:v}));
+  const valid = (d.name||"").trim();
+  const save = () => {
+    if (!valid) return;
+    onSave({ ...d, phone: normalizePhoneUA(d.phone), email: (d.email||"").trim() || null });
+  };
+  const typeBtn = (k, icon, label, sub) => {
+    const on = d.type === k;
+    return (
+      <button key={k} onClick={()=>upd("type",k)} style={{flex:1,minWidth:0,padding:"12px 10px",borderRadius:12,cursor:"pointer",fontFamily:"inherit",textAlign:"left",
+        border:`1px solid ${on ? `color-mix(in srgb,${T.GREEN} 55%,transparent)` : T.BORDER}`,
+        background: on ? `color-mix(in srgb,${T.GREEN} 16%,${T.BG_DEEP})` : T.BG_DEEP}}>
+        <div style={{fontSize:20}}>{icon}</div>
+        <div style={{fontSize:13,fontWeight:800,color:on?T.GREEN:T.TEXT,marginTop:4}}>{label}</div>
+        <div style={{fontSize:11,color:T.FAINT,marginTop:2}}>{sub}</div>
+      </button>
+    );
+  };
+  const row = (k, icon, label, sub) => (
+    <div onClick={()=>upd(k,!d[k])} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 0",cursor:"pointer"}}>
+      <div style={{width:32,height:32,borderRadius:9,background:"rgba(255,255,255,0.06)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:15,flexShrink:0}}>{icon}</div>
+      <div style={{flex:1,minWidth:0}}>
+        <div style={{fontSize:13,fontWeight:700,color:T.TEXT}}>{label}</div>
+        <div style={{fontSize:11,color:T.FAINT,marginTop:2}}>{sub}</div>
+      </div>
+      {/* клік обробляє рядок — Toggle лише показує стан */}
+      <div style={{pointerEvents:"none"}}><Toggle on={!!d[k]} onChange={()=>{}}/></div>
+    </div>
+  );
+  return (
+    <Modal open={open} onClose={onClose} title="Новий учень" icon="👤" footer={<>
+      <UIBtn variant="ghost" flex={1} onClick={onClose}>Скасувати</UIBtn>
+      <UIBtn variant="primary" flex={1} disabled={!valid} onClick={save}>Додати учня</UIBtn>
+    </>}>
+      <ModalSection label="Контакт" first>
+        <Field label="Ім'я та прізвище" value={d.name} onChange={v=>upd("name",v)} placeholder="Ім'я Прізвище"/>
+        <Field label="Телефон" type="tel" inputMode="tel" value={d.phone} onChange={v=>upd("phone",v)} placeholder="+380…"/>
+        <Field label="Email (необов'язково)" type="email" inputMode="email" value={d.email} onChange={v=>upd("email",v)} placeholder="учень@example.com" style={{marginBottom:0}}/>
+      </ModalSection>
+      <ModalSection label="Тип навчання">
+        <div style={{display:"flex",gap:8}}>
+          {typeBtn("private","🚗","Приватний","Власні уроки")}
+          {typeBtn("school","🏫","Автошкола","Учень школи")}
+        </div>
+      </ModalSection>
+      <ModalSection label="Ціна">
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+          <Field label="Знижка ₴/год" inputMode="numeric" value={d.discount} onChange={v=>upd("discount",v.replace(/[^\d]/g,""))} placeholder="0" style={{marginBottom:0}}/>
+          <Field label="Фікс. ціна ₴/год" inputMode="numeric" value={d.customPrice} onChange={v=>upd("customPrice",v.replace(/[^\d]/g,""))} placeholder="Стандартна" style={{marginBottom:0}}/>
+        </div>
+      </ModalSection>
+      <ModalSection label="Доступ">
+        {row("isVip","👑","VIP учень",d.isVip?"Має доступ до VIP слотів":"Без доступу до VIP слотів")}
+        {row("noIntervalLimit","⏱","Без ліміту частоти",d.noIntervalLimit?"Ігнорує мінімальний інтервал":"Загальне обмеження")}
+      </ModalSection>
+      <ModalSection label="Нотатки">
+        <Field value={d.notes} onChange={v=>upd("notes",v)} placeholder="Нотатки…" textarea rows={2} style={{marginBottom:0}}/>
+      </ModalSection>
+    </Modal>
   );
 }
 
@@ -814,7 +882,6 @@ export default function StudentsView({ studentJump, onStudentJumpHandled, bookin
   const [loading,      setLoading]      = useState(true);
   const [showNew,      setShowNew]      = useState(false);
   const [autoOpenHistory, setAutoOpenHistory] = useState(false);
-  useBackClose(showNew, () => setShowNew(false));
   // Довге натискання «+» у нижній панелі — одразу вікно нового учня
   useEffect(() => {
     if (!newStudentReq) return;
@@ -1019,38 +1086,8 @@ export default function StudentsView({ studentJump, onStudentJumpHandled, bookin
         document.body
       )}
 
-      {/* New student sheet */}
-      {showNew && createPortal(
-        <div onClick={()=>setShowNew(false)} style={{
-          position:"fixed",inset:0,zIndex:200,background:ink(0.6),
-          display:"flex",alignItems:"flex-end",justifyContent:"center",
-          backdropFilter:"blur(8px)",
-        }}>
-          <div className="sheet" onClick={e=>e.stopPropagation()} style={{
-            position:"relative",
-            width:"100%",maxWidth:480,background:BG_DEEP,
-            borderRadius:"24px 24px 0 0",
-            boxShadow:`0 -2px 0 ${BORDER}, 0 -16px 50px rgba(0,0,0,0.6)`,
-            padding:"12px 16px calc(20px + env(safe-area-inset-bottom))",
-            maxHeight:"88vh",overflowY:"auto",
-          }}>
-            <button onClick={()=>setShowNew(false)} style={{
-              position:"absolute",top:10,right:12,zIndex:5,
-              width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
-              background:"rgba(239,68,68,0.18)",color:"#ef4444",
-              display:"flex",alignItems:"center",justifyContent:"center",
-              fontSize:13,fontWeight:800,lineHeight:1,
-            }}>✕</button>
-            <div style={{width:38,height:4,borderRadius:2,background:ink(0.12),margin:"0 auto 14px"}}/>
-            <div style={{fontSize:14,fontWeight:800,color:TEXT,marginBottom:12}}>Новий учень</div>
-            <StudentForm
-              initial={{name:"",phone:"+380",discount:0,customPrice:"",notes:"",type:"private",isVip:false,noIntervalLimit:false}}
-              onSave={createStudent} onCancel={()=>setShowNew(false)} saveLabel="Додати"
-            />
-          </div>
-        </div>,
-        document.body
-      )}
+      {/* New student sheet (Modal сам обробляє «Назад» і ✕) */}
+      {showNew && <NewStudentModal open onClose={()=>setShowNew(false)} onSave={createStudent}/>}
 
       {/* Student detail sheet */}
       {liveDetail && createPortal(
