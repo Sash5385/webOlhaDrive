@@ -3,6 +3,7 @@ import { ref, get, set } from "firebase/database";
 import { db } from "../firebase";
 
 import { ThemeContext } from "../theme.js";
+import { useBackClose } from "../ui";
 
 export const makePalette = ({GREEN, GOLD, BLUE, PURPLE, ACCENT, TEAL}) => [
   { id:"green",   name:"Зелений",    color:GREEN  },
@@ -91,6 +92,7 @@ function SlotPreview({ svc, height=80 }) {
 
 // ─── SERVICE FORM MODAL ──────────────────────────────────────────
 function ServiceFormModal({ svc, onSave, onClose }) {
+  useBackClose(true, onClose); // «Назад» закриває вікно
   const theme = useContext(ThemeContext);
   const { SURFACE, BG, SURF_HI, TEXT, DIM, FAINT, ACCENT, ACC_HI, GOLD, SO } = theme;
   const PALETTE = makePalette(theme);
@@ -123,8 +125,7 @@ function ServiceFormModal({ svc, onSave, onClose }) {
         background:`linear-gradient(165deg,color-mix(in srgb,${accentColor} 22%,${BG}) 0%,${BG} 70%)`,
         border:`1px solid color-mix(in srgb,${accentColor} 28%,transparent)`,
         borderRadius:"24px 24px 0 0",padding:"20px 18px 36px",
-        maxHeight:"92vh",overflowY:"auto"
-      }}>
+        maxHeight:"92vh",overflowY:"auto", paddingBottom:"calc(36px + env(safe-area-inset-bottom, 0px))" }}>
         <button onClick={onClose} style={{
           position:"absolute",top:10,right:12,zIndex:5,
           width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
@@ -266,6 +267,7 @@ function ServiceFormModal({ svc, onSave, onClose }) {
 
 // ─── DELETE CONFIRM ──────────────────────────────────────────────
 function DeleteConfirm({ svc, onConfirm, onArchive, onClose }) {
+  useBackClose(true, onClose); // «Назад» закриває вікно
   const { SURFACE, BG, SURF_HI, TEXT, DIM, SO } = useContext(ThemeContext);
   return (
     <div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:100,display:"flex",alignItems:"flex-end",backdropFilter:"blur(8px)"}}>
@@ -273,8 +275,7 @@ function DeleteConfirm({ svc, onConfirm, onArchive, onClose }) {
         position:"relative",
         width:"100%",maxWidth:520,margin:"0 auto",
         background:`linear-gradient(180deg,${SURFACE},${BG})`,
-        borderRadius:"24px 24px 0 0",padding:"24px 18px 36px"
-      }}>
+        borderRadius:"24px 24px 0 0",padding:"24px 18px 36px", paddingBottom:"calc(36px + env(safe-area-inset-bottom, 0px))" }}>
         <button onClick={onClose} style={{
           position:"absolute",top:10,right:12,zIndex:5,
           width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",

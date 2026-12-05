@@ -6,7 +6,7 @@ import { LangContext } from "../App";
 import { APP_VERSION } from "../version.js";
 import { UI_SCALES, readUiScale, setUiScale } from "../uiScale.js";
 import { ThemeContext, plaqueInk } from "../theme.js";
-import { UICss, useFX } from "../ui";
+import { UICss, useFX, useBackClose } from "../ui";
 import { createT } from "../lang";
 import { useLicense } from "../hooks/useLicense";
 import { useMosaicSwitch, MosaicOverlay } from "../mosaic";
@@ -227,6 +227,7 @@ function Info({ title, text, color }) {
 
 // Список часу: тап по часу відкриває вибір зі списку (крок — з налаштувань)
 function TimeListSheet({ loM, hiM, sm, curM, onPick, onClose }) {
+  useBackClose(true, onClose); // «Назад» закриває вікно
   const { TEXT, FAINT, GREEN, BG_DEEP, SURF_HI } = useContext(ThemeContext);
   const selRef = useRef(null);
   const items = [];
@@ -458,6 +459,8 @@ select{color-scheme:${isKava?"light":"dark"}}
   const [active, setActive] = useState(null);
   const [showHint, setShowHint] = useState(false);
   const switchSection = (id) => { setActive(id); setShowHint(false); };
+  // «Назад» з розділу повертає до списку налаштувань
+  useBackClose(!!active, () => switchSection(null));
   const license = useLicense();
 
   // ── відгуки учнів ────────────────────────────────────────────

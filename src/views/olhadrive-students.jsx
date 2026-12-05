@@ -377,6 +377,9 @@ function StudentDetailSheet({ s, onClose, onUpdate, onDelete, onBlock, onRemoveB
 
   const _close = () => setClosing(true);
   useBackClose(true, _close);
+  // вкладені вікна картки учня: «Назад» закриває спершу їх (стек у useBackClose)
+  useBackClose(colorOpen, () => setColorOpen(false));
+  useBackClose(historyOpen, () => setHistoryOpen(false));
 
   return (
     <>

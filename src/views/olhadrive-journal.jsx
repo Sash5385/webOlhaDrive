@@ -141,6 +141,7 @@ function LoginsSheet({ events, prevReadAt, onClose, theme }) {
           onClick={e => e.stopPropagation()}
           onAnimationEnd={closing ? () => { setClosing(false); onClose(); } : undefined}
           style={{
+            paddingBottom:"env(safe-area-inset-bottom, 0px)", // безпечна зона iPhone
             width:"100%",maxWidth:480,maxHeight:"70vh",overflowY:"auto",
             background:theme.BG_DEEP,
             borderRadius:"24px 24px 0 0",
@@ -150,8 +151,9 @@ function LoginsSheet({ events, prevReadAt, onClose, theme }) {
           }}
         >
           <div style={{width:36,height:4,borderRadius:2,background:glow(0.15),margin:"10px auto 0"}} />
-          <div style={{padding:"16px 20px 14px",borderBottom:`1px solid ${theme.BORDER}`}}>
+          <div style={{padding:"16px 20px 14px",borderBottom:`1px solid ${theme.BORDER}`,display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}>
             <div style={{fontSize:15,fontWeight:800,color:theme.PURPLE}}>Нові входи в застосунок</div>
+            <button onClick={_close} aria-label="Закрити" style={{width:32,height:32,borderRadius:9,border:"none",background:"rgba(239,68,68,0.18)",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"#ef4444",fontSize:15,fontWeight:800,flexShrink:0,fontFamily:"inherit",padding:0}}>✕</button>
           </div>
           <div style={{padding:"10px 14px 24px"}}>
             {events.length === 0 && (
@@ -244,6 +246,7 @@ function EventDetailSheet({ ev, meta, onClose, theme }) {
           onClick={e => e.stopPropagation()}
           onAnimationEnd={closing ? () => { setClosing(false); onClose(); } : undefined}
           style={{
+            paddingBottom:"env(safe-area-inset-bottom, 0px)", // безпечна зона iPhone
             width:"100%",maxWidth:480,
             background:theme.BG_DEEP,
             borderRadius:"24px 24px 0 0",

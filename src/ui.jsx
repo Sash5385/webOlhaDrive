@@ -6,27 +6,36 @@
 import { useState, useEffect, useRef, useContext } from "react";
 import { ThemeContext } from "./theme.js";
 
-// ── useBackClose: Android/PWA back gesture closes an open modal/sheet
-//    instead of navigating away from the app ─────────────────────
+// ── useBackClose: кнопка/жест «Назад» (Android, Safari на iPhone) закриває
+//    ВЕРХНЄ відкрите вікно, а не виходить із застосунку. Стек: при двох
+//    вкладених вікнах одне «назад» закриває лише верхнє (раніше — обидва).
+const _backStack = [];
+let _ignorePops = 0;
+let _backListening = false;
+function _ensureBackListener() {
+  if (_backListening || typeof window === "undefined") return;
+  _backListening = true;
+  window.addEventListener("popstate", () => {
+    if (_ignorePops > 0) { _ignorePops--; return; } // наш власний history.back() при закритті кнопкою
+    const top = _backStack.pop();
+    if (top) { top.popped = true; top.close(); }
+  });
+}
 export function useBackClose(active, onClose) {
-  const pushedRef = useRef(false);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     if (!active) return;
+    _ensureBackListener();
+    const entry = { popped: false, close: () => closeRef.current?.() };
+    _backStack.push(entry);
     window.history.pushState({ ui4Modal: true }, "");
-    pushedRef.current = true;
-    const onPop = () => {
-      pushedRef.current = false;
-      onClose();
-    };
-    window.addEventListener("popstate", onPop);
     return () => {
-      window.removeEventListener("popstate", onPop);
-      if (pushedRef.current) {
-        pushedRef.current = false;
-        window.history.back();
-      }
+      const idx = _backStack.indexOf(entry);
+      if (idx >= 0) _backStack.splice(idx, 1);
+      // Закрито не «назад», а кнопкою/тапом — прибираємо свій запис з історії
+      if (!entry.popped) { _ignorePops++; window.history.back(); }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
 }
 
@@ -206,7 +215,8 @@ export function Modal({ open, onClose, children, size = "md", sheet = true, titl
   useBackClose(open, onClose);
   if (!open) return null;
   const W = typeof size === "number" ? size : ({ sm: 380, md: 460, lg: 560 }[size] ?? size);
-  const bodyPad = !pad ? 0 : footer ? "14px 20px" : sheet ? "14px 20px 28px" : "14px 20px 16px";
+  // шторка знизу: + безпечна зона під смужкою «додому» (iPhone)
+  const bodyPad = !pad ? 0 : footer ? "14px 20px" : sheet ? "14px 20px calc(28px + env(safe-area-inset-bottom, 0px))" : "14px 20px 16px";
   const containerStyle = sheet
     ? { maxWidth: W, width: "100%", margin: "0 auto", background: SHEET || `linear-gradient(180deg,${SURFACE},${BG})`, borderRadius: `${MODAL_R ?? RADIUS.modal}px ${MODAL_R ?? RADIUS.modal}px 0 0`, overflow: "hidden", display: "flex", flexDirection: "column", maxHeight: maxH || "92vh" }
     : { maxWidth: W, width: "100%", margin: "0 16px", background: SHEET || panel(SURF_HI, SURFACE), borderRadius: MODAL_R ?? RADIUS.modal, overflow: "hidden", boxShadow: `0 20px 60px ${shade(0.6)}`, display: "flex", flexDirection: "column", maxHeight: maxH || "88vh" };
@@ -225,7 +235,7 @@ export function Modal({ open, onClose, children, size = "md", sheet = true, titl
           {children}
         </div>
         {footer && (
-          <div className="modal-footer" style={{ padding: "10px 20px 16px", borderTop: `1px solid ${BORDER}`, display: "flex", gap: 8, flexShrink: 0 }}>
+          <div className="modal-footer" style={{ padding: sheet ? "10px 20px calc(16px + env(safe-area-inset-bottom, 0px))" : "10px 20px 16px", borderTop: `1px solid ${BORDER}`, display: "flex", gap: 8, flexShrink: 0 }}>
             {footer}
           </div>
         )}

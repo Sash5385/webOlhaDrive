@@ -28,7 +28,7 @@ const resyncDurSlots = async (dateStr, startMin, oldDur, newDur, keepRanges = []
 };
 
 import { BG, BG_DEEP, SURFACE, SURF_HI, SURF_LO, BORDER, TEXT, DIM, FAINT, ACCENT, ACC_HI, GREEN, BLUE, PURPLE, GOLD, RED, SO, SI, ThemeContext } from "../theme.js";
-import { useFX, panel, SCRIM, Modal as UIModal } from "../ui.jsx";
+import { useFX, panel, SCRIM, Modal as UIModal, useBackClose } from "../ui.jsx";
 import { MANUAL_DEFAULT_COLOR } from "../studentColors";
 // local aliases for legacy names used in this file
 const SURFACE_HI = SURF_HI;
@@ -569,6 +569,7 @@ const colorOf = (id) => PALETTE.find(p=>p.id===id)?.color || GREEN;
 // BROADCAST MODAL — ручна розсилка повідомлень активним учням
 // ═══════════════════════════════════════════════════════════════
 function BroadcastModal({ initialDate, initialSlot, onClose }) {
+  useBackClose(true, onClose); // «Назад» закриває вікно
   const { BG_DEEP, SURFACE, SURF_LO, BORDER, TEXT, DIM, FAINT, ACCENT, ACC_HI, SO, SI, GLOW, SHADE, INK } = useContext(ThemeContext);
   const glow = a => `rgba(${GLOW},${a})`, shade = a => `rgba(${SHADE},${a})`, ink = a => `rgba(${INK},${a})`;
   const SHADOW_IN = SI;
@@ -633,8 +634,7 @@ function BroadcastModal({ initialDate, initialSlot, onClose }) {
             pointerEvents: closing ? "none" : undefined,
             animation: closing
               ? `_br-down 0.26s ease-in forwards`
-              : `_br-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`,
-          }}>
+              : `_br-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`, paddingBottom:"calc(0px + env(safe-area-inset-bottom, 0px))" }}>
           <button onClick={_close} style={{
             position:"absolute",top:10,right:12,zIndex:5,
             width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
@@ -711,6 +711,7 @@ function BroadcastModal({ initialDate, initialSlot, onClose }) {
 // MONTH CALENDAR SHEET — bottom-sheet monthly overview, tap a day to jump
 // ═══════════════════════════════════════════════════════════════
 function MonthCalendarSheet({ bookings, onClose, onPickDate }) {
+  useBackClose(true, onClose); // «Назад» закриває вікно
   const { BG, BG_DEEP, SURFACE, SURF_HI, TEXT, DIM, FAINT, GOLD, GREEN, BLUE, RED, FOG } = useContext(ThemeContext);
   const { glow, shade, ink } = useFX();
   const isLight = !FOG && BG_DEEP !== "#161719";
@@ -977,6 +978,7 @@ function MonthCalendarSheet({ bookings, onClose, onPickDate }) {
 const _fmtHM = (min) => `${String(Math.floor(min/60)).padStart(2,"0")}:${String(min%60).padStart(2,"0")}`;
 
 function DayNotesModal({ dateStr, dayLabel, dayNum, dayMonth, note, settings, onClose }) {
+  useBackClose(true, onClose); // «Назад» закриває вікно
   const { BG_DEEP, SURFACE, SURF_HI, SURF_LO, BORDER, TEXT, DIM, FAINT, SO, SI } = useContext(ThemeContext);
   const { glow, shade } = useFX();
   const [closing, setClosing] = useState(false);
@@ -1211,6 +1213,7 @@ const ICON_TG = (
 );
 // Віяло з круглих кнопок: портал у body (position:fixed) — не обрізається колонками/сусідніми картками
 function ActionFan({ side, cx, cy, items, onClose }) {
+  useBackClose(true, onClose); // «Назад» закриває вікно
   const [shown, setShown] = useState(false);
   useEffect(() => {
     const r = requestAnimationFrame(() => setShown(true));
@@ -1259,6 +1262,7 @@ function ActionFan({ side, cx, cy, items, onClose }) {
 }
 // Міні-панель «Оцінка уроку»: 5 зірок + коментар. Нотатку можна зберегти й без зірок.
 function LessonRatePanel({ b, cx, cy, title, onSave, onClose }) {
+  useBackClose(true, onClose); // «Назад» закриває вікно
   const [stars, setStars] = useState(Number(b.lessonRating) || 0);
   const [note, setNote] = useState(b.lessonNote || "");
   const vw = window.innerWidth, vh = window.innerHeight;
@@ -3237,6 +3241,14 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
   const [peEditDate,          setPeEditDate]          = useState("");
   const [peEditTime,          setPeEditTime]          = useState("");
   const [peEditReminderHours, setPeEditReminderHours] = useState(null);
+  // «Назад» (Android / жест Safari) закриває відкрите вікно розкладу — тими ж функціями, що й ✕ (з анімацією)
+  useBackClose(!!bubbleData, () => setBubbleData(null));
+  useBackClose(!!addSlotPos, () => setAddSlotPos(null));
+  useBackClose(!!blockModal, () => setBlockModalClosing(true));
+  useBackClose(!!longTapMenu, () => setLtmClosing(true));
+  useBackClose(!!slotOptions, () => { setFixedPriceEditing(false); setSlotClosing(true); });
+  useBackClose(!!vipSlotModal, () => setVipSlotModalClosing(true));
+  useBackClose(!!personalEventView, () => setPersonalEventView(null));
 
   const isStickySlot = (dateStr, time) => {
     if (!settings.stickyTimeEnabled) return true;
@@ -4605,8 +4617,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
                 boxShadow:`0 -2px 0 ${glow(0.08)}, 0 -16px 60px ${shade(0.6)}`,
                 display:"flex",flexDirection:"column",overflow:"hidden",
                 pointerEvents: blockModalClosing ? "none" : undefined,
-                animation: blockModalClosing ? `_bl-down 0.26s ease-in forwards` : `_bl-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`,
-              }}>
+                animation: blockModalClosing ? `_bl-down 0.26s ease-in forwards` : `_bl-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`, paddingBottom:"calc(0px + env(safe-area-inset-bottom, 0px))" }}>
               <button onClick={_closeBlock} style={{
                 position:"absolute",top:10,right:12,zIndex:5,
                 width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
@@ -4779,8 +4790,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
                 ? `_ltm-down 0.26s ease-in forwards`
                 : ltmScatter
                   ? `_ltm-sc-sheet 0.38s ease-in forwards`
-                  : `_ltm-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`,
-            }}>
+                  : `_ltm-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`, paddingBottom:"calc(32px + env(safe-area-inset-bottom, 0px))" }}>
             {!_anyClose && (
               <button onClick={_closeLtm} style={{
                 position:"absolute",top:10,right:12,zIndex:5,
@@ -4928,8 +4938,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
               pointerEvents: slotClosing ? "none" : undefined,
               animation: slotClosing
                 ? `_so-down 0.26s ease-in forwards`
-                : `_so-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`,
-            }}>
+                : `_so-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`, paddingBottom:"calc(0px + env(safe-area-inset-bottom, 0px))" }}>
             <button onClick={_closeSO} style={{
               position:"absolute",top:10,right:12,zIndex:5,
               width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
@@ -5172,8 +5181,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
                 boxShadow:`0 -2px 0 rgba(168,85,247,0.4), 0 -16px 60px ${shade(0.6)}`,
                 display:"flex",flexDirection:"column",overflow:"hidden",
                 pointerEvents: vipSlotModalClosing ? "none" : undefined,
-                animation: vipSlotModalClosing ? `_vip-down 0.26s ease-in forwards` : `_vip-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`,
-              }}>
+                animation: vipSlotModalClosing ? `_vip-down 0.26s ease-in forwards` : `_vip-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`, paddingBottom:"calc(0px + env(safe-area-inset-bottom, 0px))" }}>
               <button onClick={_closeVip} style={{
                 position:"absolute",top:10,right:12,zIndex:5,
                 width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
@@ -5316,8 +5324,9 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
           width:300,background:panel(SURF_HI, SURFACE),borderRadius:20,overflow:"hidden",
           boxShadow:`0 8px 40px ${shade(0.5)}, 0 0 0 1.5px rgba(45,212,191,0.3)`,
         }}>
-          <div style={{padding:"14px 16px 12px",background:"rgba(45,212,191,0.1)",borderBottom:"1px solid rgba(45,212,191,0.15)"}}>
+          <div style={{padding:"14px 16px 12px",background:"rgba(45,212,191,0.1)",borderBottom:"1px solid rgba(45,212,191,0.15)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}>
             <div style={{fontSize:13,fontWeight:800,color:"#2dd4bf"}}>📌 Особиста подія</div>
+            <button onClick={()=>setPersonalEventView(null)} aria-label="Закрити" style={{width:32,height:32,borderRadius:9,border:"none",background:"rgba(239,68,68,0.18)",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"#ef4444",fontSize:15,fontWeight:800,flexShrink:0,fontFamily:"inherit",padding:0}}>✕</button>
           </div>
           <div style={{padding:"14px 16px",display:"flex",flexDirection:"column",gap:12}}>
             <div>
@@ -5490,6 +5499,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
 // CREATE SLOT SHEET — вільний слот з вибором часу і тривалості
 // ═══════════════════════════════════════════════════════════════
 function CreateSlotSheet({ data, settings, onClose }) {
+  useBackClose(true, onClose); // «Назад» закриває вікно
   const { BG_DEEP, BORDER, TEXT, DIM, FAINT, GREEN } = useContext(ThemeContext);
   const { glow, shade } = useFX();
   const TEXT_DIM = DIM, TEXT_FAINT = FAINT;
@@ -5560,8 +5570,7 @@ function CreateSlotSheet({ data, settings, onClose }) {
             boxShadow:`0 -2px 0 ${glow(0.12)}, 0 -16px 60px ${shade(0.6)}`,
             overflow:"hidden",
             pointerEvents: closing ? "none" : undefined,
-            animation: closing ? `_cs-down 0.26s ease-in forwards` : `_cs-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`,
-          }}>
+            animation: closing ? `_cs-down 0.26s ease-in forwards` : `_cs-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`, paddingBottom:"calc(0px + env(safe-area-inset-bottom, 0px))" }}>
           <button onClick={_close} style={{
             position:"absolute",top:10,right:12,zIndex:5,
             width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
@@ -5637,6 +5646,7 @@ function DurPicker({ value, onChange, dark, min = 15, max = 480 }) {
 }
 
 function BookingModal({ booking, onClose, onAction, settings, bookings, onViewStudent, mergeInfo, autoTag }) {
+  useBackClose(!!booking, onClose); // «Назад» закриває вікно
   const { BG, BG_DEEP, SURFACE, SURF_HI, SURF_LO, BORDER, TEXT, DIM, FAINT, ACCENT, ACC_HI, GREEN, BLUE, GOLD, RED, SO, SI } = useContext(ThemeContext);
   const SURFACE_HI = SURF_HI, SURFACE_LO = SURF_LO, TEXT_DIM = DIM, TEXT_FAINT = FAINT, ACCENT_HI = ACC_HI, SHADOW_OUT = SO, SHADOW_IN = SI;
   const { glow, shade, ink } = useFX();
@@ -5852,8 +5862,7 @@ function BookingModal({ booking, onClose, onAction, settings, bookings, onViewSt
             pointerEvents: closing ? "none" : undefined,
             animation: closing
               ? `_bm-down 0.26s ease-in forwards`
-              : `_bm-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`,
-          }}>
+              : `_bm-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`, paddingBottom:"calc(0px + env(safe-area-inset-bottom, 0px))" }}>
           <button onClick={_close} style={{
             position:"absolute",top:10,right:12,zIndex:5,
             width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
@@ -6341,6 +6350,7 @@ function DrumRoll({ items, currentIdx, onChange, label, itemH=42, visible=4 }) {
 // NEW BOOKING MODAL — compact bottom sheet
 // ═══════════════════════════════════════════════════════════════
 function NewBookingModal({ data, onClose, onConfirm, settings, bookings = [] }) {
+  useBackClose(!!data, onClose); // «Назад» закриває вікно
   const { BG, BG_DEEP, SURFACE, SURF_HI, SURF_LO, BORDER, TEXT, DIM, FAINT, ACCENT, ACC_HI, GREEN, BLUE, GOLD, RED, SO, SI } = useContext(ThemeContext);
   const SURFACE_HI = SURF_HI, SURFACE_LO = SURF_LO, TEXT_DIM = DIM, TEXT_FAINT = FAINT, ACCENT_HI = ACC_HI, SHADOW_OUT = SO, SHADOW_IN = SI;
   const { shade, ink } = useFX();
@@ -6492,8 +6502,7 @@ function NewBookingModal({ data, onClose, onConfirm, settings, bookings = [] }) 
             pointerEvents: closing ? "none" : undefined,
             animation: closing
               ? `_nb-down 0.26s ease-in forwards`
-              : `_nb-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`,
-          }}>
+              : `_nb-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`, paddingBottom:"calc(0px + env(safe-area-inset-bottom, 0px))" }}>
           <button onClick={_close} style={{
             position:"absolute",top:10,right:12,zIndex:5,
             width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
@@ -7879,6 +7888,7 @@ export default function App() {
 }
 
 function PersonalEventModal({ data, onClose, onConfirm }) {
+  useBackClose(!!data, onClose); // «Назад» закриває вікно
   const { BG_DEEP, SURF_HI, SURF_LO, BORDER, TEXT, DIM, FAINT } = useContext(ThemeContext);
   const { shade, ink } = useFX();
 
@@ -7935,8 +7945,7 @@ function PersonalEventModal({ data, onClose, onConfirm }) {
             maxHeight:"85vh",overflowY:"auto",
             WebkitOverflowScrolling:"touch",scrollbarWidth:"none",
             pointerEvents: closing ? "none" : undefined,
-            animation: closing ? `_pe-down 0.26s ease-in forwards` : `_pe-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`,
-          }}>
+            animation: closing ? `_pe-down 0.26s ease-in forwards` : `_pe-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`, paddingBottom:"calc(0px + env(safe-area-inset-bottom, 0px))" }}>
           <button onClick={_close} style={{
             position:"absolute",top:10,right:12,zIndex:5,
             width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",

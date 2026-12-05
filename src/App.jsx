@@ -9,6 +9,7 @@ import { useAdminAuth, LoginScreen } from "./AdminAuth";
 import { setGlobalLang, createT } from "./lang";
 import { ThemeContext, getTheme } from "./theme.js";
 import { FOG_STYLE } from "./uiStyles";
+import { useBackClose } from "./ui";
 import { useMosaicSwitch, MosaicOverlay } from "./mosaic";
 
 export const LangContext = createContext('uk');
@@ -219,6 +220,7 @@ function BottomNav({ active, onChange, settings, chatUnread, journalUnread }) {
   const primary = visible.filter(t => PRIMARY_TABS.includes(t.id));
   const more = visible.filter(t => !PRIMARY_TABS.includes(t.id));
   const [moreOpen, setMoreOpen] = useState(false);
+  useBackClose(moreOpen, () => setMoreOpen(false)); // «Назад» закриває меню «Ще»
 
   // "Щільний ряд скляних чипів" (обраний варіант дизайну) — компактні чипи в
   // напівпрозорій рамці; активна вкладка підсвічується зеленим (theme.GREEN),
@@ -282,7 +284,10 @@ function BottomNav({ active, onChange, settings, chatUnread, journalUnread }) {
             borderRadius:18,border:`1px solid ${theme.BORDER}`,boxShadow:navShadow,
             padding:"12px 8px 8px",
           }}>
-            <div style={{fontSize:13,fontWeight:800,color:theme.DIM,padding:"0 8px 8px"}}>{lang === "en" ? "More" : "Ще розділи"}</div>
+            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"0 4px 8px 8px"}}>
+              <div style={{fontSize:13,fontWeight:800,color:theme.DIM}}>{lang === "en" ? "More" : "Ще розділи"}</div>
+              <button onClick={()=>setMoreOpen(false)} aria-label="Закрити" style={{width:32,height:32,borderRadius:9,border:"none",background:"rgba(239,68,68,0.18)",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"#ef4444",fontSize:15,fontWeight:800,flexShrink:0,fontFamily:"inherit",padding:0}}>✕</button>
+            </div>
             <div style={{display:"grid",gridTemplateColumns:"repeat(3, 1fr)",gap:6}}>
               {more.map(t => {
                 const isActive = active === t.id;
