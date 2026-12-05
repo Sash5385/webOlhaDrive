@@ -486,6 +486,14 @@ select{color-scheme:${isKava?"light":"dark"}}
     return () => off(r, "value", handler);
   }, []);
   const freshErrors = errorLog.filter(e => e.fresh).length;
+  // Тост замість системного alert() (той блокує екран і виглядає чужорідно)
+  const [toast, setToast] = useState(null);
+  const toastTimer = useRef(null);
+  const showToast = (text, kind = "ok") => {
+    setToast({ text, kind });
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), kind === "err" ? 6000 : 3000);
+  };
   const copyErrorsReport = async () => {
     const text = errorLog.slice(0, 20).map((e, i) =>
       `#${i + 1} [${e.app === "client" ? "учень" : e.app === "server" ? "сервер" : "адмінка"}] ×${e.count || 1} ${e.message}\n  версія: ${e.version || "?"} · сторінка: ${e.url || "?"} · востаннє: ${new Date(e.last).toLocaleString("uk-UA")}\n  браузер: ${e.ua || "?"}${e.stack ? `\n  stack:\n${String(e.stack).split("\n").slice(0, 8).map(l => "    " + l).join("\n")}` : ""}`
@@ -497,7 +505,7 @@ select{color-scheme:${isKava?"light":"dark"}}
       try { document.execCommand("copy"); } catch { /* ignore */ }
       document.body.removeChild(ta);
     }
-    alert("Скопійовано помилки (до 20 останніх). Вставте в чат із Claude.");
+    showToast("Скопійовано помилки (до 20 останніх). Вставте в чат із Claude.");
   };
   // ── резервні копії бази (functions: backupDatabase щодня, backupNow вручну → system/backup) ──
   const [backup, setBackup] = useState(null);
@@ -516,8 +524,9 @@ select{color-scheme:${isKava?"light":"dark"}}
     try {
       const r = await backupFetch("/api/backup-now", { method: "POST" });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.ok) alert("Не вдалося зробити бекап: " + (j.error || r.status));
-    } catch (e) { alert("Помилка мережі: " + (e?.message || e)); }
+      if (!r.ok || !j.ok) showToast("Не вдалося зробити бекап: " + (j.error || r.status), "err");
+      else showToast("Бекап створено ✓");
+    } catch (e) { showToast("Помилка мережі: " + (e?.message || e), "err"); }
     setBackupBusy("");
   };
   const downloadBackup = async (file) => {
@@ -531,7 +540,7 @@ select{color-scheme:${isKava?"light":"dark"}}
       a.download = file.split("/").pop();
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    } catch (e) { alert("Не вдалося завантажити: " + (e?.message || e)); }
+    } catch (e) { showToast("Не вдалося завантажити: " + (e?.message || e), "err"); }
     setBackupBusy("");
   };
   const toggleReviewHidden = (review) => {
@@ -1181,6 +1190,16 @@ select{color-scheme:${isKava?"light":"dark"}}
         {APP_VERSION}
       </div>
       <div style={{height:16}}/>
+      {toast && createPortal(
+        <div role="status" onClick={()=>setToast(null)} style={{
+          position:"fixed", left:12, right:12, bottom:"calc(96px + env(safe-area-inset-bottom, 0px))", zIndex:200,
+          margin:"0 auto", maxWidth:420, padding:"12px 16px", borderRadius:14,
+          background: toast.kind === "err" ? "linear-gradient(145deg,#f87171,#b91c1c)" : "linear-gradient(145deg,#4ade80,#15803d)",
+          color:"#fff", fontSize:14, fontWeight:700, lineHeight:1.4, textAlign:"center",
+          boxShadow:"0 6px 20px rgba(0,0,0,0.45)", cursor:"pointer", wordBreak:"break-word",
+        }}>{toast.text}</div>,
+        document.body
+      )}
     </>
   );
 }
