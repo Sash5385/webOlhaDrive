@@ -242,7 +242,14 @@
       },
       "$uid": {
         ".read": "auth != null && (auth.uid === $uid || auth.uid === 'N02ZGsiO4TOLE5lPfHuLr5iYWi92')",
-        ".write": "auth != null && (auth.uid === $uid || auth.uid === 'N02ZGsiO4TOLE5lPfHuLr5iYWi92')"
+        ".write": "auth != null && auth.uid === 'N02ZGsiO4TOLE5lPfHuLr5iYWi92'",
+        "$msgId": {
+          ".write": "auth != null && auth.uid === $uid && newData.exists() && (!data.exists() || (data.child('from').val() === 'student' && newData.child('ts').val() === data.child('ts').val() && now - data.child('ts').val() < 86400000))",
+          ".validate": "auth.uid === 'N02ZGsiO4TOLE5lPfHuLr5iYWi92' || (newData.hasChildren(['from','text','ts']) && newData.child('from').val() === 'student' && newData.child('text').isString() && newData.child('text').val().length >= 1 && newData.child('text').val().length <= 1000 && newData.child('ts').isNumber())",
+          "$other": {
+            ".validate": "auth.uid === 'N02ZGsiO4TOLE5lPfHuLr5iYWi92' || $other === 'from' || $other === 'text' || $other === 'time' || $other === 'ts' || $other === 'editedAt'"
+          }
+        }
       }
     },
     "chatMeta": {
@@ -252,7 +259,12 @@
       },
       "$uid": {
         ".read": "auth != null && (auth.uid === $uid || auth.uid === 'N02ZGsiO4TOLE5lPfHuLr5iYWi92')",
-        ".write": "auth != null && (auth.uid === $uid || auth.uid === 'N02ZGsiO4TOLE5lPfHuLr5iYWi92')"
+        ".write": "auth != null && auth.uid === 'N02ZGsiO4TOLE5lPfHuLr5iYWi92'",
+        "unreadForStudent": { ".write": "auth != null && auth.uid === $uid", ".validate": "auth.uid === 'N02ZGsiO4TOLE5lPfHuLr5iYWi92' || newData.isNumber()" },
+        "unreadForAdmin": { ".write": "auth != null && auth.uid === $uid", ".validate": "auth.uid === 'N02ZGsiO4TOLE5lPfHuLr5iYWi92' || (newData.isNumber() && newData.val() >= (data.exists() ? data.val() : 0))" },
+        "lastMsg": { ".write": "auth != null && auth.uid === $uid", ".validate": "auth.uid === 'N02ZGsiO4TOLE5lPfHuLr5iYWi92' || (newData.isString() && newData.val().length <= 1000)" },
+        "lastTs": { ".write": "auth != null && auth.uid === $uid", ".validate": "auth.uid === 'N02ZGsiO4TOLE5lPfHuLr5iYWi92' || newData.isNumber()" },
+        "studentClearedAt": { ".write": "auth != null && auth.uid === $uid", ".validate": "auth.uid === 'N02ZGsiO4TOLE5lPfHuLr5iYWi92' || newData.isNumber()" }
       }
     },
     "notifications": {

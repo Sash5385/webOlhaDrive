@@ -169,6 +169,18 @@ await t("anon read queue entries", X, () => get(R(ANON, `queue/${D}_14:00/entrie
 await t("read whole queue", X, () => get(R(S1, "queue")));
 // чати
 await t("send direct message (push + chatMeta update)", A, async () => { await push(R(S1, "chats/stu1"), { from: "student", text: "hi", time: "10:00", ts: NOW }); await update(R(S1, "chatMeta/stu1"), { unreadForAdmin: 1, lastMsg: "hi", lastTs: NOW }); });
+// Особистий чат: учень не може видаляти/підробляти повідомлення інструктора
+const adm1 = await push(R(ADM, "chats/stu1"), { from: "admin", text: "від інструктора", time: "10:00", ts: NOW });
+await t("student edits own direct msg", A, async () => { const r = await push(R(S1, "chats/stu1"), { from: "student", text: "a", time: "10:00", ts: NOW }); await update(R(S1, `chats/stu1/${r.key}`), { text: "b", editedAt: NOW }); });
+await t("student sends direct msg as admin", X, () => push(R(S1, "chats/stu1"), { from: "admin", text: "fake", time: "10:00", ts: NOW }));
+await t("student edits instructor msg", X, () => update(R(S1, `chats/stu1/${adm1.key}`), { text: "змінено" }));
+await t("student deletes instructor msg", X, () => remove(R(S1, `chats/stu1/${adm1.key}`)));
+await t("student wipes direct chat", X, () => remove(R(S1, "chats/stu1")));
+await t("student writes another student's chat", X, () => push(R(S2, "chats/stu1"), { from: "student", text: "x", ts: NOW }));
+await t("student clears chat locally (studentClearedAt)", A, () => update(R(S1, "chatMeta/stu1"), { studentClearedAt: NOW, unreadForStudent: 0 }));
+await t("student resets unreadForAdmin", X, () => set(R(S1, "chatMeta/stu1/unreadForAdmin"), 0));
+await t("student writes unknown chatMeta field", X, () => set(R(S1, "chatMeta/stu1/foo"), 1));
+await t("admin deletes direct chat", A, () => remove(R(ADM, `chats/stu1/${adm1.key}`)));
 await t("markDirectChatRead", A, () => set(R(S1, "chatMeta/stu1/unreadForStudent"), 0));
 await t("general chat message (client payload)", A, () => push(R(S1, "chats/general"), { uid: "stu1", name: "S1", from: "student", text: "hello", time: "10:00", ts: NOW }));
 await t("general chat as other uid", X, () => push(R(S1, "chats/general"), { uid: "stu2", name: "S2", from: "student", text: "hello", time: "10:00", ts: NOW }));
