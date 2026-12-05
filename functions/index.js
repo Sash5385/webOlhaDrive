@@ -1382,7 +1382,21 @@ exports.cleanupErrorLog = onSchedule({ schedule: "every 24 hours", region: "euro
 // Щодня о 03:17 (Київ) — повний знімок RTDB у Cloud Storage: backups/rtdb/YYYY-MM-DD.json.gz.
 // Зберігаються останні 30 копій. Відновлення: завантажити файл, розпакувати й імпортувати
 // через консоль Firebase → Realtime Database → ⋮ → Import JSON (лише після підтвердження!).
-const BACKUP_BUCKET = "olhadrive-booking.firebasestorage.app";
+// Окремий приватний бакет лише для бекапів (Firebase Storage у проєкті не ввімкнено).
+// Створюється автоматично при першому бекапі: регіон ЄС, без публічного доступу.
+const BACKUP_BUCKET = "olhadrive-booking-rtdb-backups";
+async function getBackupBucket() {
+  const bucket = admin.storage().bucket(BACKUP_BUCKET);
+  const [exists] = await bucket.exists();
+  if (!exists) {
+    await bucket.create({
+      location: "EUROPE-WEST1",
+      storageClass: "STANDARD",
+      iamConfiguration: { uniformBucketLevelAccess: { enabled: true }, publicAccessPrevention: "enforced" },
+    });
+  }
+  return bucket;
+}
 const BACKUP_PREFIX = "backups/rtdb/";
 const BACKUP_KEEP = 30;
 const BACKUP_ADMIN_UID = "N02ZGsiO4TOLE5lPfHuLr5iYWi92";
@@ -1402,7 +1416,7 @@ async function runBackup(trigger) {
       : day;
     const name = `${BACKUP_PREFIX}${stamp}.json.gz`;
     const gz = zlib.gzipSync(json);
-    const bucket = admin.storage().bucket(BACKUP_BUCKET);
+    const bucket = await getBackupBucket();
     await bucket.file(name).save(gz, { contentType: "application/gzip", resumable: false });
     // Ротація: лишаємо BACKUP_KEEP найновіших (імена починаються з дати)
     const [files] = await bucket.getFiles({ prefix: BACKUP_PREFIX });
@@ -1422,7 +1436,14 @@ async function runBackup(trigger) {
     console.log(`backup ${name}: ${(gz.length / 1024).toFixed(0)} KB gz, removed ${old.length}`);
     return { ok: true, file: name };
   } catch (e) {
-    await statusRef.update({ ok: false, at: t0, trigger, error: String(e?.message || e).slice(0, 300) }).catch(() => {});
+    const msg = String(e?.message || e).slice(0, 300);
+    await statusRef.update({ ok: false, at: t0, trigger, error: msg }).catch(() => {});
+    // Збій бекапу — також у журнал помилок (Налаштування → Помилки)
+    const fp = "backup_" + crypto.createHash("sha1").update(msg).digest("hex").slice(0, 10);
+    await db.ref(`system/errorLog/${fp}`).transaction(cur => (
+      cur ? { ...cur, count: (cur.count || 1) + 1, last: Date.now() }
+          : { app: "server", message: `Бекап бази: ${msg}`, stack: String(e?.stack || "").slice(0, 1500), url: "backupDatabase", version: trigger, ua: "Cloud Functions", count: 1, first: Date.now(), last: Date.now() }
+    )).catch(() => {});
     throw e;
   }
 }

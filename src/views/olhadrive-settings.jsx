@@ -499,7 +499,7 @@ select{color-scheme:${isKava?"light":"dark"}}
   }, []);
   const copyErrorsReport = async () => {
     const text = errorLog.slice(0, 20).map((e, i) =>
-      `#${i + 1} [${e.app === "client" ? "учень" : "адмінка"}] ×${e.count || 1} ${e.message}\n  версія: ${e.version || "?"} · сторінка: ${e.url || "?"} · востаннє: ${new Date(e.last).toLocaleString("uk-UA")}\n  браузер: ${e.ua || "?"}${e.stack ? `\n  stack:\n${String(e.stack).split("\n").slice(0, 8).map(l => "    " + l).join("\n")}` : ""}`
+      `#${i + 1} [${e.app === "client" ? "учень" : e.app === "server" ? "сервер" : "адмінка"}] ×${e.count || 1} ${e.message}\n  версія: ${e.version || "?"} · сторінка: ${e.url || "?"} · востаннє: ${new Date(e.last).toLocaleString("uk-UA")}\n  браузер: ${e.ua || "?"}${e.stack ? `\n  stack:\n${String(e.stack).split("\n").slice(0, 8).map(l => "    " + l).join("\n")}` : ""}`
     ).join("\n\n");
     try { await navigator.clipboard.writeText(text); }
     catch {
@@ -706,9 +706,49 @@ select{color-scheme:${isKava?"light":"dark"}}
     { id:"surcharges", icon:"💰", color:GOLD,   title:"Надбавки",              label:uk?"Збори":"Fees"   },
     { id:"push",       icon:"🔔", color:GREEN,  title:"Сповіщення",            label:"Сповіщення"        },
     { id:"reviews",    icon:"⭐", color:GOLD,   title:"Відгуки учнів",         label:"Відгуки"           },
-    { id:"errors",     icon:"🐞", color:RED,    title:"Помилки",               label:"Помилки"           },
-    { id:"backup",     icon:"💾", color:TEAL,   title:"Резервні копії",        label:"Бекапи"            },
+    { id:"errors",     icon:"🐞", color:RED,    title:"Помилки і бекапи",       label:"Помилки"           },
   ];
+
+  // Блок «Резервні копії» — показується на вкладці «Помилки»
+  function renderBackup() {
+        const st = backup?.status || null;
+        const files = Object.values(backup?.files || {}).sort((a, b) => (b.at || 0) - (a.at || 0));
+        const ageH = st?.at ? (Date.now() - st.at) / 3600000 : Infinity;
+        const stColor = !st ? DIM : !st.ok ? RED : ageH > 26 ? GOLD : GREEN;
+        const stText = !st ? "Ще не було жодного бекапу" : !st.ok ? `Помилка: ${st.error || "невідома"}` : ageH > 26 ? "Останній бекап старший за добу" : "Усе гаразд";
+        const fmtSize = b => b >= 1048576 ? `${(b / 1048576).toFixed(1)} МБ` : `${Math.max(1, Math.round(b / 1024))} КБ`;
+        const btn = (color) => ({padding:"6px 12px",borderRadius:8,border:"none",cursor:"pointer",fontSize:11,fontWeight:700,background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color,boxShadow:SO});
+        return (
+        <div>
+          {showHint && <Info color={TEAL} title="Резервні копії" text="Щоночі о 03:17 уся база (записи, учні, чати, налаштування) зберігається у Cloud Storage. Лишаються 30 останніх копій. Кнопка «Зробити зараз» — додатковий бекап, напр. перед великими змінами. Відновлення — лише вручну через консоль Firebase."/>}
+          <div style={{padding:"12px 14px",borderRadius:11,marginBottom:10,background:SURF_LO,boxShadow:SI}}>
+            <div style={{display:"flex",alignItems:"center",gap:8}}>
+              <span style={{width:10,height:10,borderRadius:"50%",background:stColor,boxShadow:`0 0 8px ${stColor}`,flexShrink:0}}/>
+              <div style={{fontSize:13,fontWeight:800,color:TEXT,wordBreak:"break-word"}}>{stText}</div>
+            </div>
+            {st?.at && <div style={{fontSize:11,color:DIM,marginTop:6}}>
+              Останній: {new Date(st.at).toLocaleString("uk-UA")} · {st.trigger === "manual" ? "вручну" : "за розкладом"}{st.ok ? ` · ${st.sizeKB} КБ (база ${st.rawKB} КБ) · ${((st.ms || 0) / 1000).toFixed(1)} с` : ""}
+            </div>}
+            <div style={{fontSize:11,color:DIM,marginTop:2}}>Версія застосунку: {APP_VERSION}</div>
+          </div>
+          <div style={{display:"flex",justifyContent:"flex-end",marginBottom:10}}>
+            <button disabled={!!backupBusy} onClick={runBackupNow} style={{...btn(TEAL),opacity:backupBusy?0.6:1}}>{backupBusy === "now" ? "⏳ Створюємо..." : "💾 Зробити зараз"}</button>
+          </div>
+          <div style={{fontSize:11,fontWeight:800,color:DIM,margin:"4px 2px 6px"}}>Версії ({files.length})</div>
+          {files.length === 0 ? (
+            <div style={{textAlign:"center",padding:"18px 12px",color:DIM,fontSize:12}}>Поки немає збережених копій</div>
+          ) : files.map(f => (
+            <div key={f.file} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,padding:"8px 12px",borderRadius:11,marginBottom:6,background:SURF_LO,boxShadow:SI}}>
+              <div style={{minWidth:0}}>
+                <div style={{fontSize:12,fontWeight:800,color:TEXT,wordBreak:"break-all"}}>{f.file.split("/").pop().replace(".json.gz", "")}</div>
+                <div style={{fontSize:10,color:FAINT}}>{new Date(f.at).toLocaleString("uk-UA")} · {fmtSize(f.size || 0)}</div>
+              </div>
+              <button disabled={!!backupBusy} onClick={() => downloadBackup(f.file)} style={{...btn(DIM),flexShrink:0,opacity:backupBusy?0.6:1}}>{backupBusy === f.file ? "⏳" : "⬇️"}</button>
+            </div>
+          ))}
+        </div>
+        );
+      }
 
   function renderSection(id) {
     const secColor = SECTIONS.find(s=>s.id===id)?.color || ACCENT;
@@ -981,6 +1021,8 @@ select{color-scheme:${isKava?"light":"dark"}}
 
       case "errors": return (
         <div>
+          {renderBackup()}
+          <div style={{fontSize:11,fontWeight:800,color:DIM,margin:"14px 2px 6px"}}>Журнал помилок</div>
           {showHint && <Info color={RED} title="Помилки" text="Необроблені помилки з адмінки та застосунку учня. Однакові помилки групуються (×N). Журнал зберігається 14 днів."/>}
           {errorLog.length === 0 ? (
             <div style={{textAlign:"center",padding:"24px 12px",color:DIM,fontSize:12}}>Помилок немає 🎉</div>
@@ -997,7 +1039,7 @@ select{color-scheme:${isKava?"light":"dark"}}
                     <div style={{fontSize:11,fontWeight:800,color:RED,flexShrink:0}}>×{e.count || 1}</div>
                   </div>
                   <div style={{fontSize:11,color:DIM,marginTop:4,wordBreak:"break-word"}}>
-                    {e.app === "client" ? "учень" : "адмінка"} · {e.version} · {e.url} · {new Date(e.last).toLocaleString("uk-UA")}
+                    {e.app === "client" ? "учень" : e.app === "server" ? "сервер" : "адмінка"} · {e.version} · {e.url} · {new Date(e.last).toLocaleString("uk-UA")}
                   </div>
                   {e.stack && <pre style={{fontSize:10,color:FAINT,whiteSpace:"pre-wrap",wordBreak:"break-all",margin:"8px 0 0",maxHeight:120,overflow:"auto"}}>{e.stack}</pre>}
                   <div style={{fontSize:10,color:FAINT,marginTop:6,wordBreak:"break-word"}}>{e.ua}</div>
@@ -1008,46 +1050,6 @@ select{color-scheme:${isKava?"light":"dark"}}
           )}
         </div>
       );
-
-      case "backup": {
-        const st = backup?.status || null;
-        const files = Object.values(backup?.files || {}).sort((a, b) => (b.at || 0) - (a.at || 0));
-        const ageH = st?.at ? (Date.now() - st.at) / 3600000 : Infinity;
-        const stColor = !st ? DIM : !st.ok ? RED : ageH > 26 ? GOLD : GREEN;
-        const stText = !st ? "Ще не було жодного бекапу" : !st.ok ? `Помилка: ${st.error || "невідома"}` : ageH > 26 ? "Останній бекап старший за добу" : "Усе гаразд";
-        const fmtSize = b => b >= 1048576 ? `${(b / 1048576).toFixed(1)} МБ` : `${Math.max(1, Math.round(b / 1024))} КБ`;
-        const btn = (color) => ({padding:"6px 12px",borderRadius:8,border:"none",cursor:"pointer",fontSize:11,fontWeight:700,background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color,boxShadow:SO});
-        return (
-        <div>
-          {showHint && <Info color={TEAL} title="Резервні копії" text="Щоночі о 03:17 уся база (записи, учні, чати, налаштування) зберігається у Cloud Storage. Лишаються 30 останніх копій. Кнопка «Зробити зараз» — додатковий бекап, напр. перед великими змінами. Відновлення — лише вручну через консоль Firebase."/>}
-          <div style={{padding:"12px 14px",borderRadius:11,marginBottom:10,background:SURF_LO,boxShadow:SI}}>
-            <div style={{display:"flex",alignItems:"center",gap:8}}>
-              <span style={{width:10,height:10,borderRadius:"50%",background:stColor,boxShadow:`0 0 8px ${stColor}`,flexShrink:0}}/>
-              <div style={{fontSize:13,fontWeight:800,color:TEXT,wordBreak:"break-word"}}>{stText}</div>
-            </div>
-            {st?.at && <div style={{fontSize:11,color:DIM,marginTop:6}}>
-              Останній: {new Date(st.at).toLocaleString("uk-UA")} · {st.trigger === "manual" ? "вручну" : "за розкладом"}{st.ok ? ` · ${st.sizeKB} КБ (база ${st.rawKB} КБ) · ${((st.ms || 0) / 1000).toFixed(1)} с` : ""}
-            </div>}
-            <div style={{fontSize:11,color:DIM,marginTop:2}}>Версія застосунку: {APP_VERSION}</div>
-          </div>
-          <div style={{display:"flex",justifyContent:"flex-end",marginBottom:10}}>
-            <button disabled={!!backupBusy} onClick={runBackupNow} style={{...btn(TEAL),opacity:backupBusy?0.6:1}}>{backupBusy === "now" ? "⏳ Створюємо..." : "💾 Зробити зараз"}</button>
-          </div>
-          <div style={{fontSize:11,fontWeight:800,color:DIM,margin:"4px 2px 6px"}}>Версії ({files.length})</div>
-          {files.length === 0 ? (
-            <div style={{textAlign:"center",padding:"18px 12px",color:DIM,fontSize:12}}>Поки немає збережених копій</div>
-          ) : files.map(f => (
-            <div key={f.file} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,padding:"8px 12px",borderRadius:11,marginBottom:6,background:SURF_LO,boxShadow:SI}}>
-              <div style={{minWidth:0}}>
-                <div style={{fontSize:12,fontWeight:800,color:TEXT,wordBreak:"break-all"}}>{f.file.split("/").pop().replace(".json.gz", "")}</div>
-                <div style={{fontSize:10,color:FAINT}}>{new Date(f.at).toLocaleString("uk-UA")} · {fmtSize(f.size || 0)}</div>
-              </div>
-              <button disabled={!!backupBusy} onClick={() => downloadBackup(f.file)} style={{...btn(DIM),flexShrink:0,opacity:backupBusy?0.6:1}}>{backupBusy === f.file ? "⏳" : "⬇️"}</button>
-            </div>
-          ))}
-        </div>
-        );
-      }
 
       case "reviews": return (
         <div>
