@@ -1,7 +1,7 @@
 import { useState, useContext, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { ref, get, onValue, off, update, remove } from "firebase/database";
-import { db } from "../firebase";
+import { db, auth } from "../firebase";
 import { LangContext } from "../App";
 import { APP_VERSION } from "../version.js";
 import { UI_SCALES, readUiScale, setUiScale } from "../uiScale.js";
@@ -510,6 +510,41 @@ select{color-scheme:${isKava?"light":"dark"}}
     }
     alert("Скопійовано помилки (до 20 останніх). Вставте в чат із Claude.");
   };
+  // ── резервні копії бази (functions: backupDatabase щодня, backupNow вручну → system/backup) ──
+  const [backup, setBackup] = useState(null);
+  const [backupBusy, setBackupBusy] = useState("");
+  useEffect(() => {
+    const r = ref(db, "system/backup");
+    const handler = onValue(r, snap => setBackup(snap.val() || {}), () => setBackup({}));
+    return () => off(r, "value", handler);
+  }, []);
+  const backupFetch = async (url, opts = {}) => {
+    const token = await auth.currentUser?.getIdToken();
+    return fetch(url, { ...opts, headers: { ...(opts.headers || {}), Authorization: `Bearer ${token}` } });
+  };
+  const runBackupNow = async () => {
+    setBackupBusy("now");
+    try {
+      const r = await backupFetch("/api/backup-now", { method: "POST" });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) alert("Не вдалося зробити бекап: " + (j.error || r.status));
+    } catch (e) { alert("Помилка мережі: " + (e?.message || e)); }
+    setBackupBusy("");
+  };
+  const downloadBackup = async (file) => {
+    setBackupBusy(file);
+    try {
+      const r = await backupFetch(`/api/backup-download?file=${encodeURIComponent(file)}`);
+      if (!r.ok) throw new Error(String(r.status));
+      const blob = await r.blob();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = file.split("/").pop();
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    } catch (e) { alert("Не вдалося завантажити: " + (e?.message || e)); }
+    setBackupBusy("");
+  };
   const toggleReviewHidden = (review) => {
     update(ref(db, `reviews/${review.uid}/${review.id}`), { status: review.status === "hidden" ? "approved" : "hidden" }).catch(() => {});
   };
@@ -672,6 +707,7 @@ select{color-scheme:${isKava?"light":"dark"}}
     { id:"push",       icon:"🔔", color:GREEN,  title:"Сповіщення",            label:"Сповіщення"        },
     { id:"reviews",    icon:"⭐", color:GOLD,   title:"Відгуки учнів",         label:"Відгуки"           },
     { id:"errors",     icon:"🐞", color:RED,    title:"Помилки",               label:"Помилки"           },
+    { id:"backup",     icon:"💾", color:TEAL,   title:"Резервні копії",        label:"Бекапи"            },
   ];
 
   function renderSection(id) {
@@ -972,6 +1008,46 @@ select{color-scheme:${isKava?"light":"dark"}}
           )}
         </div>
       );
+
+      case "backup": {
+        const st = backup?.status || null;
+        const files = Object.values(backup?.files || {}).sort((a, b) => (b.at || 0) - (a.at || 0));
+        const ageH = st?.at ? (Date.now() - st.at) / 3600000 : Infinity;
+        const stColor = !st ? DIM : !st.ok ? RED : ageH > 26 ? GOLD : GREEN;
+        const stText = !st ? "Ще не було жодного бекапу" : !st.ok ? `Помилка: ${st.error || "невідома"}` : ageH > 26 ? "Останній бекап старший за добу" : "Усе гаразд";
+        const fmtSize = b => b >= 1048576 ? `${(b / 1048576).toFixed(1)} МБ` : `${Math.max(1, Math.round(b / 1024))} КБ`;
+        const btn = (color) => ({padding:"6px 12px",borderRadius:8,border:"none",cursor:"pointer",fontSize:11,fontWeight:700,background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color,boxShadow:SO});
+        return (
+        <div>
+          {showHint && <Info color={TEAL} title="Резервні копії" text="Щоночі о 03:17 уся база (записи, учні, чати, налаштування) зберігається у Cloud Storage. Лишаються 30 останніх копій. Кнопка «Зробити зараз» — додатковий бекап, напр. перед великими змінами. Відновлення — лише вручну через консоль Firebase."/>}
+          <div style={{padding:"12px 14px",borderRadius:11,marginBottom:10,background:SURF_LO,boxShadow:SI}}>
+            <div style={{display:"flex",alignItems:"center",gap:8}}>
+              <span style={{width:10,height:10,borderRadius:"50%",background:stColor,boxShadow:`0 0 8px ${stColor}`,flexShrink:0}}/>
+              <div style={{fontSize:13,fontWeight:800,color:TEXT,wordBreak:"break-word"}}>{stText}</div>
+            </div>
+            {st?.at && <div style={{fontSize:11,color:DIM,marginTop:6}}>
+              Останній: {new Date(st.at).toLocaleString("uk-UA")} · {st.trigger === "manual" ? "вручну" : "за розкладом"}{st.ok ? ` · ${st.sizeKB} КБ (база ${st.rawKB} КБ) · ${((st.ms || 0) / 1000).toFixed(1)} с` : ""}
+            </div>}
+            <div style={{fontSize:11,color:DIM,marginTop:2}}>Версія застосунку: {APP_VERSION}</div>
+          </div>
+          <div style={{display:"flex",justifyContent:"flex-end",marginBottom:10}}>
+            <button disabled={!!backupBusy} onClick={runBackupNow} style={{...btn(TEAL),opacity:backupBusy?0.6:1}}>{backupBusy === "now" ? "⏳ Створюємо..." : "💾 Зробити зараз"}</button>
+          </div>
+          <div style={{fontSize:11,fontWeight:800,color:DIM,margin:"4px 2px 6px"}}>Версії ({files.length})</div>
+          {files.length === 0 ? (
+            <div style={{textAlign:"center",padding:"18px 12px",color:DIM,fontSize:12}}>Поки немає збережених копій</div>
+          ) : files.map(f => (
+            <div key={f.file} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,padding:"8px 12px",borderRadius:11,marginBottom:6,background:SURF_LO,boxShadow:SI}}>
+              <div style={{minWidth:0}}>
+                <div style={{fontSize:12,fontWeight:800,color:TEXT,wordBreak:"break-all"}}>{f.file.split("/").pop().replace(".json.gz", "")}</div>
+                <div style={{fontSize:10,color:FAINT}}>{new Date(f.at).toLocaleString("uk-UA")} · {fmtSize(f.size || 0)}</div>
+              </div>
+              <button disabled={!!backupBusy} onClick={() => downloadBackup(f.file)} style={{...btn(DIM),flexShrink:0,opacity:backupBusy?0.6:1}}>{backupBusy === f.file ? "⏳" : "⬇️"}</button>
+            </div>
+          ))}
+        </div>
+        );
+      }
 
       case "reviews": return (
         <div>

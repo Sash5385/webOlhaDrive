@@ -194,6 +194,9 @@ await t("student reads chatMeta/general", X, () => get(R(S1, "chatMeta/general")
 // різне
 await t("student reads dayNotes", X, () => get(R(S1, "dayNotes")));
 await t("admin reads dayNotes", A, () => get(R(ADM, "dayNotes")));
+await t("admin reads system/backup", A, () => get(R(ADM, "system/backup")));
+await t("student reads system/backup", X, () => get(R(S1, "system/backup")));
+await t("student writes system/backup", X, () => set(R(S1, "system/backup/status/ok"), true));
 await t("student writes recentStudents", X, () => set(R(S1, "recentStudents/stu1"), NOW));
 // Доступ лише за номером, підтвердженим SMS (auth.token.phone_number), а не за номером із профілю
 const S1P = env.authenticatedContext("stu1", { phone_number: "+380501234567" }).database();
