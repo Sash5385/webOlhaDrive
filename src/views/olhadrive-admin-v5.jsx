@@ -30,6 +30,7 @@ const resyncDurSlots = async (dateStr, startMin, oldDur, newDur, keepRanges = []
 import { BG, BG_DEEP, SURFACE, SURF_HI, SURF_LO, BORDER, TEXT, DIM, FAINT, ACCENT, ACC_HI, GREEN, BLUE, PURPLE, GOLD, RED, SO, SI, ThemeContext } from "../theme.js";
 import { useFX, panel, SCRIM, Modal as UIModal } from "../ui.jsx";
 import { MANUAL_DEFAULT_COLOR } from "../studentColors";
+import { dbFail } from "../errorReporter.js";
 // local aliases for legacy names used in this file
 const SURFACE_HI = SURF_HI;
 const SURFACE_LO = SURF_LO;
@@ -1694,7 +1695,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
           }
         });
       });
-      if (Object.keys(upd).length) update(ref(db, "/"), upd).catch(() => {});
+      if (Object.keys(upd).length) update(ref(db, "/"), upd).catch(dbFail("admin-v5:1697"));
     }, 400);
     return () => clearTimeout(t);
   }, [bookings, openSlots]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1873,16 +1874,16 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
   const toggleSlotFree = (dateStr, time, slot) => {
     const slotId = `slot${time.replace(":", "")}`;
     if (slot.adminBlocked) {
-      update(ref(db, `timeslots/${dateStr}/${slotId}`), { available: true, adminBlocked: false, time }).catch(() => {});
+      update(ref(db, `timeslots/${dateStr}/${slotId}`), { available: true, adminBlocked: false, time }).catch(dbFail("admin-v5:1876"));
     } else {
-      update(ref(db, `timeslots/${dateStr}/${slotId}`), { available: false, adminBlocked: true, vipOnly: false, privateOnly: false, surcharge: null, time }).catch(() => {});
+      update(ref(db, `timeslots/${dateStr}/${slotId}`), { available: false, adminBlocked: true, vipOnly: false, privateOnly: false, surcharge: null, time }).catch(dbFail("admin-v5:1878"));
     }
   };
 
   // Повне видалення слота — прибирає запис із Firebase, комірка зникає з сітки
   const deleteSlot = (dateStr, time) => {
     const slotId = `slot${time.replace(":", "")}`;
-    remove(ref(db, `timeslots/${dateStr}/${slotId}`)).catch(() => {});
+    remove(ref(db, `timeslots/${dateStr}/${slotId}`)).catch(dbFail("admin-v5:1885"));
   };
 
   // Довгий тап: VIP, приватний, надбавка або скидання
@@ -1893,37 +1894,37 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
     if (option === "vip") {
       if (isClosed) {
         // Закритий VIP — залишаємо закритим, додаємо VIP прапор
-        update(ref(db, `timeslots/${dateStr}/${slotId}`), { vipOnly: true }).catch(() => {});
+        update(ref(db, `timeslots/${dateStr}/${slotId}`), { vipOnly: true }).catch(dbFail("admin-v5:1896"));
       } else {
-        update(ref(db, `timeslots/${dateStr}/${slotId}`), { available: true, adminBlocked: false, vipOnly: true }).catch(() => {});
+        update(ref(db, `timeslots/${dateStr}/${slotId}`), { available: true, adminBlocked: false, vipOnly: true }).catch(dbFail("admin-v5:1898"));
       }
     } else if (option === "private") {
       if (isClosed) {
-        update(ref(db, `timeslots/${dateStr}/${slotId}`), { privateOnly: true }).catch(() => {});
+        update(ref(db, `timeslots/${dateStr}/${slotId}`), { privateOnly: true }).catch(dbFail("admin-v5:1902"));
       } else {
-        update(ref(db, `timeslots/${dateStr}/${slotId}`), { available: true, adminBlocked: false, privateOnly: true }).catch(() => {});
+        update(ref(db, `timeslots/${dateStr}/${slotId}`), { available: true, adminBlocked: false, privateOnly: true }).catch(dbFail("admin-v5:1904"));
       }
     } else if (option === "reset") {
       if (isClosed) {
-        update(ref(db, `timeslots/${dateStr}/${slotId}`), { vipOnly: false, privateOnly: false, surcharge: null, fixedPrice: null }).catch(() => {});
+        update(ref(db, `timeslots/${dateStr}/${slotId}`), { vipOnly: false, privateOnly: false, surcharge: null, fixedPrice: null }).catch(dbFail("admin-v5:1908"));
       } else {
-        update(ref(db, `timeslots/${dateStr}/${slotId}`), { available: true, adminBlocked: false, vipOnly: false, privateOnly: false, surcharge: null, fixedPrice: null }).catch(() => {});
+        update(ref(db, `timeslots/${dateStr}/${slotId}`), { available: true, adminBlocked: false, vipOnly: false, privateOnly: false, surcharge: null, fixedPrice: null }).catch(dbFail("admin-v5:1910"));
       }
     } else if (option === "surcharge_remove") {
-      update(ref(db, `timeslots/${dateStr}/${slotId}`), { surcharge: null }).catch(() => {});
+      update(ref(db, `timeslots/${dateStr}/${slotId}`), { surcharge: null }).catch(dbFail("admin-v5:1913"));
     } else if (option && typeof option === "object" && option.fixedPrice != null) {
       // Фіксована ціна повністю замінює тарифну — незалежна від VIP/Приватний слот,
       // тому не чіпаємо ці прапорці, лише available/adminBlocked за тим самим
       // патерном, що й VIP/Приватний слот.
       if (isClosed) {
-        update(ref(db, `timeslots/${dateStr}/${slotId}`), { fixedPrice: option.fixedPrice }).catch(() => {});
+        update(ref(db, `timeslots/${dateStr}/${slotId}`), { fixedPrice: option.fixedPrice }).catch(dbFail("admin-v5:1919"));
       } else {
-        update(ref(db, `timeslots/${dateStr}/${slotId}`), { available: true, adminBlocked: false, fixedPrice: option.fixedPrice }).catch(() => {});
+        update(ref(db, `timeslots/${dateStr}/${slotId}`), { available: true, adminBlocked: false, fixedPrice: option.fixedPrice }).catch(dbFail("admin-v5:1921"));
       }
     } else if (option === "fixedPrice_remove") {
-      update(ref(db, `timeslots/${dateStr}/${slotId}`), { fixedPrice: null }).catch(() => {});
+      update(ref(db, `timeslots/${dateStr}/${slotId}`), { fixedPrice: null }).catch(dbFail("admin-v5:1924"));
     } else {
-      update(ref(db, `timeslots/${dateStr}/${slotId}`), { surcharge: option }).catch(() => {});
+      update(ref(db, `timeslots/${dateStr}/${slotId}`), { surcharge: option }).catch(dbFail("admin-v5:1926"));
     }
     setSlotOptions(null);
   };
@@ -2020,12 +2021,12 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
     if (wasClosed) {
       // Відкриваємо день — перегенеровуємо слоти за поточним розкладом.
       const result = computeDayUpdates(dateStr, {}, true, newOverrides);
-      if (result && Object.keys(result.updates).length) update(ref(db, "/"), result.updates).catch(()=>{});
+      if (result && Object.keys(result.updates).length) update(ref(db, "/"), result.updates).catch(dbFail("admin-v5:2023"));
     } else {
       // Закриваємо день — прибираємо вже згенеровані слоти. Інакше стара
       // сітка (available:true) лишається в Firebase і день і далі показує
       // "відкриті" слоти, попри позначку "закрито".
-      remove(ref(db, `timeslots/${dateStr}`)).catch(()=>{});
+      remove(ref(db, `timeslots/${dateStr}`)).catch(dbFail("admin-v5:2028"));
     }
   };
 
@@ -2267,14 +2268,14 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
   const bookingFbKey = (b) => b._fbKey || b.id;
   const saveLesson = (b, rating, note) => {
     const patch = { lessonRating: rating || null, lessonNote: note || null, lessonRatedAt: Date.now() };
-    if (b.userId) update(ref(db, `bookings/${b.userId}/${bookingFbKey(b)}`), patch).catch(()=>{});
+    if (b.userId) update(ref(db, `bookings/${b.userId}/${bookingFbKey(b)}`), patch).catch(dbFail("admin-v5:2270"));
     setBookings(bs => bs.map(x => x.id === b.id ? { ...x, ...patch } : x));
     setRatePanel(null);
     showCopyToast("Збережено");
   };
   const requestReview = (b) => {
     const at = Date.now();
-    update(ref(db, `bookings/${b.userId}/${bookingFbKey(b)}`), { reviewRequestedAt: at }).catch(()=>{});
+    update(ref(db, `bookings/${b.userId}/${bookingFbKey(b)}`), { reviewRequestedAt: at }).catch(dbFail("admin-v5:2277"));
     setBookings(bs => bs.map(x => x.id === b.id ? { ...x, reviewRequestedAt: at } : x));
     showCopyToast("Запит на відгук надіслано");
   };
@@ -2336,8 +2337,8 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
       status: "confirmed", hours: 0,
       createdAt: Date.now(), createdBy: "admin",
     };
-    update(ref(db, `bookings/${src.userId}/${id}`), fbData).catch(()=>{});
-    blockSlotRange(dateStr, startMin, durMin, { bookingStart: true }).catch(() => {});
+    update(ref(db, `bookings/${src.userId}/${id}`), fbData).catch(dbFail("admin-v5:2339"));
+    blockSlotRange(dateStr, startMin, durMin, { bookingStart: true }).catch(dbFail("admin-v5:2340"));
     copyRecentRef.current.push({ dateStr, startMin, durMin, t: Date.now() });
     navigator.vibrate?.(40);
     copyPastedAtRef.current = Date.now();
@@ -2645,21 +2646,21 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
               oldUpd[`timeslots/${dStr}/slot${String(Math.floor(m / 60)).padStart(2, "0")}${String(m % 60).padStart(2, "0")}`] = null;
             }
             Promise.resolve(Object.keys(oldUpd).length ? update(ref(db, "/"), oldUpd) : null)
-              .then(() => blockPersonalSlots(dStr, fb.startMin, fb.durMin)).catch(() => {});
+              .then(() => blockPersonalSlots(dStr, fb.startMin, fb.durMin)).catch(dbFail("admin-v5:2648"));
             update(ref(db, `bookings/personal/${key}`), {
               time: fmtTime(fb.startMin), startMin: fb.startMin, durMin: fb.durMin,
               ...(startChanged && { reminderSent: false }),
-            }).catch(() => {});
+            }).catch(dbFail("admin-v5:2652"));
           } else if (fb.userId && fb.type !== "block" && fb.type !== "vip-slot") {
             // Початок змінився — це «перенесення», слоти перебудує бекенд; інакше — тут.
             update(ref(db, `bookings/${fb.userId}/${key}`), {
               time: fmtTime(fb.startMin), startMin: fb.startMin, durMin: fb.durMin, durationHours: fb.durMin / 60,
-            }).catch(() => {});
+            }).catch(dbFail("admin-v5:2657"));
             if (!startChanged) {
               const keep = (bookingsRef.current || [])
                 .filter(x => x.id !== fb.id && x.status !== "cancelled" && x.type !== "vip-slot" && (x.date || absDayToDateStr(x.day)) === dStr)
                 .map(x => [x.startMin, x.startMin + x.durMin]);
-              resyncDurSlots(dStr, fb.startMin, draggedMeta.startDur, fb.durMin, keep).catch(() => {});
+              resyncDurSlots(dStr, fb.startMin, draggedMeta.startDur, fb.durMin, keep).catch(dbFail("admin-v5:2662"));
             }
           }
         }
@@ -2680,7 +2681,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
             const sm = String(m % 60).padStart(2, "0");
             oldUpd[`timeslots/${oldDateStr}/slot${sh}${sm}`] = null;
           }
-          if (Object.keys(oldUpd).length) update(ref(db, "/"), oldUpd).catch(() => {});
+          if (Object.keys(oldUpd).length) update(ref(db, "/"), oldUpd).catch(dbFail("admin-v5:2683"));
           blockPersonalSlots(newDateStr, finalB.startMin, finalB.durMin);
           const hh = String(Math.floor(finalB.startMin / 60)).padStart(2, "0");
           const mm = String(finalB.startMin % 60).padStart(2, "0");
@@ -2688,7 +2689,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
           // Час змінився — старе "reminderSent" від попереднього часу більше
           // не діє, інакше нагадування-будильник на новий час взагалі не
           // прийде (sendPersonalEventReminders пропускає reminderSent:true).
-          update(ref(db, `bookings/personal/${key}`), { date: newDateStr, time: `${hh}:${mm}`, startMin: finalB.startMin, reminderSent: false }).catch(() => {});
+          update(ref(db, `bookings/personal/${key}`), { date: newDateStr, time: `${hh}:${mm}`, startMin: finalB.startMin, reminderSent: false }).catch(dbFail("admin-v5:2691"));
         }
       }
 
@@ -2891,7 +2892,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
       updates[`timeslots/${fd.dateStr}/${newSlotId}/time`] = newTime;
       updates[`timeslots/${fd.dateStr}/${newSlotId}/durMin`] = durMin;
       absorbedTimes.forEach(t => { updates[`timeslots/${fd.dateStr}/slot${t.replace(":", "")}`] = null; });
-      update(ref(db, "/"), updates).catch(() => {});
+      update(ref(db, "/"), updates).catch(dbFail("admin-v5:2894"));
       navigator.vibrate?.(20);
     };
     window.addEventListener("pointermove", onMove);
@@ -2982,7 +2983,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
         openSlotsRef.current = { ...openSlotsRef.current, [fr.dateStr]: day };
       }
       setFreeResizePreview(null);
-      update(ref(db, "/"), updates).catch(() => {});
+      update(ref(db, "/"), updates).catch(dbFail("admin-v5:2985"));
       navigator.vibrate?.(20);
     };
     window.addEventListener("pointermove", onMove);
@@ -3049,7 +3050,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
       setBookings(bs=>bs.map(x=>x.id===b.id?{...x,status:"confirmed"}:x));
       if (b.userId) {
         const ks = [...new Set([b._fbKey, b.id].filter(Boolean))];
-        ks.forEach(k => update(ref(db, `bookings/${b.userId}/${k}`), { status:"confirmed" }).catch(()=>{}));
+        ks.forEach(k => update(ref(db, `bookings/${b.userId}/${k}`), { status:"confirmed" }).catch(dbFail("admin-v5:3052")));
       }
       return;
     }
@@ -3065,7 +3066,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
         if (mb.userId) {
           const ks = [...new Set([mb._fbKey, mb.id].filter(Boolean))];
           ks.forEach(k => update(ref(db, `bookings/${mb.userId}/${k}`),
-            { status:"cancelled", cancelledAt:Date.now(), cancelledBy:"admin" }).catch(()=>{}));
+            { status:"cancelled", cancelledAt:Date.now(), cancelledBy:"admin" }).catch(dbFail("admin-v5:3068")));
         }
         if (mb.startMin !== undefined && mb.durMin) {
           try {
@@ -3106,7 +3107,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
       setLocalSelectedBooking(prev=>prev?{...prev,...patch}:null);
       if (b.userId) {
         const key = b._fbKey || b.id;
-        update(ref(db, `bookings/${b.userId}/${key}`), patch).catch(()=>{});
+        update(ref(db, `bookings/${b.userId}/${key}`), patch).catch(dbFail("admin-v5:3109"));
       }
       return;
     }
@@ -3124,7 +3125,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
       setLocalSelectedBooking(prev=>prev?{...prev,...patch}:null);
       if (b.userId) {
         const key = b._fbKey || b.id;
-        update(ref(db, `bookings/${b.userId}/${key}`), patch).catch(()=>{});
+        update(ref(db, `bookings/${b.userId}/${key}`), patch).catch(dbFail("admin-v5:3127"));
       }
         const old = (bookingsRef.current || []).find(x => x.id === b.id);
         if (old && b.durMin !== undefined && old.durMin !== b.durMin && old.startMin != null) {
@@ -3132,7 +3133,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
           const keep = (bookingsRef.current || [])
             .filter(x => x.id !== b.id && x.status !== "cancelled" && x.type !== "vip-slot" && (x.date || absDayToDateStr(x.day)) === dStr)
             .map(x => [x.startMin, x.startMin + x.durMin]);
-          resyncDurSlots(dStr, old.startMin, old.durMin, b.durMin, keep).catch(() => {});
+          resyncDurSlots(dStr, old.startMin, old.durMin, b.durMin, keep).catch(dbFail("admin-v5:3135"));
         }
       return;
     }
@@ -3159,10 +3160,10 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
     // personal:true — зайнятість від особистої події адміна, а не уроку:
     // клієнтський календар (classifyDay) виключає такі слоти з підрахунку,
     // щоб особиста подія не "підсвічувала" день як зайнятий учням.
-    return blockSlotRange(dateStr, startMin, durMin, { bookingStart: true, extra: { personal: true } }).catch(() => {});
+    return blockSlotRange(dateStr, startMin, durMin, { bookingStart: true, extra: { personal: true } }).catch(dbFail("admin-v5:3162"));
   };
   const unblockPersonalSlots = (dateStr, startMin, durMin) => {
-    return restoreSlotRange(dateStr, startMin, durMin, { personal: null }).catch(() => {});
+    return restoreSlotRange(dateStr, startMin, durMin, { personal: null }).catch(dbFail("admin-v5:3165"));
   };
 
   const savePersonalEventEdit = () => {
@@ -3189,7 +3190,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
       ...(reminderChanged ? { reminderSent: false } : {}),
     };
     const key = ev._fbKey || ev.id;
-    update(ref(db, `bookings/personal/${key}`), patch).catch(() => {});
+    update(ref(db, `bookings/personal/${key}`), patch).catch(dbFail("admin-v5:3192"));
     const today = new Date(); today.setHours(0, 0, 0, 0);
     const d = new Date(peEditDate); d.setHours(0, 0, 0, 0);
     const newDay = Math.round((d - today) / 86400000);
@@ -3202,7 +3203,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
     if (!ev) return;
     unblockPersonalSlots(ev.date || absDayToDateStr(ev.day), ev.startMin, ev.durMin);
     const key = ev._fbKey || ev.id;
-    remove(ref(db, `bookings/personal/${key}`)).catch(() => {});
+    remove(ref(db, `bookings/personal/${key}`)).catch(dbFail("admin-v5:3205"));
     setBookings(bs => bs.filter(x => x.id !== ev.id));
     setPersonalEventView(null);
   };
@@ -3213,7 +3214,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
     const mm = String(startMin % 60).padStart(2, "0");
     update(ref(db, `timeslots/${dateStr}/slot${hh}${mm}`), {
       time: `${hh}:${mm}`, available: true, vipOnly: true,
-    }).catch(() => {});
+    }).catch(dbFail("admin-v5:3216"));
   };
 
   const [vipSlotModal, setVipSlotModal] = useState(null);
@@ -4433,13 +4434,13 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
                             if (!mb?.userId) return;
                             const ks = [...new Set([mb._fbKey, mb.id].filter(Boolean))];
                             ks.forEach(k => update(ref(db, `bookings/${mb.userId}/${k}`),
-                              { status:"cancelled", cancelledAt:Date.now(), cancelledBy:"admin" }).catch(()=>{}));
+                              { status:"cancelled", cancelledAt:Date.now(), cancelledBy:"admin" }).catch(dbFail("admin-v5:4436")));
                           });
                           // Звільняємо слоти за єдиними правилами (phantom видаляється,
                           // справжні повертаються як були) — раніше ВСІ позиції, включно
                           // з проміжними phantom, ставали окремими 30-хв слотами.
                           if (b.startMin !== undefined && b.durMin) {
-                            restoreSlotRange(b.date || absDayToDateStr(b.day), b.startMin, b.durMin).catch(()=>{});
+                            restoreSlotRange(b.date || absDayToDateStr(b.day), b.startMin, b.durMin).catch(dbFail("admin-v5:4442"));
                           }
                           // Починаємо 2с відлік — затемнення → видалення
                           setCancellingSet(s=>new Set([...s, b.id, ...(b._mergedIds || [])]));
@@ -4723,7 +4724,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
             const mm = String(addSlotPos.startMin%60).padStart(2,'0');
             update(ref(db, `timeslots/${addSlotPos.dateStr}/slot${hh}${mm}`), {
               available: true, time: `${hh}:${mm}`, lunchOverride: true // ручне відкриття: клієнт не ховає слот фільтром обіду/шаблону
-            }).catch(()=>{});
+            }).catch(dbFail("admin-v5:4726"));
             setAddSlotPos(null);
           }} style={{
             width:"100%",padding:"9px 12px",borderRadius:10,border:"none",cursor:"pointer",
@@ -4827,7 +4828,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
                   const _mm = String(_sm%60).padStart(2,'0');
                   // lunchOverride — сигнал клієнту не ховати цей слот своїм
                   // фільтром обідньої перерви.
-                  update(ref(db, `timeslots/${_menu.dateStr}/slot${_hh}${_mm}`), { available: true, time: `${_hh}:${_mm}`, lunchOverride: true }).catch(()=>{});
+                  update(ref(db, `timeslots/${_menu.dateStr}/slot${_hh}${_mm}`), { available: true, time: `${_hh}:${_mm}`, lunchOverride: true }).catch(dbFail("admin-v5:4830"));
                   _closeLtm();
                 }} style={{
                   flex:1,padding:"16px 8px",borderRadius:16,cursor:"pointer",fontFamily:"inherit",
@@ -5211,7 +5212,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
                   const dateStr = v._dateStr || absDayToDateStr(v.day);
                   const hh = String(Math.floor(v.startMin / 60)).padStart(2, "0");
                   const mm = String(v.startMin % 60).padStart(2, "0");
-                  update(ref(db, `timeslots/${dateStr}/slot${hh}${mm}`), { vipOnly: false }).catch(() => {});
+                  update(ref(db, `timeslots/${dateStr}/slot${hh}${mm}`), { vipOnly: false }).catch(dbFail("admin-v5:5214"));
                   _closeVip();
                 }} style={{
                   width:"100%",padding:"14px",borderRadius:18,border:"none",cursor:"pointer",
@@ -5250,25 +5251,25 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
           // отримує логіки з onBookingChanged (блокування слоту, синк з
           // Google Calendar, звільнення черги тощо).
           if (b.userId) {
-            update(ref(db, `bookings/${b.userId}/${b.id}`), fbData).catch(()=>{});
+            update(ref(db, `bookings/${b.userId}/${b.id}`), fbData).catch(dbFail("admin-v5:5253"));
           } else {
             const phone = (b.phone || '').replace(/\D/g, '');
             if (phone) {
-              update(ref(db, `bookings/guest_${phone}/${b.id}`), fbData).catch(()=>{});
+              update(ref(db, `bookings/guest_${phone}/${b.id}`), fbData).catch(dbFail("admin-v5:5257"));
               // Дзеркалимо у users/, звідки читається вкладка "Учні" — інакше
               // гість видно тільки в розкладі/бронюваннях, а не в списку учнів.
               const studentRef = ref(db, `users/guest_${phone}`);
               get(studentRef).then(s => {
                 if (s.exists()) {
-                  update(studentRef, { name: b.name, phone: b.phone }).catch(()=>{});
+                  update(studentRef, { name: b.name, phone: b.phone }).catch(dbFail("admin-v5:5263"));
                 } else {
                   update(studentRef, {
                     name: b.name, phone: b.phone, type: b.type || "private",
                     discount: 0, notes: "", blocked: false, isVip: false, hours: 0,
                     createdAt: Date.now(),
-                  }).catch(()=>{});
+                  }).catch(dbFail("admin-v5:5269"));
                 }
-              }).catch(()=>{});
+              }).catch(dbFail("admin-v5:5271"));
             }
           }
         }
@@ -5278,7 +5279,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
           // інакше після скасування вони лишались би окремими 30-хв слотами.
           // bookingStart — явний прапорець реального старту бронювання: клієнт
           // показує лише його, а не кожен 30-хвилинний блок.
-          blockSlotRange(b.date, b.startMin, b.durMin, { bookingStart: true }).catch(() => {});
+          blockSlotRange(b.date, b.startMin, b.durMin, { bookingStart: true }).catch(dbFail("admin-v5:5281"));
         }
         setFormData(null);
       }}
@@ -5299,7 +5300,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
           reminderHours: b.reminderHours || null, reminderSent: false,
           createdAt: Date.now(), createdBy: "admin",
         };
-        update(ref(db, `bookings/personal/${b.id}`), fbData).catch(() => {});
+        update(ref(db, `bookings/personal/${b.id}`), fbData).catch(dbFail("admin-v5:5302"));
         blockPersonalSlots(b.date, b.startMin, b.durMin);
         setBookings(bs => [...bs, { ...b, userId: "personal", _fbKey: b.id }]);
         setPersonalEventData(null);
@@ -5532,7 +5533,7 @@ function CreateSlotSheet({ data, settings, onClose }) {
       updates[`timeslots/${dateStr}/${id}/time`] = `${h}:${mn}`;
       updates[`timeslots/${dateStr}/${id}/available`] = true;
     }
-    await update(ref(db, '/'), updates).catch(() => {});
+    await update(ref(db, '/'), updates).catch(dbFail("admin-v5:5535"));
     setSaving(false);
     _close();
   };
@@ -5704,10 +5705,10 @@ function BookingModal({ booking, onClose, onAction, settings, bookings, onViewSt
     if (!booking || maneuverState[key]) return;
     setManeuverState(s => ({ ...s, [key]: true }));
     setManeuverResults(s => ({ ...s, [key]: "success" }));
-    update(ref(db, `bookings/${booking.userId}/${booking.id}/maneuvers`), { [key]: true }).catch(()=>{});
-    update(ref(db, `bookings/${booking.userId}/${booking.id}/maneuverResults`), { [key]: "success" }).catch(()=>{});
-    update(ref(db, `users/${booking.userId}/maneuverCounts`), { [key]: increment(1) }).catch(()=>{});
-    update(ref(db, `users/${booking.userId}/maneuverSuccessCounts`), { [key]: increment(1) }).catch(()=>{});
+    update(ref(db, `bookings/${booking.userId}/${booking.id}/maneuvers`), { [key]: true }).catch(dbFail("admin-v5:5707"));
+    update(ref(db, `bookings/${booking.userId}/${booking.id}/maneuverResults`), { [key]: "success" }).catch(dbFail("admin-v5:5708"));
+    update(ref(db, `users/${booking.userId}/maneuverCounts`), { [key]: increment(1) }).catch(dbFail("admin-v5:5709"));
+    update(ref(db, `users/${booking.userId}/maneuverSuccessCounts`), { [key]: increment(1) }).catch(dbFail("admin-v5:5710"));
   };
   // Перемикач "вдало/невдало" — доступний лише для вже відпрацьованого в
   // цьому уроці маневру. За замовчуванням маневр рахується вдалим (щоб не
@@ -5716,20 +5717,20 @@ function BookingModal({ booking, onClose, onAction, settings, bookings, onViewSt
     if (!booking || !maneuverState[key]) return;
     const next = (maneuverResults[key] || "success") === "success" ? "fail" : "success";
     setManeuverResults(s => ({ ...s, [key]: next }));
-    update(ref(db, `bookings/${booking.userId}/${booking.id}/maneuverResults`), { [key]: next }).catch(()=>{});
-    update(ref(db, `users/${booking.userId}/maneuverSuccessCounts`), { [key]: increment(next === "success" ? 1 : -1) }).catch(()=>{});
+    update(ref(db, `bookings/${booking.userId}/${booking.id}/maneuverResults`), { [key]: next }).catch(dbFail("admin-v5:5719"));
+    update(ref(db, `users/${booking.userId}/maneuverSuccessCounts`), { [key]: increment(next === "success" ? 1 : -1) }).catch(dbFail("admin-v5:5720"));
   };
 
   // Медаль за конкретний урок — прив'язана до booking.id, тому клієнт може
   // показати її саме біля цього завершеного запису, а не загальним списком.
   const awardBookingBadge = (icon, label) => {
     if (!booking) return;
-    fbPush(ref(db, `users/${booking.userId}/badges`), { icon, label, awardedAt: new Date().getTime(), bookingId: booking.id }).catch(()=>{});
+    fbPush(ref(db, `users/${booking.userId}/badges`), { icon, label, awardedAt: new Date().getTime(), bookingId: booking.id }).catch(dbFail("admin-v5:5727"));
     setBadgePickerOpen(false);
   };
   const removeBookingBadge = (badgeId) => {
     if (!booking) return;
-    remove(ref(db, `users/${booking.userId}/badges/${badgeId}`)).catch(()=>{});
+    remove(ref(db, `users/${booking.userId}/badges/${badgeId}`)).catch(dbFail("admin-v5:5732"));
   };
 
   // booking може стати null синхронно (напр. cancel обнуляє вибір), поки closing=true.
@@ -6227,7 +6228,7 @@ function BookingModal({ booking, onClose, onAction, settings, bookings, onViewSt
                       <button onClick={() => update(ref(db, '/'), {
                         [`queue/${slotKey}/entries/${e.uid}`]: null,
                         [`userQueue/${e.uid}/${slotKey}`]: null,
-                      }).catch(()=>{})}
+                      }).catch(dbFail("admin-v5:6230"))}
                         style={{width:22,height:22,borderRadius:7,border:"none",cursor:"pointer",flexShrink:0,
                           background:"rgba(239,68,68,0.15)",color:"rgba(248,113,113,0.9)",fontSize:11,fontWeight:800,
                           display:"flex",alignItems:"center",justifyContent:"center"}}>✕</button>
@@ -7247,7 +7248,7 @@ function TemplatesView() {
   }, []);
 
   const save = async (type) => {
-    await update(ref(db, `pushTemplates/${type}`), drafts[type]).catch(()=>{});
+    await update(ref(db, `pushTemplates/${type}`), drafts[type]).catch(dbFail("admin-v5:7250"));
     setSaved(s => ({ ...s, [type]:true }));
     setTimeout(() => setSaved(s => ({ ...s, [type]:false })), 2000);
   };
@@ -7648,7 +7649,7 @@ export default function App() {
       const next = typeof updater === "function" ? updater(prev) : updater;
       clearTimeout(saveTimerRef.current);
       saveTimerRef.current = setTimeout(() => {
-        update(ref(db, "admin_settings"), next).catch(() => {});
+        update(ref(db, "admin_settings"), next).catch(dbFail("admin-v5:7651"));
       }, 1000);
       return next;
     });
@@ -7659,7 +7660,7 @@ export default function App() {
       setBookings(bs=>bs.map(x=>x.id===b.id?{...x,status:"confirmed"}:x));
       if (b.userId) {
         const ks = [...new Set([b._fbKey, b.id].filter(Boolean))];
-        ks.forEach(k => update(ref(db, `bookings/${b.userId}/${k}`), { status:"confirmed" }).catch(()=>{}));
+        ks.forEach(k => update(ref(db, `bookings/${b.userId}/${k}`), { status:"confirmed" }).catch(dbFail("admin-v5:7662")));
       }
     }
     if (action === "cancel") {
@@ -7677,22 +7678,22 @@ export default function App() {
               if (!node || node.phantom) { upd[path] = null; continue; }
               upd[`${path}/available`] = true; upd[`${path}/time`] = `${hh}:${mm}`; upd[`${path}/bookingStart`] = null;
             }
-            if (Object.keys(upd).length) update(ref(db,'/'), upd).catch(()=>{});
-          }).catch(()=>{});
+            if (Object.keys(upd).length) update(ref(db,'/'), upd).catch(dbFail("admin-v5:7680"));
+          }).catch(dbFail("admin-v5:7681"));
         }
         // Скасовуємо обидва можливі вузли (дубль міг з'явитись від старого коду)
         const keys = [...new Set([b._fbKey, b.id].filter(Boolean))];
-        keys.forEach(k => update(ref(db, `bookings/${b.userId}/${k}`), { status:"cancelled", cancelledAt:Date.now(), cancelledBy:"admin" }).catch(()=>{}));
+        keys.forEach(k => update(ref(db, `bookings/${b.userId}/${k}`), { status:"cancelled", cancelledAt:Date.now(), cancelledBy:"admin" }).catch(dbFail("admin-v5:7685")));
         if (b.userId === "admin" && b.phone) {
           const phone = b.phone.replace(/\D/g, '');
           if (phone) {
-            keys.forEach(k => update(ref(db, `bookings_by_phone/${phone}/${k}`), { status:"cancelled", cancelledAt:Date.now(), cancelledBy:"admin" }).catch(()=>{}));
+            keys.forEach(k => update(ref(db, `bookings_by_phone/${phone}/${k}`), { status:"cancelled", cancelledAt:Date.now(), cancelledBy:"admin" }).catch(dbFail("admin-v5:7689")));
             if (b.date && b.startMin !== undefined && b.durMin) {
               for (let i = 0; i < b.durMin; i += 30) {
                 const slotMin = b.startMin + i;
                 const sh = String(Math.floor(slotMin/60)).padStart(2,'0');
                 const sm = String(slotMin%60).padStart(2,'0');
-                remove(ref(db, `slotBookings/${b.date}/slot${sh}${sm}`)).catch(()=>{});
+                remove(ref(db, `slotBookings/${b.date}/slot${sh}${sm}`)).catch(dbFail("admin-v5:7695"));
               }
             }
           }
@@ -7721,16 +7722,16 @@ export default function App() {
         ...(b.debtAmount > 0 && { debtAmount: b.debtAmount }),
       };
       const uid = b.userId || "admin";
-      update(ref(db, `bookings/${uid}/${b.id}`), fbData).catch(()=>{});
+      update(ref(db, `bookings/${uid}/${b.id}`), fbData).catch(dbFail("admin-v5:7724"));
       if (!b.userId && b.phone) {
         const phone = b.phone.replace(/\D/g, '');
         if (phone) {
-          update(ref(db, `bookings_by_phone/${phone}/${b.id}`), fbData).catch(()=>{});
+          update(ref(db, `bookings_by_phone/${phone}/${b.id}`), fbData).catch(dbFail("admin-v5:7728"));
           for (let i = 0; i < b.durMin; i += 30) {
             const slotMin = b.startMin + i;
             const sh = String(Math.floor(slotMin / 60)).padStart(2, '0');
             const sm = String(slotMin % 60).padStart(2, '0');
-            update(ref(db, `slotBookings/${b.date}/slot${sh}${sm}`), {phone, bookingId: b.id}).catch(()=>{});
+            update(ref(db, `slotBookings/${b.date}/slot${sh}${sm}`), {phone, bookingId: b.id}).catch(dbFail("admin-v5:7733"));
           }
         }
       }
@@ -7750,8 +7751,8 @@ export default function App() {
           slotUpd[`timeslots/${b.date}/${id}/time`] = `${sh}:${sm}`;
           slotUpd[`timeslots/${b.date}/${id}/bookingStart`] = i === 0;
         }
-        update(ref(db, '/'), slotUpd).catch(() => {});
-      }).catch(() => {});
+        update(ref(db, '/'), slotUpd).catch(dbFail("admin-v5:7753"));
+      }).catch(dbFail("admin-v5:7754"));
     }
     // onValue listener will update setBookings automatically; skip local push to avoid duplicate
   };

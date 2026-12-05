@@ -10,6 +10,7 @@ import { UICss, useFX } from "../ui";
 import { createT } from "../lang";
 import { useLicense } from "../hooks/useLicense";
 import { useMosaicSwitch, MosaicOverlay } from "../mosaic";
+import { dbFail } from "../errorReporter.js";
 
 const DAY_NAMES = ["Пн","Вт","Ср","Чт","Пт","Сб","Нд"];
 
@@ -544,7 +545,7 @@ select{color-scheme:${isKava?"light":"dark"}}
     setBackupBusy("");
   };
   const toggleReviewHidden = (review) => {
-    update(ref(db, `reviews/${review.uid}/${review.id}`), { status: review.status === "hidden" ? "approved" : "hidden" }).catch(() => {});
+    update(ref(db, `reviews/${review.uid}/${review.id}`), { status: review.status === "hidden" ? "approved" : "hidden" }).catch(dbFail("settings:547"));
   };
 
   const [installPrompt, setInstallPrompt] = useState(null);
@@ -1015,7 +1016,7 @@ select{color-scheme:${isKava?"light":"dark"}}
             <>
               <div style={{display:"flex",justifyContent:"flex-end",gap:8,marginBottom:10,flexWrap:"wrap"}}>
                 <button onClick={copyErrorsReport} style={{padding:"6px 12px",borderRadius:8,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:DIM,boxShadow:SO}}>📋 Копіювати для Claude</button>
-                <button onClick={()=>{ if (window.confirm("Очистити журнал помилок?")) remove(ref(db, "system/errorLog")).catch(() => {}); }} style={{padding:"6px 12px",borderRadius:8,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:RED,boxShadow:SO}}>Очистити все</button>
+                <button onClick={()=>{ if (window.confirm("Очистити журнал помилок?")) remove(ref(db, "system/errorLog")).catch(dbFail("settings:1018")); }} style={{padding:"6px 12px",borderRadius:8,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:RED,boxShadow:SO}}>Очистити все</button>
               </div>
               {errorLog.slice(0, 100).map(e => (
                 <div key={e.id} style={{padding:"10px 12px",borderRadius:11,marginBottom:6,background:SURF_LO,boxShadow:SI,opacity:e.fresh?1:0.6}}>
@@ -1028,7 +1029,7 @@ select{color-scheme:${isKava?"light":"dark"}}
                   </div>
                   {e.stack && <pre style={{fontSize:11,color:FAINT,whiteSpace:"pre-wrap",wordBreak:"break-all",margin:"8px 0 0",maxHeight:120,overflow:"auto"}}>{e.stack}</pre>}
                   <div style={{fontSize:11,color:FAINT,marginTop:6,wordBreak:"break-word"}}>{e.ua}</div>
-                  <button onClick={()=>remove(ref(db, `system/errorLog/${e.id}`)).catch(() => {})} style={{marginTop:8,padding:"4px 10px",borderRadius:8,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:DIM,boxShadow:SO}}>✓ Виправлено</button>
+                  <button onClick={()=>remove(ref(db, `system/errorLog/${e.id}`)).catch(dbFail("settings:1031"))} style={{marginTop:8,padding:"4px 10px",borderRadius:8,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:DIM,boxShadow:SO}}>✓ Виправлено</button>
                 </div>
               ))}
             </>

@@ -6,6 +6,7 @@ import { createT } from "../lang";
 
 import { ThemeContext } from "../theme.js";
 import { UICss, Card, useFX } from "../ui";
+import { dbFail } from "../errorReporter.js";
 
 const UK_MONTHS     = ["Січ","Лют","Бер","Кві","Тра","Чер","Лип","Сер","Вер","Жов","Лис","Гру"];
 const UK_WEEK_LABELS= ["Пн","Вт","Ср","Чт","Пт","Сб"];
@@ -572,7 +573,7 @@ export default function StatsView() {
               <button onClick={()=>{
                 const val=Math.max(0,parseInt(goalInput,10)||0);
                 setIncomeGoal(val);
-                update(ref(db, "admin_settings"),{incomeGoal:val}).catch(()=>{});
+                update(ref(db, "admin_settings"),{incomeGoal:val}).catch(dbFail("stats:575"));
                 setEditingGoal(false);
               }} style={{
                 padding:"8px 14px",borderRadius:9,border:"none",cursor:"pointer",fontFamily:"inherit",fontSize:13,fontWeight:700,

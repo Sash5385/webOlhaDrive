@@ -3,6 +3,7 @@ import { ref, get, set } from "firebase/database";
 import { db } from "../firebase";
 
 import { ThemeContext } from "../theme.js";
+import { dbFail } from "../errorReporter.js";
 
 export const makePalette = ({GREEN, GOLD, BLUE, PURPLE, ACCENT, TEAL}) => [
   { id:"green",   name:"Зелений",    color:GREEN  },
@@ -557,7 +558,7 @@ export default function ServicesView() {
     if (!loaded) return;
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
-      set(ref(db, 'admin_data/services'), services).catch(() => {});
+      set(ref(db, 'admin_data/services'), services).catch(dbFail("services:560"));
     }, 800);
   }, [services, loaded]);
 
