@@ -30,6 +30,7 @@ const resyncDurSlots = async (dateStr, startMin, oldDur, newDur, keepRanges = []
 import { BG, BG_DEEP, SURFACE, SURF_HI, SURF_LO, BORDER, TEXT, DIM, FAINT, ACCENT, ACC_HI, GREEN, BLUE, PURPLE, GOLD, RED, SO, SI, ThemeContext } from "../theme.js";
 import { useFX, panel, SCRIM, Modal as UIModal, useBackClose } from "../ui.jsx";
 import { MANUAL_DEFAULT_COLOR } from "../studentColors";
+import { dbFail } from "../errorReporter.js";
 // local aliases for legacy names used in this file
 const SURFACE_HI = SURF_HI;
 const SURFACE_LO = SURF_LO;
@@ -1698,7 +1699,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
           }
         });
       });
-      if (Object.keys(upd).length) update(ref(db, "/"), upd).catch(() => {});
+      if (Object.keys(upd).length) update(ref(db, "/"), upd).catch(dbFail("admin-v5:1697"));
     }, 400);
     return () => clearTimeout(t);
   }, [bookings, openSlots]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1877,16 +1878,16 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
   const toggleSlotFree = (dateStr, time, slot) => {
     const slotId = `slot${time.replace(":", "")}`;
     if (slot.adminBlocked) {
-      update(ref(db, `timeslots/${dateStr}/${slotId}`), { available: true, adminBlocked: false, time }).catch(() => {});
+      update(ref(db, `timeslots/${dateStr}/${slotId}`), { available: true, adminBlocked: false, time }).catch(dbFail("admin-v5:1876"));
     } else {
-      update(ref(db, `timeslots/${dateStr}/${slotId}`), { available: false, adminBlocked: true, vipOnly: false, privateOnly: false, surcharge: null, time }).catch(() => {});
+      update(ref(db, `timeslots/${dateStr}/${slotId}`), { available: false, adminBlocked: true, vipOnly: false, privateOnly: false, surcharge: null, time }).catch(dbFail("admin-v5:1878"));
     }
   };
 
   // Повне видалення слота — прибирає запис із Firebase, комірка зникає з сітки
   const deleteSlot = (dateStr, time) => {
     const slotId = `slot${time.replace(":", "")}`;
-    remove(ref(db, `timeslots/${dateStr}/${slotId}`)).catch(() => {});
+    remove(ref(db, `timeslots/${dateStr}/${slotId}`)).catch(dbFail("admin-v5:1885"));
   };
 
   // Довгий тап: VIP, приватний, надбавка або скидання
@@ -1897,37 +1898,37 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
     if (option === "vip") {
       if (isClosed) {
         // Закритий VIP — залишаємо закритим, додаємо VIP прапор
-        update(ref(db, `timeslots/${dateStr}/${slotId}`), { vipOnly: true }).catch(() => {});
+        update(ref(db, `timeslots/${dateStr}/${slotId}`), { vipOnly: true }).catch(dbFail("admin-v5:1896"));
       } else {
-        update(ref(db, `timeslots/${dateStr}/${slotId}`), { available: true, adminBlocked: false, vipOnly: true }).catch(() => {});
+        update(ref(db, `timeslots/${dateStr}/${slotId}`), { available: true, adminBlocked: false, vipOnly: true }).catch(dbFail("admin-v5:1898"));
       }
     } else if (option === "private") {
       if (isClosed) {
-        update(ref(db, `timeslots/${dateStr}/${slotId}`), { privateOnly: true }).catch(() => {});
+        update(ref(db, `timeslots/${dateStr}/${slotId}`), { privateOnly: true }).catch(dbFail("admin-v5:1902"));
       } else {
-        update(ref(db, `timeslots/${dateStr}/${slotId}`), { available: true, adminBlocked: false, privateOnly: true }).catch(() => {});
+        update(ref(db, `timeslots/${dateStr}/${slotId}`), { available: true, adminBlocked: false, privateOnly: true }).catch(dbFail("admin-v5:1904"));
       }
     } else if (option === "reset") {
       if (isClosed) {
-        update(ref(db, `timeslots/${dateStr}/${slotId}`), { vipOnly: false, privateOnly: false, surcharge: null, fixedPrice: null }).catch(() => {});
+        update(ref(db, `timeslots/${dateStr}/${slotId}`), { vipOnly: false, privateOnly: false, surcharge: null, fixedPrice: null }).catch(dbFail("admin-v5:1908"));
       } else {
-        update(ref(db, `timeslots/${dateStr}/${slotId}`), { available: true, adminBlocked: false, vipOnly: false, privateOnly: false, surcharge: null, fixedPrice: null }).catch(() => {});
+        update(ref(db, `timeslots/${dateStr}/${slotId}`), { available: true, adminBlocked: false, vipOnly: false, privateOnly: false, surcharge: null, fixedPrice: null }).catch(dbFail("admin-v5:1910"));
       }
     } else if (option === "surcharge_remove") {
-      update(ref(db, `timeslots/${dateStr}/${slotId}`), { surcharge: null }).catch(() => {});
+      update(ref(db, `timeslots/${dateStr}/${slotId}`), { surcharge: null }).catch(dbFail("admin-v5:1913"));
     } else if (option && typeof option === "object" && option.fixedPrice != null) {
       // Фіксована ціна повністю замінює тарифну — незалежна від VIP/Приватний слот,
       // тому не чіпаємо ці прапорці, лише available/adminBlocked за тим самим
       // патерном, що й VIP/Приватний слот.
       if (isClosed) {
-        update(ref(db, `timeslots/${dateStr}/${slotId}`), { fixedPrice: option.fixedPrice }).catch(() => {});
+        update(ref(db, `timeslots/${dateStr}/${slotId}`), { fixedPrice: option.fixedPrice }).catch(dbFail("admin-v5:1919"));
       } else {
-        update(ref(db, `timeslots/${dateStr}/${slotId}`), { available: true, adminBlocked: false, fixedPrice: option.fixedPrice }).catch(() => {});
+        update(ref(db, `timeslots/${dateStr}/${slotId}`), { available: true, adminBlocked: false, fixedPrice: option.fixedPrice }).catch(dbFail("admin-v5:1921"));
       }
     } else if (option === "fixedPrice_remove") {
-      update(ref(db, `timeslots/${dateStr}/${slotId}`), { fixedPrice: null }).catch(() => {});
+      update(ref(db, `timeslots/${dateStr}/${slotId}`), { fixedPrice: null }).catch(dbFail("admin-v5:1924"));
     } else {
-      update(ref(db, `timeslots/${dateStr}/${slotId}`), { surcharge: option }).catch(() => {});
+      update(ref(db, `timeslots/${dateStr}/${slotId}`), { surcharge: option }).catch(dbFail("admin-v5:1926"));
     }
     setSlotOptions(null);
   };
@@ -2024,12 +2025,12 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
     if (wasClosed) {
       // Відкриваємо день — перегенеровуємо слоти за поточним розкладом.
       const result = computeDayUpdates(dateStr, {}, true, newOverrides);
-      if (result && Object.keys(result.updates).length) update(ref(db, "/"), result.updates).catch(()=>{});
+      if (result && Object.keys(result.updates).length) update(ref(db, "/"), result.updates).catch(dbFail("admin-v5:2023"));
     } else {
       // Закриваємо день — прибираємо вже згенеровані слоти. Інакше стара
       // сітка (available:true) лишається в Firebase і день і далі показує
       // "відкриті" слоти, попри позначку "закрито".
-      remove(ref(db, `timeslots/${dateStr}`)).catch(()=>{});
+      remove(ref(db, `timeslots/${dateStr}`)).catch(dbFail("admin-v5:2028"));
     }
   };
 
@@ -2271,14 +2272,14 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
   const bookingFbKey = (b) => b._fbKey || b.id;
   const saveLesson = (b, rating, note) => {
     const patch = { lessonRating: rating || null, lessonNote: note || null, lessonRatedAt: Date.now() };
-    if (b.userId) update(ref(db, `bookings/${b.userId}/${bookingFbKey(b)}`), patch).catch(()=>{});
+    if (b.userId) update(ref(db, `bookings/${b.userId}/${bookingFbKey(b)}`), patch).catch(dbFail("admin-v5:2270"));
     setBookings(bs => bs.map(x => x.id === b.id ? { ...x, ...patch } : x));
     setRatePanel(null);
     showCopyToast("Збережено");
   };
   const requestReview = (b) => {
     const at = Date.now();
-    update(ref(db, `bookings/${b.userId}/${bookingFbKey(b)}`), { reviewRequestedAt: at }).catch(()=>{});
+    update(ref(db, `bookings/${b.userId}/${bookingFbKey(b)}`), { reviewRequestedAt: at }).catch(dbFail("admin-v5:2277"));
     setBookings(bs => bs.map(x => x.id === b.id ? { ...x, reviewRequestedAt: at } : x));
     showCopyToast("Запит на відгук надіслано");
   };
@@ -2340,8 +2341,8 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
       status: "confirmed", hours: 0,
       createdAt: Date.now(), createdBy: "admin",
     };
-    update(ref(db, `bookings/${src.userId}/${id}`), fbData).catch(()=>{});
-    blockSlotRange(dateStr, startMin, durMin, { bookingStart: true }).catch(() => {});
+    update(ref(db, `bookings/${src.userId}/${id}`), fbData).catch(dbFail("admin-v5:2339"));
+    blockSlotRange(dateStr, startMin, durMin, { bookingStart: true }).catch(dbFail("admin-v5:2340"));
     copyRecentRef.current.push({ dateStr, startMin, durMin, t: Date.now() });
     navigator.vibrate?.(40);
     copyPastedAtRef.current = Date.now();
@@ -2649,21 +2650,21 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
               oldUpd[`timeslots/${dStr}/slot${String(Math.floor(m / 60)).padStart(2, "0")}${String(m % 60).padStart(2, "0")}`] = null;
             }
             Promise.resolve(Object.keys(oldUpd).length ? update(ref(db, "/"), oldUpd) : null)
-              .then(() => blockPersonalSlots(dStr, fb.startMin, fb.durMin)).catch(() => {});
+              .then(() => blockPersonalSlots(dStr, fb.startMin, fb.durMin)).catch(dbFail("admin-v5:2648"));
             update(ref(db, `bookings/personal/${key}`), {
               time: fmtTime(fb.startMin), startMin: fb.startMin, durMin: fb.durMin,
               ...(startChanged && { reminderSent: false }),
-            }).catch(() => {});
+            }).catch(dbFail("admin-v5:2652"));
           } else if (fb.userId && fb.type !== "block" && fb.type !== "vip-slot") {
             // Початок змінився — це «перенесення», слоти перебудує бекенд; інакше — тут.
             update(ref(db, `bookings/${fb.userId}/${key}`), {
               time: fmtTime(fb.startMin), startMin: fb.startMin, durMin: fb.durMin, durationHours: fb.durMin / 60,
-            }).catch(() => {});
+            }).catch(dbFail("admin-v5:2657"));
             if (!startChanged) {
               const keep = (bookingsRef.current || [])
                 .filter(x => x.id !== fb.id && x.status !== "cancelled" && x.type !== "vip-slot" && (x.date || absDayToDateStr(x.day)) === dStr)
                 .map(x => [x.startMin, x.startMin + x.durMin]);
-              resyncDurSlots(dStr, fb.startMin, draggedMeta.startDur, fb.durMin, keep).catch(() => {});
+              resyncDurSlots(dStr, fb.startMin, draggedMeta.startDur, fb.durMin, keep).catch(dbFail("admin-v5:2662"));
             }
           }
         }
@@ -2684,7 +2685,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
             const sm = String(m % 60).padStart(2, "0");
             oldUpd[`timeslots/${oldDateStr}/slot${sh}${sm}`] = null;
           }
-          if (Object.keys(oldUpd).length) update(ref(db, "/"), oldUpd).catch(() => {});
+          if (Object.keys(oldUpd).length) update(ref(db, "/"), oldUpd).catch(dbFail("admin-v5:2683"));
           blockPersonalSlots(newDateStr, finalB.startMin, finalB.durMin);
           const hh = String(Math.floor(finalB.startMin / 60)).padStart(2, "0");
           const mm = String(finalB.startMin % 60).padStart(2, "0");
@@ -2692,7 +2693,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
           // Час змінився — старе "reminderSent" від попереднього часу більше
           // не діє, інакше нагадування-будильник на новий час взагалі не
           // прийде (sendPersonalEventReminders пропускає reminderSent:true).
-          update(ref(db, `bookings/personal/${key}`), { date: newDateStr, time: `${hh}:${mm}`, startMin: finalB.startMin, reminderSent: false }).catch(() => {});
+          update(ref(db, `bookings/personal/${key}`), { date: newDateStr, time: `${hh}:${mm}`, startMin: finalB.startMin, reminderSent: false }).catch(dbFail("admin-v5:2691"));
         }
       }
 
@@ -2895,7 +2896,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
       updates[`timeslots/${fd.dateStr}/${newSlotId}/time`] = newTime;
       updates[`timeslots/${fd.dateStr}/${newSlotId}/durMin`] = durMin;
       absorbedTimes.forEach(t => { updates[`timeslots/${fd.dateStr}/slot${t.replace(":", "")}`] = null; });
-      update(ref(db, "/"), updates).catch(() => {});
+      update(ref(db, "/"), updates).catch(dbFail("admin-v5:2894"));
       navigator.vibrate?.(20);
     };
     window.addEventListener("pointermove", onMove);
@@ -2986,7 +2987,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
         openSlotsRef.current = { ...openSlotsRef.current, [fr.dateStr]: day };
       }
       setFreeResizePreview(null);
-      update(ref(db, "/"), updates).catch(() => {});
+      update(ref(db, "/"), updates).catch(dbFail("admin-v5:2985"));
       navigator.vibrate?.(20);
     };
     window.addEventListener("pointermove", onMove);
@@ -3053,7 +3054,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
       setBookings(bs=>bs.map(x=>x.id===b.id?{...x,status:"confirmed"}:x));
       if (b.userId) {
         const ks = [...new Set([b._fbKey, b.id].filter(Boolean))];
-        ks.forEach(k => update(ref(db, `bookings/${b.userId}/${k}`), { status:"confirmed" }).catch(()=>{}));
+        ks.forEach(k => update(ref(db, `bookings/${b.userId}/${k}`), { status:"confirmed" }).catch(dbFail("admin-v5:3052")));
       }
       return;
     }
@@ -3069,7 +3070,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
         if (mb.userId) {
           const ks = [...new Set([mb._fbKey, mb.id].filter(Boolean))];
           ks.forEach(k => update(ref(db, `bookings/${mb.userId}/${k}`),
-            { status:"cancelled", cancelledAt:Date.now(), cancelledBy:"admin" }).catch(()=>{}));
+            { status:"cancelled", cancelledAt:Date.now(), cancelledBy:"admin" }).catch(dbFail("admin-v5:3068")));
         }
         if (mb.startMin !== undefined && mb.durMin) {
           try {
@@ -3110,7 +3111,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
       setLocalSelectedBooking(prev=>prev?{...prev,...patch}:null);
       if (b.userId) {
         const key = b._fbKey || b.id;
-        update(ref(db, `bookings/${b.userId}/${key}`), patch).catch(()=>{});
+        update(ref(db, `bookings/${b.userId}/${key}`), patch).catch(dbFail("admin-v5:3109"));
       }
       return;
     }
@@ -3128,7 +3129,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
       setLocalSelectedBooking(prev=>prev?{...prev,...patch}:null);
       if (b.userId) {
         const key = b._fbKey || b.id;
-        update(ref(db, `bookings/${b.userId}/${key}`), patch).catch(()=>{});
+        update(ref(db, `bookings/${b.userId}/${key}`), patch).catch(dbFail("admin-v5:3127"));
       }
         const old = (bookingsRef.current || []).find(x => x.id === b.id);
         if (old && b.durMin !== undefined && old.durMin !== b.durMin && old.startMin != null) {
@@ -3136,7 +3137,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
           const keep = (bookingsRef.current || [])
             .filter(x => x.id !== b.id && x.status !== "cancelled" && x.type !== "vip-slot" && (x.date || absDayToDateStr(x.day)) === dStr)
             .map(x => [x.startMin, x.startMin + x.durMin]);
-          resyncDurSlots(dStr, old.startMin, old.durMin, b.durMin, keep).catch(() => {});
+          resyncDurSlots(dStr, old.startMin, old.durMin, b.durMin, keep).catch(dbFail("admin-v5:3135"));
         }
       return;
     }
@@ -3163,10 +3164,10 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
     // personal:true — зайнятість від особистої події адміна, а не уроку:
     // клієнтський календар (classifyDay) виключає такі слоти з підрахунку,
     // щоб особиста подія не "підсвічувала" день як зайнятий учням.
-    return blockSlotRange(dateStr, startMin, durMin, { bookingStart: true, extra: { personal: true } }).catch(() => {});
+    return blockSlotRange(dateStr, startMin, durMin, { bookingStart: true, extra: { personal: true } }).catch(dbFail("admin-v5:3162"));
   };
   const unblockPersonalSlots = (dateStr, startMin, durMin) => {
-    return restoreSlotRange(dateStr, startMin, durMin, { personal: null }).catch(() => {});
+    return restoreSlotRange(dateStr, startMin, durMin, { personal: null }).catch(dbFail("admin-v5:3165"));
   };
 
   const savePersonalEventEdit = () => {
@@ -3193,7 +3194,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
       ...(reminderChanged ? { reminderSent: false } : {}),
     };
     const key = ev._fbKey || ev.id;
-    update(ref(db, `bookings/personal/${key}`), patch).catch(() => {});
+    update(ref(db, `bookings/personal/${key}`), patch).catch(dbFail("admin-v5:3192"));
     const today = new Date(); today.setHours(0, 0, 0, 0);
     const d = new Date(peEditDate); d.setHours(0, 0, 0, 0);
     const newDay = Math.round((d - today) / 86400000);
@@ -3206,7 +3207,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
     if (!ev) return;
     unblockPersonalSlots(ev.date || absDayToDateStr(ev.day), ev.startMin, ev.durMin);
     const key = ev._fbKey || ev.id;
-    remove(ref(db, `bookings/personal/${key}`)).catch(() => {});
+    remove(ref(db, `bookings/personal/${key}`)).catch(dbFail("admin-v5:3205"));
     setBookings(bs => bs.filter(x => x.id !== ev.id));
     setPersonalEventView(null);
   };
@@ -3217,7 +3218,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
     const mm = String(startMin % 60).padStart(2, "0");
     update(ref(db, `timeslots/${dateStr}/slot${hh}${mm}`), {
       time: `${hh}:${mm}`, available: true, vipOnly: true,
-    }).catch(() => {});
+    }).catch(dbFail("admin-v5:3216"));
   };
 
   const [vipSlotModal, setVipSlotModal] = useState(null);
@@ -4445,13 +4446,13 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
                             if (!mb?.userId) return;
                             const ks = [...new Set([mb._fbKey, mb.id].filter(Boolean))];
                             ks.forEach(k => update(ref(db, `bookings/${mb.userId}/${k}`),
-                              { status:"cancelled", cancelledAt:Date.now(), cancelledBy:"admin" }).catch(()=>{}));
+                              { status:"cancelled", cancelledAt:Date.now(), cancelledBy:"admin" }).catch(dbFail("admin-v5:4436")));
                           });
                           // Звільняємо слоти за єдиними правилами (phantom видаляється,
                           // справжні повертаються як були) — раніше ВСІ позиції, включно
                           // з проміжними phantom, ставали окремими 30-хв слотами.
                           if (b.startMin !== undefined && b.durMin) {
-                            restoreSlotRange(b.date || absDayToDateStr(b.day), b.startMin, b.durMin).catch(()=>{});
+                            restoreSlotRange(b.date || absDayToDateStr(b.day), b.startMin, b.durMin).catch(dbFail("admin-v5:4442"));
                           }
                           // Починаємо 2с відлік — затемнення → видалення
                           setCancellingSet(s=>new Set([...s, b.id, ...(b._mergedIds || [])]));
@@ -4559,6 +4560,20 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
 
     {/* Кнопка «📅 Місячний календар» — портується в шапку (по центру, замість лого; ключик — тепер у стовпці часу) */}
     {keyPortalEl && createPortal(
+      <div style={{display:"flex",gap:6,alignItems:"center"}}>
+      {/* «+ Запис» без слота — повний майстер: учень → дата → час → послуга → деталі */}
+      <button
+        onClick={()=>setFormData({ day: 0, startMin: null, full: true })}
+        title="Новий запис" aria-label="Новий запис"
+        style={{
+          width:32, height:32, borderRadius:11, cursor:"pointer",
+          background:`linear-gradient(135deg,color-mix(in srgb,${GREEN} 45%,${BG_DEEP}) 0%,${BG_DEEP} 100%)`,
+          border:`1px solid color-mix(in srgb,${GREEN} 35%,transparent)`,
+          display:"flex", alignItems:"center", justifyContent:"center",
+          transition:"background .15s", flexShrink:0,
+        }}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
       <button
         onClick={openMonthCal}
         title="Місячний календар"
@@ -4571,6 +4586,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
         }}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>
       </button>
+      </div>
     , keyPortalEl)}
 
     {showMonthCal && (
@@ -4734,7 +4750,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
             const mm = String(addSlotPos.startMin%60).padStart(2,'0');
             update(ref(db, `timeslots/${addSlotPos.dateStr}/slot${hh}${mm}`), {
               available: true, time: `${hh}:${mm}`, lunchOverride: true // ручне відкриття: клієнт не ховає слот фільтром обіду/шаблону
-            }).catch(()=>{});
+            }).catch(dbFail("admin-v5:4726"));
             setAddSlotPos(null);
           }} style={{
             width:"100%",padding:"9px 12px",borderRadius:10,border:"none",cursor:"pointer",
@@ -4837,7 +4853,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
                   const _mm = String(_sm%60).padStart(2,'0');
                   // lunchOverride — сигнал клієнту не ховати цей слот своїм
                   // фільтром обідньої перерви.
-                  update(ref(db, `timeslots/${_menu.dateStr}/slot${_hh}${_mm}`), { available: true, time: `${_hh}:${_mm}`, lunchOverride: true }).catch(()=>{});
+                  update(ref(db, `timeslots/${_menu.dateStr}/slot${_hh}${_mm}`), { available: true, time: `${_hh}:${_mm}`, lunchOverride: true }).catch(dbFail("admin-v5:4830"));
                   _closeLtm();
                 }} style={{
                   flex:1,padding:"16px 8px",borderRadius:16,cursor:"pointer",fontFamily:"inherit",
@@ -5219,7 +5235,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
                   const dateStr = v._dateStr || absDayToDateStr(v.day);
                   const hh = String(Math.floor(v.startMin / 60)).padStart(2, "0");
                   const mm = String(v.startMin % 60).padStart(2, "0");
-                  update(ref(db, `timeslots/${dateStr}/slot${hh}${mm}`), { vipOnly: false }).catch(() => {});
+                  update(ref(db, `timeslots/${dateStr}/slot${hh}${mm}`), { vipOnly: false }).catch(dbFail("admin-v5:5214"));
                   _closeVip();
                 }} style={{
                   width:"100%",padding:"14px",borderRadius:18,border:"none",cursor:"pointer",
@@ -5250,6 +5266,8 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
             status: b.status, hours: b.hoursDone || 0,
             createdAt: Date.now(), createdBy: "admin",
             ...(b.note && { note: b.note }),
+            ...(b.debtAmount > 0 && { debtAmount: b.debtAmount }),
+            ...(b.tag && { tag: b.tag, tagManual: true }),
           };
           // Клієнт без акаунту (гість) — пишемо в те саме дерево bookings/ під
           // синтетичним guest_<телефон> uid (не спільний "admin" і не окремий
@@ -5258,25 +5276,25 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
           // отримує логіки з onBookingChanged (блокування слоту, синк з
           // Google Calendar, звільнення черги тощо).
           if (b.userId) {
-            update(ref(db, `bookings/${b.userId}/${b.id}`), fbData).catch(()=>{});
+            update(ref(db, `bookings/${b.userId}/${b.id}`), fbData).catch(dbFail("admin-v5:5253"));
           } else {
             const phone = (b.phone || '').replace(/\D/g, '');
             if (phone) {
-              update(ref(db, `bookings/guest_${phone}/${b.id}`), fbData).catch(()=>{});
+              update(ref(db, `bookings/guest_${phone}/${b.id}`), fbData).catch(dbFail("admin-v5:5257"));
               // Дзеркалимо у users/, звідки читається вкладка "Учні" — інакше
               // гість видно тільки в розкладі/бронюваннях, а не в списку учнів.
               const studentRef = ref(db, `users/guest_${phone}`);
               get(studentRef).then(s => {
                 if (s.exists()) {
-                  update(studentRef, { name: b.name, phone: b.phone }).catch(()=>{});
+                  update(studentRef, { name: b.name, phone: b.phone }).catch(dbFail("admin-v5:5263"));
                 } else {
                   update(studentRef, {
                     name: b.name, phone: b.phone, type: b.type || "private",
                     discount: 0, notes: "", blocked: false, isVip: false, hours: 0,
                     createdAt: Date.now(),
-                  }).catch(()=>{});
+                  }).catch(dbFail("admin-v5:5269"));
                 }
-              }).catch(()=>{});
+              }).catch(dbFail("admin-v5:5271"));
             }
           }
         }
@@ -5286,7 +5304,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
           // інакше після скасування вони лишались би окремими 30-хв слотами.
           // bookingStart — явний прапорець реального старту бронювання: клієнт
           // показує лише його, а не кожен 30-хвилинний блок.
-          blockSlotRange(b.date, b.startMin, b.durMin, { bookingStart: true }).catch(() => {});
+          blockSlotRange(b.date, b.startMin, b.durMin, { bookingStart: true }).catch(dbFail("admin-v5:5281"));
         }
         setFormData(null);
       }}
@@ -5307,7 +5325,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
           reminderHours: b.reminderHours || null, reminderSent: false,
           createdAt: Date.now(), createdBy: "admin",
         };
-        update(ref(db, `bookings/personal/${b.id}`), fbData).catch(() => {});
+        update(ref(db, `bookings/personal/${b.id}`), fbData).catch(dbFail("admin-v5:5302"));
         blockPersonalSlots(b.date, b.startMin, b.durMin);
         setBookings(bs => [...bs, { ...b, userId: "personal", _fbKey: b.id }]);
         setPersonalEventData(null);
@@ -5542,7 +5560,7 @@ function CreateSlotSheet({ data, settings, onClose }) {
       updates[`timeslots/${dateStr}/${id}/time`] = `${h}:${mn}`;
       updates[`timeslots/${dateStr}/${id}/available`] = true;
     }
-    await update(ref(db, '/'), updates).catch(() => {});
+    await update(ref(db, '/'), updates).catch(dbFail("admin-v5:5535"));
     setSaving(false);
     _close();
   };
@@ -5714,10 +5732,10 @@ function BookingModal({ booking, onClose, onAction, settings, bookings, onViewSt
     if (!booking || maneuverState[key]) return;
     setManeuverState(s => ({ ...s, [key]: true }));
     setManeuverResults(s => ({ ...s, [key]: "success" }));
-    update(ref(db, `bookings/${booking.userId}/${booking.id}/maneuvers`), { [key]: true }).catch(()=>{});
-    update(ref(db, `bookings/${booking.userId}/${booking.id}/maneuverResults`), { [key]: "success" }).catch(()=>{});
-    update(ref(db, `users/${booking.userId}/maneuverCounts`), { [key]: increment(1) }).catch(()=>{});
-    update(ref(db, `users/${booking.userId}/maneuverSuccessCounts`), { [key]: increment(1) }).catch(()=>{});
+    update(ref(db, `bookings/${booking.userId}/${booking.id}/maneuvers`), { [key]: true }).catch(dbFail("admin-v5:5707"));
+    update(ref(db, `bookings/${booking.userId}/${booking.id}/maneuverResults`), { [key]: "success" }).catch(dbFail("admin-v5:5708"));
+    update(ref(db, `users/${booking.userId}/maneuverCounts`), { [key]: increment(1) }).catch(dbFail("admin-v5:5709"));
+    update(ref(db, `users/${booking.userId}/maneuverSuccessCounts`), { [key]: increment(1) }).catch(dbFail("admin-v5:5710"));
   };
   // Перемикач "вдало/невдало" — доступний лише для вже відпрацьованого в
   // цьому уроці маневру. За замовчуванням маневр рахується вдалим (щоб не
@@ -5726,20 +5744,20 @@ function BookingModal({ booking, onClose, onAction, settings, bookings, onViewSt
     if (!booking || !maneuverState[key]) return;
     const next = (maneuverResults[key] || "success") === "success" ? "fail" : "success";
     setManeuverResults(s => ({ ...s, [key]: next }));
-    update(ref(db, `bookings/${booking.userId}/${booking.id}/maneuverResults`), { [key]: next }).catch(()=>{});
-    update(ref(db, `users/${booking.userId}/maneuverSuccessCounts`), { [key]: increment(next === "success" ? 1 : -1) }).catch(()=>{});
+    update(ref(db, `bookings/${booking.userId}/${booking.id}/maneuverResults`), { [key]: next }).catch(dbFail("admin-v5:5719"));
+    update(ref(db, `users/${booking.userId}/maneuverSuccessCounts`), { [key]: increment(next === "success" ? 1 : -1) }).catch(dbFail("admin-v5:5720"));
   };
 
   // Медаль за конкретний урок — прив'язана до booking.id, тому клієнт може
   // показати її саме біля цього завершеного запису, а не загальним списком.
   const awardBookingBadge = (icon, label) => {
     if (!booking) return;
-    fbPush(ref(db, `users/${booking.userId}/badges`), { icon, label, awardedAt: new Date().getTime(), bookingId: booking.id }).catch(()=>{});
+    fbPush(ref(db, `users/${booking.userId}/badges`), { icon, label, awardedAt: new Date().getTime(), bookingId: booking.id }).catch(dbFail("admin-v5:5727"));
     setBadgePickerOpen(false);
   };
   const removeBookingBadge = (badgeId) => {
     if (!booking) return;
-    remove(ref(db, `users/${booking.userId}/badges/${badgeId}`)).catch(()=>{});
+    remove(ref(db, `users/${booking.userId}/badges/${badgeId}`)).catch(dbFail("admin-v5:5732"));
   };
 
   // booking може стати null синхронно (напр. cancel обнуляє вибір), поки closing=true.
@@ -6236,7 +6254,7 @@ function BookingModal({ booking, onClose, onAction, settings, bookings, onViewSt
                       <button onClick={() => update(ref(db, '/'), {
                         [`queue/${slotKey}/entries/${e.uid}`]: null,
                         [`userQueue/${e.uid}/${slotKey}`]: null,
-                      }).catch(()=>{})}
+                      }).catch(dbFail("admin-v5:6230"))}
                         style={{width:22,height:22,borderRadius:7,border:"none",cursor:"pointer",flexShrink:0,
                           background:"rgba(239,68,68,0.15)",color:"rgba(248,113,113,0.9)",fontSize:11,fontWeight:800,
                           display:"flex",alignItems:"center",justifyContent:"center"}}>✕</button>
@@ -6351,16 +6369,15 @@ function DrumRoll({ items, currentIdx, onChange, label, itemH=42, visible=4 }) {
 // ═══════════════════════════════════════════════════════════════
 function NewBookingModal({ data, onClose, onConfirm, settings, bookings = [] }) {
   useBackClose(!!data, onClose); // «Назад» закриває вікно
-  const { BG, BG_DEEP, SURFACE, SURF_HI, SURF_LO, BORDER, TEXT, DIM, FAINT, ACCENT, ACC_HI, GREEN, BLUE, GOLD, RED, SO, SI } = useContext(ThemeContext);
-  const SURFACE_HI = SURF_HI, SURFACE_LO = SURF_LO, TEXT_DIM = DIM, TEXT_FAINT = FAINT, ACCENT_HI = ACC_HI, SHADOW_OUT = SO, SHADOW_IN = SI;
-  const { shade, ink } = useFX();
+  const { BG_DEEP, SURFACE, SURF_LO, BORDER, TEXT, DIM, FAINT, ACCENT, SO, SI, SHADE, INK } = useContext(ThemeContext);
+  const shade=a=>`rgba(${SHADE},${a})`,ink=a=>`rgba(${INK},${a})`;
+  const SURFACE_LO = SURF_LO, TEXT_DIM = DIM, TEXT_FAINT = FAINT, SHADOW_OUT = SO, SHADOW_IN = SI;
   const timeStep = data?.freeSnap ? 5 : (settings.snapMin || 30);
   const timeItems = useMemo(()=>{
     const arr=[];
-    for(let m=settings.workStart*60; m<settings.workEnd*60; m+=timeStep)
+    for(let m=Math.round(settings.workStart*60); m<Math.round(settings.workEnd*60); m+=timeStep)
       arr.push({label:fmtTime(m), value:m});
     return arr;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   },[settings.workStart, settings.workEnd, timeStep]);
 
   const activeServices = useMemo(()=>
@@ -6378,8 +6395,18 @@ function NewBookingModal({ data, onClose, onConfirm, settings, bookings = [] }) 
   const [durSel,     setDurSel]     = useState(null); // null = тривалість послуги
   const [note,       setNote]       = useState("");
   const [debtAmount, setDebtAmount] = useState("");
+  const [newTag,     setNewTag]     = useState(null); // ручна мітка запису
+  const [debtOn,     setDebtOn]     = useState(false);
   const [students,   setStudents]   = useState([]);
   const [closing,    setClosing]    = useState(false);
+  const [step,       setStep]       = useState(0);     // крок майстра запису
+  const [leaving,    setLeaving]    = useState(false); // анімація зникнення кроку
+  const [calMonth,   setCalMonth]   = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
+  const [skipDT,     setSkipDT]     = useState(false); // відкрито з конкретного слота — дата й час уже відомі
+  const [dragY,      setDragY]      = useState(0);     // свайп вниз для закриття
+  const dragRef = useRef(null);
+  const [numPad,     setNumPad]     = useState(false); // пошук цифровою клавіатурою (останні цифри телефону)
+  const searchRef = useRef(null);
 
   useEffect(()=>{
     const r = ref(db, "users");
@@ -6396,12 +6423,25 @@ function NewBookingModal({ data, onClose, onConfirm, settings, bookings = [] }) 
   useEffect(()=>{
     if(data){
       const snapped = timeItems.find(t=>t.value>=(data.startMin??settings.workStart*60));
-      setTimeVal(snapped?.value ?? timeItems[0]?.value ?? null);
+      setTimeVal(data.full ? null : (snapped?.value ?? timeItems[0]?.value ?? null));
       setDateOffset(Math.max(0, data.day??0));
       setSearch(""); setSelStudent(null); setPhone("");
       setNewName(""); setNewPhone(""); setNote("");
-      setDebtAmount("");
+      setDebtAmount(""); setNewTag(null); setDebtOn(false);
       setSvcId(null); setDurSel(null);
+      setLeaving(false); setDragY(0);
+      const d0 = new Date(); d0.setDate(d0.getDate() + Math.max(0, data.day ?? 0));
+      setCalMonth(new Date(d0.getFullYear(), d0.getMonth(), 1));
+      // «Як минулого»: учень, послуга і тривалість з попереднього уроку — одразу останній крок
+      const pr = data.preset;
+      if (pr?.student) { setSelStudent(pr.student); setPhone(pr.student.phone || ""); }
+      const prSvc = pr?.svcId ? (settings.services || []).find(x => x.id === pr.svcId && x.active) : null;
+      if (prSvc) {
+        setSvcId(prSvc.id);
+        if (pr.durMin && pr.durMin !== prSvc.duration) setDurSel(pr.durMin);
+      } else if (pr?.durMin) setDurSel(pr.durMin);
+      setSkipDT(!pr && !data.full && data.startMin != null);
+      setStep(pr?.student ? (prSvc ? 4 : 3) : 0);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[!!data]);
@@ -6422,337 +6462,458 @@ function NewBookingModal({ data, onClose, onConfirm, settings, bookings = [] }) 
 
   if(!data && !closing) return null;
 
+  const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const today0 = (() => { const t = new Date(); t.setHours(0,0,0,0); return t; })();
+  const offStr = (off) => { const t = new Date(today0); t.setDate(t.getDate() + (off || 0)); return ymd(t); };
+
   const isNewStudent = selStudent?.id === "new";
   const selSvc    = activeServices.find(s=>s.id===svcId) ?? null;
   const finalName = isNewStudent ? newName.trim() : selStudent ? selStudent.name : search.trim();
   const finalPhone= isNewStudent ? newPhone.trim() : phone || (selStudent?.phone ?? "");
   const dur = durSel ?? (selSvc?.duration ?? 60);
-  const nbDateStr = (() => {
-    const t = new Date(); t.setHours(0,0,0,0); t.setDate(t.getDate() + dateOffset);
-    return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
-  })();
-  const nbPrice = selSvc ? (durSel == null ? selSvc.price : Math.round(selSvc.price / selSvc.duration * Math.max(0, dur - 0))) : 0;
-  // Перетин з активним записом того дня (скасовані та vip-слоти не рахуємо) або вихід за робочі години
-  const durOutside = !!selSvc && timeVal != null && timeVal + dur > settings.workEnd * 60;
-  const durBusy = !!selSvc && timeVal != null && bookings.some(x =>
-    x.status !== "cancelled" && x.type !== "vip-slot" && x.startMin != null && x.durMin &&
-    (x.date || (() => { const t = new Date(); t.setHours(0,0,0,0); t.setDate(t.getDate() + (x.day || 0)); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`; })()) === nbDateStr &&
-    timeVal < x.startMin + x.durMin && timeVal + dur > x.startMin);
+  const nbDateStr = offStr(dateOffset);
+  const nbPrice = selSvc ? (durSel == null ? selSvc.price : Math.round(selSvc.price / selSvc.duration * Math.max(0, dur))) : 0;
+
+  // Активні записи по датах (скасовані та vip-слоти не рахуємо)
+  const byDate = {};
+  bookings.forEach(x => {
+    if (x.status === "cancelled" || x.type === "vip-slot" || x.startMin == null || !x.durMin) return;
+    const ds = x.date || offStr(x.day);
+    (byDate[ds] = byDate[ds] || []).push(x);
+  });
+  // Перетин з активним записом того дня або вихід за робочі години
+  const weMin = Math.round(settings.workEnd * 60);
+  const overlaps = (ds, s, d) => (byDate[ds] || []).some(x => s < x.startMin + x.durMin && s + d > x.startMin);
+  const durOutside = !!selSvc && timeVal != null && timeVal + dur > weMin;
+  const durBusy = !!selSvc && timeVal != null && overlaps(nbDateStr, timeVal, dur);
   const readyToConfirm = finalName.length > 1 && !!selSvc && timeVal != null && !durOutside && !durBusy;
   const canConfirm  = readyToConfirm && !!finalPhone;
-  const missingPhone = readyToConfirm && !finalPhone;
 
-  const dayChips = Array.from({length:14},(_,i)=>{
-    const info = getDayInfo(i);
-    return { lbl: i===0?"Сьогодні":i===1?"Завтра":`${info.label} ${info.num}`, info, i };
-  });
+  const nowM = (() => { const n = new Date(); return n.getHours()*60 + n.getMinutes(); })();
+  const slotState = (ds, m, isToday) => (isToday && m < nowM) ? "past"
+    : (byDate[ds] || []).some(x => m >= x.startMin && m < x.startMin + x.durMin) ? "busy" : "free";
+  const isClosed = (ds) => {
+    const ov = (settings.dateOverrides || []).find(o => o.date === ds);
+    if (ov) return ov.type === "closed";
+    const dow = (new Date(ds + "T12:00:00").getDay() + 6) % 7;
+    const ws = (settings.weekSchedule || [])[dow] || {};
+    return ws.enabled === false || (!ws.start && (settings.weekends || []).includes(dow));
+  };
+  const lunchOn = settings.lunchEnabled ?? true;
+  const lS = (settings.lunchStart ?? 12) * 60, lE = (settings.lunchEnd ?? 13) * 60;
+  const fits = (d) => timeVal != null && timeVal + d <= weMin && !overlaps(nbDateStr, timeVal, d);
+  const selDate = new Date(today0); selDate.setDate(selDate.getDate() + dateOffset);
+  const dayLbl = `${_DLABELS[(selDate.getDay()+6)%7]}, ${selDate.getDate()} ${_MLABELS[selDate.getMonth()]}`;
+  const MONTHS = ["Січень","Лютий","Березень","Квітень","Травень","Червень","Липень","Серпень","Вересень","Жовтень","Листопад","Грудень"];
 
   const q        = search.toLowerCase().trim();
-  const filtered = q ? sortedStudents.filter(s=>s.name.toLowerCase().includes(q)||s.phone.includes(q)) : sortedStudents;
+  // Цифри шукаємо в телефоні без пробілів/дужок; спершу ті, чий номер закінчується на ці цифри
+  const qDigits = /^[\d\s+()-]+$/.test(q) ? q.replace(/\D/g, "") : "";
+  const filtered = !q ? sortedStudents : qDigits
+    ? sortedStudents.filter(s => s.phone.replace(/\D/g, "").includes(qDigits))
+        .sort((a, b) => b.phone.replace(/\D/g, "").endsWith(qDigits) - a.phone.replace(/\D/g, "").endsWith(qDigits))
+    : sortedStudents.filter(s=>s.name.toLowerCase().includes(q)||s.phone.includes(q));
 
   const SL = ({children})=>(
-    <div style={{fontSize:10,fontWeight:700,letterSpacing:1.2,color:TEXT_FAINT,
+    <div style={{fontSize:11,fontWeight:700,letterSpacing:1.2,color:TEXT_FAINT,
       textTransform:"uppercase",marginBottom:7}}>{children}</div>
   );
 
   const _close = () => setClosing(true);
+  const debtTagOn = debtOn || Number(debtAmount) > 0;
 
   const handleConfirm = () => {
     if(!canConfirm) return;
-    const today = new Date(); today.setHours(0,0,0,0);
-    const d = new Date(today); d.setDate(d.getDate() + dateOffset);
-    const dateStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const tag = debtTagOn ? "debt" : newTag;
     onConfirm({
       id:`b-${Date.now()}`,
-      day:dateOffset, date:dateStr, startMin:timeVal, durMin:dur,
+      day:dateOffset, date:nbDateStr, startMin:timeVal, durMin:dur,
       name:finalName, phone:finalPhone, serviceId:selSvc.id,
       type:selSvc.type||"private", status:"confirmed",
       hoursDone:0, categoryId:null, isVipOnly:false,
       userId: (!isNewStudent && selStudent?.id) ? selStudent.id : null,
       ...(note.trim() && { note:note.trim() }),
       ...(Number(debtAmount) > 0 && { debtAmount: Number(debtAmount) }),
+      ...(tag && { tag, tagManual: true }),
     });
     _close();
   };
 
+  // ── Майстер у 5 кроків: окремі вікна з пружинною анімацією ──
+  const STEPS = [
+    { k:"cl",  t:"Учень",           ic:"👤" },
+    { k:"d",   t:"Дата",            ic:"📅" },
+    { k:"t",   t:"Час початку",     ic:"🕐" },
+    { k:"svc", t:"Послуга",         ic:"📋" },
+    { k:"fin", t:"Мітки та деталі", ic:"🏷️" },
+  ];
+  const curStep = STEPS[Math.min(step, STEPS.length-1)];
+  const go = (n) => { if (leaving || n === step) return; setLeaving(true); setTimeout(() => { setStep(n); setLeaving(false); }, 200); };
+  // Відкрито зі слота: після учня одразу «Послуга», «Назад» з послуги — до учня
+  const next = () => go(skipDT && step === 0 ? 3 : step + 1);
+  const prev = () => go(skipDT && step === 3 ? 0 : step - 1);
+
+  // Стилі: симетричні кнопки на всю ширину
+  const GRID = (cols, gap = 8) => ({ display:"grid", gridTemplateColumns:`repeat(${cols},minmax(0,1fr))`, gap });
+  const BTN = (x = {}) => ({ width:"100%", minWidth:0, minHeight:46, borderRadius:14, border:`1.5px solid ${BORDER}`,
+    background:SURFACE_LO, color:TEXT, fontFamily:"inherit", fontSize:14, fontWeight:700, cursor:"pointer",
+    boxShadow:SHADOW_OUT, display:"flex", alignItems:"center", justifyContent:"center", gap:8, padding:"8px 12px",
+    transition:"transform .1s, background .12s", ...x });
+  const INP = { width:"100%", boxSizing:"border-box", padding:"11px 13px", borderRadius:14, border:`1.5px solid ${BORDER}`,
+    background:SURFACE_LO, color:TEXT, fontSize:14, fontWeight:600, outline:"none", fontFamily:"inherit" };
+  const btnSecondary = BTN({ minHeight:50, color:TEXT_DIM, fontSize:15, fontWeight:800 });
+  const btnPrimary = (on) => BTN({ minHeight:50, border:"none", fontSize:15, fontWeight:800,
+    background:on ? `linear-gradient(160deg,${GREEN},#4ade80)` : SURFACE_LO, color:on ? "#fff" : TEXT_FAINT,
+    boxShadow:on ? `0 6px 20px ${GREEN}55` : SHADOW_OUT, cursor:on ? "pointer" : "default" });
+  const backBtn = <button onClick={prev} style={btnSecondary}><span>‹</span><span>Назад</span></button>;
+  const nextBtn = (on) => <button disabled={!on} onClick={next} style={btnPrimary(on)}><span>Далі</span><span>›</span></button>;
+
+  const clientOk = isNewStudent ? newName.trim().length > 1 : !!selStudent;
+
+  // «Повторити минулий запис»: остання послуга й час цього учня
+  const lastB = (!isNewStudent && selStudent) ? bookings
+    .filter(x => x.userId === selStudent.id && x.status !== "cancelled" && x.type !== "vip-slot" && x.startMin != null && activeServices.some(sv => sv.id === x.serviceId))
+    .sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || 0) - (a.createdAt || 0))[0] : null;
+  const lastSvc = lastB ? activeServices.find(x => x.id === lastB.serviceId) : null;
+  const repeatLast = () => {
+    setSvcId(lastSvc.id); setDurSel(lastB.durMin && lastB.durMin !== lastSvc.duration ? lastB.durMin : null);
+    if (!skipDT) {
+      // найближчий такий самий день тижня (до 9 тижнів), де цей час вільний
+      const wd = lastB.date ? new Date(lastB.date + "T12:00:00").getDay() : null;
+      let found = null;
+      for (let i = 0; i < 63 && found == null; i++) {
+        const dt = new Date(today0); dt.setDate(dt.getDate() + i);
+        if (wd != null && dt.getDay() !== wd) continue;
+        if (!isClosed(ymd(dt)) && slotState(ymd(dt), lastB.startMin, i === 0) === "free") found = i;
+      }
+      if (found == null) { go(1); return; }
+      const d = new Date(today0); d.setDate(d.getDate() + found);
+      setDateOffset(found); setTimeVal(lastB.startMin); setCalMonth(new Date(d.getFullYear(), d.getMonth(), 1));
+    }
+    go(4);
+  };
+  const repeatCard = lastSvc && step === (skipDT ? 3 : 1) && (
+    <button onClick={repeatLast} style={BTN({justifyContent:"flex-start",textAlign:"left",marginBottom:12,border:`1.5px solid ${GOLD}66`,background:`${GOLD}14`})}>
+      <span style={{fontSize:20}}>🔁</span>
+      <span style={{display:"flex",flexDirection:"column",minWidth:0}}>
+        <span>Повторити минулий запис</span>
+        <span style={{fontSize:12,color:TEXT_DIM,fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
+          {lastSvc.name} · {fmtTime(lastB.startMin)}{!skipDT && lastB.date && <> · {_DLABELS[(new Date(lastB.date + "T12:00:00").getDay() + 6) % 7]}</>}
+        </span>
+      </span>
+    </button>
+  );
+
+  // Свайп вниз по шапці — закрити
+  const swipe = {
+    onTouchStart: e => { dragRef.current = e.touches[0].clientY; },
+    onTouchMove: e => { if (dragRef.current != null) setDragY(Math.max(0, e.touches[0].clientY - dragRef.current)); },
+    onTouchEnd: () => { dragRef.current = null; if (dragY > 90) _close(); else setDragY(0); },
+  };
+
+  const body = () => {
+    if (curStep.k === "cl") {
+      if (isNewStudent) return (
+        <div style={{display:"flex",flexDirection:"column",gap:8}}>
+          <SL>Новий учень</SL>
+          <input type="text" placeholder="Ім'я та прізвище" value={newName} onChange={e=>setNewName(e.target.value)} style={INP}/>
+          <PhoneField placeholder="+380..." value={newPhone} onChange={setNewPhone} inputStyle={INP}/>
+        </div>
+      );
+      return (
+        <>
+          <div style={{display:"flex",alignItems:"center",gap:8,padding:"10px 13px",borderRadius:14,background:SURFACE_LO,border:`1.5px solid ${BORDER}`,boxShadow:SHADOW_IN}}>
+            <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke={TEXT_FAINT} strokeWidth="2.5" strokeLinecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+            <input ref={searchRef} type="text" inputMode={numPad ? "tel" : "text"}
+              placeholder={numPad ? "Останні цифри телефону" : "Пошук за ім'ям або телефоном"} value={search} onChange={e=>setSearch(e.target.value)}
+              style={{flex:1,minWidth:0,background:"none",border:"none",outline:"none",color:TEXT,fontSize:14,fontWeight:600,fontFamily:"inherit"}}/>
+            {search && <button aria-label="Очистити пошук" onClick={()=>setSearch("")}
+              style={{background:"none",border:"none",cursor:"pointer",color:TEXT_FAINT,fontSize:18,padding:0,lineHeight:1}}>×</button>}
+            {/* Перемикач клавіатури: цифри ↔ літери */}
+            <button aria-label={numPad ? "Літерна клавіатура" : "Цифрова клавіатура"} onClick={()=>{
+              setNumPad(v=>!v); setSearch("");
+              const el = searchRef.current; if (el) { el.blur(); setTimeout(()=>el.focus(), 30); }
+            }} style={{flexShrink:0,minWidth:36,height:28,borderRadius:9,cursor:"pointer",fontFamily:"inherit",
+              border:`1px solid ${numPad ? GREEN : BORDER}`,background:numPad ? `${GREEN}22` : "transparent",
+              color:numPad ? GREEN : TEXT_DIM,fontSize:12,fontWeight:800}}>{numPad ? "АБВ" : "123"}</button>
+          </div>
+          <div style={{...GRID(1,6),marginTop:10}}>
+            <button onClick={()=>{setSelStudent({id:"new",name:"",phone:""});setNewName(q.length>1&&!qDigits?search.trim():"");setNewPhone(qDigits.length>=9?search.trim():"");setSearch("");}}
+              style={BTN({color:GREEN,border:`1.5px solid ${GREEN}55`,background:`${GREEN}14`})}>
+              <span style={{fontSize:18,lineHeight:1}}>+</span><span>{q.length>1 && !qDigits ? `Додати «${search.trim()}»` : "Новий учень"}</span>
+            </button>
+            {filtered.map(s => {
+              const on = selStudent?.id === s.id;
+              return (
+                <button key={s.id} onClick={()=>{setSelStudent(s);setPhone(s.phone);setSearch("");next();}}
+                  style={BTN({justifyContent:"space-between",textAlign:"left",...(on && {border:`1.5px solid ${GOLD}`,background:`${GOLD}1f`})})}>
+                  <span style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{s.name}</span>
+                  <span style={{fontSize:12,color:TEXT_FAINT,fontWeight:600,whiteSpace:"nowrap"}}>{s.phone}</span>
+                </button>
+              );
+            })}
+            {q && !filtered.length && <div style={{padding:10,fontSize:12,color:TEXT_FAINT,textAlign:"center"}}>Не знайдено</div>}
+          </div>
+        </>
+      );
+    }
+    if (curStep.k === "d") {
+      const y = calMonth.getFullYear(), mo = calMonth.getMonth();
+      const first = (new Date(y, mo, 1).getDay() + 6) % 7, nd = new Date(y, mo + 1, 0).getDate();
+      const canPrev = y > today0.getFullYear() || (y === today0.getFullYear() && mo > today0.getMonth());
+      const cells = [];
+      for (let i = 0; i < first; i++) cells.push(<div key={"e"+i}/>);
+      for (let d = 1; d <= nd; d++) {
+        const dt = new Date(y, mo, d), ds = ymd(dt), past = dt < today0, isToday = +dt === +today0;
+        const sel = ds === nbDateStr, closed = isClosed(ds);
+        const free = !past && timeItems.some(t => slotState(ds, t.value, isToday) === "free");
+        const wk = (dt.getDay() + 6) % 7 >= 5;
+        cells.push(
+          <button key={ds} disabled={past} onClick={()=>{
+            setDateOffset(Math.round((dt - today0) / 864e5));
+            if (timeVal != null && slotState(ds, timeVal, isToday) !== "free") setTimeVal(null);
+            next();
+          }} style={BTN({minHeight:42,padding:0,flexDirection:"column",gap:3,fontSize:14,fontWeight:800,
+            opacity:past?0.22:closed?0.45:1,cursor:past?"default":"pointer",
+            color:sel?"#1a1200":wk?ACCENT:TEXT,
+            ...(sel && {background:`linear-gradient(165deg,${GOLD},#e6a800)`,border:`1.5px solid ${GOLD}`,boxShadow:`0 4px 12px ${GOLD}55`}),
+            ...(isToday && !sel && {border:`1.5px solid ${GOLD}`})})}>
+            <span>{d}</span>
+            <span style={{width:4,height:4,borderRadius:"50%",background:past?"transparent":sel?"#1a1200":free?GREEN:RED}}/>
+          </button>
+        );
+      }
+      return (
+        <>
+          <div style={{display:"grid",gridTemplateColumns:"46px 1fr 46px",gap:8,alignItems:"center",marginBottom:10}}>
+            <button aria-label="Попередній місяць" disabled={!canPrev} onClick={()=>setCalMonth(new Date(y,mo-1,1))} style={BTN({padding:0,fontSize:20,opacity:canPrev?1:0.3})}>‹</button>
+            <div style={{textAlign:"center",fontSize:15,fontWeight:800,color:TEXT}}>{`${MONTHS[mo]} ${y}`}</div>
+            <button aria-label="Наступний місяць" onClick={()=>setCalMonth(new Date(y,mo+1,1))} style={BTN({padding:0,fontSize:20})}>›</button>
+          </div>
+          <div style={GRID(7,5)}>
+            {_DLABELS.map((l,i)=><div key={l} style={{textAlign:"center",fontSize:11,fontWeight:700,color:i>=5?ACCENT:TEXT_FAINT,paddingBottom:2}}>{l}</div>)}
+            {cells}
+          </div>
+          <div style={{display:"flex",justifyContent:"center",gap:14,marginTop:10,fontSize:11,color:TEXT_FAINT}}>
+            <span style={{display:"inline-flex",alignItems:"center",gap:5}}><span style={{width:6,height:6,borderRadius:"50%",background:GREEN}}/><span>є вільний час</span></span>
+            <span style={{display:"inline-flex",alignItems:"center",gap:5}}><span style={{width:6,height:6,borderRadius:"50%",background:RED}}/><span>все зайнято</span></span>
+          </div>
+        </>
+      );
+    }
+    if (curStep.k === "t") {
+      const isToday = dateOffset === 0;
+      // Скільки хвилин вільно від цього часу до наступного запису (або кінця дня)
+      const dayB = byDate[nbDateStr] || [];
+      const gapOf = (m) => Math.max(0, Math.min(weMin, ...dayB.filter(x => x.startMin >= m).map(x => x.startMin)) - m);
+      const fmtGap = (g) => g >= 60 ? `${Math.floor(g/60)} год${g%60 ? ` ${g%60}` : ""}` : `${g} хв`;
+      const st = timeItems.map(t => ({ ...t, s: slotState(nbDateStr, t.value, isToday), gap: gapOf(t.value) }));
+      const freeCnt = st.filter(t => t.s === "free").length;
+      return (
+        <>
+          <SL>{`${dayLbl} · вільно ${freeCnt}`}</SL>
+          {isClosed(nbDateStr) && <div style={{fontSize:12,color:ACCENT,marginBottom:8}}>Цей день у розкладі вихідний</div>}
+          <div style={GRID(4,6)}>
+            {st.filter(t => t.s !== "past").map(t => {
+              const busy = t.s === "busy", on = t.value === timeVal && !busy;
+              const lunch = lunchOn && t.value >= lS && t.value < lE;
+              return (
+                <button key={t.value} disabled={busy} onClick={()=>{setTimeVal(t.value);next();}} style={BTN({
+                  minHeight:48,padding:0,fontSize:15,fontWeight:800,flexDirection:"column",gap:1,
+                  ...(busy && {opacity:0.3,textDecoration:"line-through",cursor:"default",boxShadow:"none"}),
+                  ...(lunch && !on && {background:`repeating-linear-gradient(45deg,${ink(0.03)},${ink(0.03)} 6px,${ink(0.08)} 6px,${ink(0.08)} 12px)`,color:TEXT_DIM,boxShadow:"none"}),
+                  ...(on && {background:`linear-gradient(160deg,${BLUE},#3b7ae8)`,border:`1.5px solid ${BLUE}`,color:"#fff",boxShadow:`0 0 14px ${BLUE}77`})})}>
+                  <span>{t.label}</span>
+                  {!busy && t.gap < 600 && <span style={{fontSize:10,fontWeight:700,opacity:on?0.9:0.6}}>{fmtGap(t.gap)}</span>}
+                </button>
+              );
+            })}
+          </div>
+          {!freeCnt && <div style={{fontSize:12,color:TEXT_FAINT,textAlign:"center",marginTop:10}}>Вільного часу немає — оберіть іншу дату</div>}
+        </>
+      );
+    }
+    if (curStep.k === "svc") return (
+      <div style={GRID(1,6)}>
+        {activeServices.map(s => {
+          const on = s.id === svcId, c = colorOf(s.colorId || (s.type==="school"?"green":"yellow")), ok = fits(s.duration);
+          return (
+            <button key={s.id} onClick={()=>{ setSvcId(s.id); setDurSel(null); next(); }}
+              style={BTN({justifyContent:"space-between",textAlign:"left",
+                ...(on && {background:`${c}1a`,border:`1.5px solid ${c}`,boxShadow:`0 4px 14px ${c}2a`})})}>
+              <span style={{width:9,height:9,borderRadius:"50%",background:c,flexShrink:0}}/>
+              <span style={{display:"flex",flexDirection:"column",minWidth:0,flex:1}}>
+                <span style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{s.name}</span>
+                {!ok && <span style={{fontSize:11,color:RED,fontWeight:600}}>Не вміщається в цей час</span>}
+              </span>
+              <span style={{fontSize:12,fontWeight:700,color:on?c:TEXT_FAINT,whiteSpace:"nowrap"}}>{s.price}₴ · {s.duration} хв</span>
+            </button>
+          );
+        })}
+        {!activeServices.length && <div style={{fontSize:12,color:TEXT_FAINT,textAlign:"center"}}>Немає активних послуг</div>}
+      </div>
+    );
+    // Мітки та деталі
+    const need = [];
+    if (finalName.length <= 1) need.push("учня");
+    if (timeVal == null) need.push("час");
+    if (!selSvc) need.push("послугу");
+    const msg = need.length ? `Оберіть ${need.join(", ")}, щоб створити запис`
+      : durOutside ? "Запис виходить за робочий час — оберіть раніший час або коротшу послугу"
+      : durBusy ? "Цей час уже зайнятий — оберіть інший" : null;
+    const tl = TAG_PRESETS.filter(t => t.id !== "first");
+    return (
+      <div style={{display:"flex",flexDirection:"column",gap:12}}>
+        <div>
+          <SL>Мітки</SL>
+          <div style={GRID(2)}>
+            {tl.map((tp, ti) => {
+              const isDebt = tp.id === "debt";
+              const on = isDebt ? debtTagOn : newTag === tp.id;
+              return (
+                <button key={tp.id} type="button" onClick={()=>{
+                  if (isDebt) { if (debtTagOn) { setDebtOn(false); setDebtAmount(""); } else { setDebtOn(true); setNewTag(null); } }
+                  else { setNewTag(on ? null : tp.id); if (!on) { setDebtOn(false); setDebtAmount(""); } }
+                }} style={BTN({
+                  ...(ti === tl.length - 1 && tl.length % 2 === 1 && {gridColumn:"1 / -1"}),
+                  ...(on && {border:`1.5px solid ${tp.color}`,background:`${tp.color}26`,boxShadow:`0 0 10px ${tp.color}55`})})}>
+                  <span>{tp.icon}</span><span>{tp.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          {debtTagOn && (
+            <input type="number" inputMode="decimal" min="0" autoFocus placeholder="Сума боргу, ₴"
+              value={debtAmount} onChange={e=>setDebtAmount(e.target.value)} style={{...INP,marginTop:8}}/>
+          )}
+        </div>
+
+        {selSvc && (
+          <div>
+            <SL>{"Тривалість, хв"}</SL>
+            <DurPicker value={dur} onChange={v=>setDurSel(v)}/>
+          </div>
+        )}
+
+        {!finalPhone && finalName.length > 1 && (
+          <div>
+            <SL>Телефон учня</SL>
+            <PhoneField placeholder="+380..." value={isNewStudent ? newPhone : phone} onChange={isNewStudent ? setNewPhone : setPhone} inputStyle={INP}/>
+          </div>
+        )}
+
+        <input type="text" placeholder="Примітка (необов'язково)" value={note} onChange={e=>setNote(e.target.value)} style={INP}/>
+
+        {selSvc && (
+          <div style={{display:"flex",alignItems:"center",gap:10,padding:"10px 13px",borderRadius:14,background:`${GOLD}14`,border:`1px solid ${GOLD}30`}}>
+            <span style={{fontSize:15}}>💰</span>
+            <div style={{fontSize:15,fontWeight:800,color:GOLD}}>{nbPrice}₴</div>
+            <div style={{fontSize:12,color:TEXT_DIM}}>· {dur} хв</div>
+            {timeVal!=null && <div style={{marginLeft:"auto",fontSize:12,color:TEXT_DIM}}>{`${fmtTime(timeVal)} → ${fmtTime(timeVal + dur)}`}</div>}
+          </div>
+        )}
+
+        {msg && <div style={{fontSize:12,color:need.length ? TEXT_FAINT : ACCENT,textAlign:"center"}}>{msg}</div>}
+      </div>
+    );
+  };
+
+  const footer = () => {
+    if (curStep.k === "cl" && isNewStudent) return <>
+      <button onClick={()=>{setSelStudent(null);setNewName("");setNewPhone("");}} style={btnSecondary}><span>‹</span><span>До списку</span></button>
+      {nextBtn(clientOk)}
+    </>;
+    if (curStep.k === "cl") return <>
+      <button onClick={_close} style={btnSecondary}>Скасувати</button>
+      {nextBtn(clientOk)}
+    </>;
+    if (curStep.k === "fin") return <>
+      {backBtn}
+      <button disabled={!canConfirm} onClick={handleConfirm} style={btnPrimary(canConfirm)}><span>Створити</span><span>✓</span></button>
+    </>;
+    return <>{backBtn}{nextBtn(curStep.k==="d" || (curStep.k==="t" ? timeVal!=null : !!selSvc))}</>;
+  };
+
+  // Чіпси з уже обраним — тап повертає на крок
+  const chips = [
+    [0, finalName.length > 1 ? finalName.split(" ").slice(0,2).join(" ") : null],
+    [1, dayLbl],
+    [2, timeVal != null ? fmtTime(timeVal) : null],
+    [3, selSvc?.name],
+  ].filter(([i, v]) => i < step && v);
+
+  const cardAnim = closing || leaving ? `_nb-out 0.2s ease-in forwards` : `_nb-pop 0.55s cubic-bezier(0.34,1.56,0.64,1) both`;
+
   return (
     <>
       <style>{`
-        @keyframes _nb-up{from{transform:translateY(100%)}to{transform:translateY(0)}}
-        @keyframes _nb-down{from{transform:translateY(0);opacity:1}to{transform:translateY(100%);opacity:0}}
+        @keyframes _nb-pop{0%{transform:scale(.5);opacity:0}60%{transform:scale(1.04);opacity:1}80%{transform:scale(.98)}100%{transform:scale(1)}}
+        @keyframes _nb-out{to{transform:scale(.7);opacity:0}}
         @keyframes _nb-bg-in{from{opacity:0}to{opacity:1}}
         @keyframes _nb-bg-out{from{opacity:1}to{opacity:0}}
+        ._nb-card button:not(:disabled):active{transform:scale(.96)}
       `}</style>
       <div onClick={closing ? undefined : _close} style={{
         position:"fixed",inset:0,zIndex:200,
         background:shade(0.55),
-        display:"flex",alignItems:"flex-end",justifyContent:"center",
+        display:"flex",alignItems:"center",justifyContent:"center",
         backdropFilter:"blur(8px)",
         animation: closing ? `_nb-bg-out 0.26s ease-in forwards` : `_nb-bg-in 0.2s ease-out`,
       }}>
-        <div onClick={e=>e.stopPropagation()}
-          onAnimationEnd={closing ? ()=>{ setClosing(false); onClose(); } : undefined}
+        <div onClick={e=>e.stopPropagation()} style={{width:"calc(100% - 24px)",maxWidth:440,display:"flex",justifyContent:"center",
+          transform:`translateY(${dragY}px)`,transition:dragRef.current != null ? "none" : "transform .25s cubic-bezier(0.34,1.56,0.64,1)"}}>
+        <div key={step} className="_nb-card"
+          onAnimationEnd={closing ? (e)=>{ if (e.target !== e.currentTarget) return; setClosing(false); onClose(); } : undefined}
           style={{
             position:"relative",
-            width:"100%",maxWidth:480,background:BG_DEEP,
-            borderRadius:"24px 24px 0 0",
-            boxShadow:`0 -2px 0 rgba(34,197,94,0.3), 0 -16px 60px ${shade(0.6)}`,
-            maxHeight:"85vh",overflowY:"auto",
-            WebkitOverflowScrolling:"touch",scrollbarWidth:"none",
-            pointerEvents: closing ? "none" : undefined,
-            animation: closing
-              ? `_nb-down 0.26s ease-in forwards`
-              : `_nb-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`, paddingBottom:"calc(0px + env(safe-area-inset-bottom, 0px))" }}>
-          <button onClick={_close} style={{
-            position:"absolute",top:10,right:12,zIndex:5,
-            width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
-            background:"rgba(239,68,68,0.18)",color:"#ef4444",
-            display:"flex",alignItems:"center",justifyContent:"center",
-            fontSize:13,fontWeight:800,lineHeight:1,
+            width:"100%",background:BG_DEEP,
+            borderRadius:24,
+            boxShadow:`0 0 0 1px rgba(34,197,94,0.25), 0 16px 60px ${shade(0.6)}`,
+            maxHeight:"88vh",display:"flex",flexDirection:"column",overflow:"hidden",
+            pointerEvents: closing || leaving ? "none" : undefined,
+            animation: cardAnim,
+          }}>
+          <button aria-label="Закрити" onClick={_close} style={{
+            position:"absolute", top:10, right:12, zIndex:5,
+            width:28, height:28, borderRadius:8, border:"none", cursor:"pointer",
+            background:"rgba(239,68,68,0.18)", color:"#ef4444",
+            display:"flex", alignItems:"center", justifyContent:"center",
+            fontSize:14, fontWeight:800, lineHeight:1,
           }}>✕</button>
 
-          {/* Header */}
-          <div style={{
-            padding:"10px 18px 14px",
+          {/* Шапка */}
+          <div {...swipe} style={{
+            padding:"8px 18px 12px",flexShrink:0,touchAction:"none",
             background:"linear-gradient(145deg,rgba(34,197,94,0.12),rgba(22,163,74,0.05))",
             borderBottom:"1px solid rgba(34,197,94,0.15)",
-            borderRadius:"24px 24px 0 0",
           }}>
-            <div style={{width:36,height:4,borderRadius:2,background:"rgba(34,197,94,0.35)",margin:"0 auto 12px"}}/>
-            <div style={{fontSize:17,fontWeight:800,color:"#22c55e"}}>➕ Новий запис</div>
-          </div>
-
-          <div style={{padding:"16px 16px 0",display:"flex",flexDirection:"column",gap:16}}>
-
-          {/* УЧЕНЬ */}
-          <div>
-            <SL>Учень</SL>
-            {isNewStudent ? (
-              <div style={{display:"flex",flexDirection:"column",gap:7}}>
-                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",
-                  padding:"7px 12px",borderRadius:11,
-                  background:`${GREEN}18`,border:`1.5px solid ${GREEN}44`}}>
-                  <div style={{fontSize:12,fontWeight:700,color:GREEN}}>Новий учень</div>
-                  <button onClick={()=>{setSelStudent(null);setNewName("");setNewPhone("");}}
-                    style={{background:"none",border:"none",cursor:"pointer",color:TEXT_FAINT,fontSize:20,padding:0,lineHeight:1}}>×</button>
-                </div>
-                <input type="text" placeholder="Ім'я та прізвище" value={newName}
-                  onChange={e=>setNewName(e.target.value)}
-                  style={{padding:"10px 12px",borderRadius:11,border:`1.5px solid ${BORDER}`,
-                    background:SURFACE_LO,color:TEXT,fontSize:14,fontWeight:600,outline:"none"}}/>
-                <PhoneField placeholder="+380..." value={newPhone} onChange={setNewPhone} inputStyle={{padding:"10px 12px",borderRadius:11,border:`1.5px solid ${BORDER}`,
-                    background:SURFACE_LO,color:TEXT,fontSize:14,fontWeight:600,outline:"none"}}/>
-              </div>
-            ) : selStudent ? (
-              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",
-                padding:"10px 13px",borderRadius:13,
-                background:`${GREEN}20`,border:`1.5px solid ${GREEN}50`}}>
-                <div>
-                  <div style={{fontSize:14,fontWeight:800,color:TEXT}}>{selStudent.name}</div>
-                  <div style={{fontSize:11,color:TEXT_DIM,marginTop:1}}>{selStudent.phone}</div>
-                </div>
-                <button onClick={()=>{setSelStudent(null);setPhone("");setSearch("");}}
-                  style={{background:"none",border:"none",cursor:"pointer",color:TEXT_FAINT,fontSize:20,padding:"0 4px",lineHeight:1}}>×</button>
-              </div>
-            ) : (
-              <>
-                <div style={{display:"flex",alignItems:"center",gap:8,
-                  padding:"9px 12px",borderRadius:12,marginBottom:6,
-                  background:SURFACE_LO,border:`1.5px solid ${BORDER}`}}>
-                  <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke={TEXT_FAINT} strokeWidth="2.5" strokeLinecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>
-                  <input type="text" placeholder="Пошук за ім'ям..."
-                    value={search} onChange={e=>setSearch(e.target.value)}
-                    style={{flex:1,background:"none",border:"none",outline:"none",color:TEXT,fontSize:14,fontWeight:600}}/>
-                  {search && <button onClick={()=>setSearch("")}
-                    style={{background:"none",border:"none",cursor:"pointer",color:TEXT_FAINT,fontSize:16,padding:0,lineHeight:1}}>×</button>}
-                </div>
-                <div style={{borderRadius:12,overflow:"hidden",border:`1px solid ${BORDER}`,maxHeight:164,overflowY:"auto"}}>
-                  {!q && (
-                    <div onClick={()=>{setSelStudent({id:"new",name:"",phone:""});setNewName("");setNewPhone("");}}
-                      style={{display:"flex",alignItems:"center",gap:9,padding:"9px 13px",cursor:"pointer",
-                        borderBottom:`1px solid ${BORDER}`,background:BG_DEEP}}>
-                      <div style={{width:20,height:20,borderRadius:10,flexShrink:0,
-                        background:`${GREEN}33`,border:`1.5px solid ${GREEN}55`,
-                        display:"flex",alignItems:"center",justifyContent:"center",
-                        fontSize:14,color:GREEN,fontWeight:800,lineHeight:1}}>+</div>
-                      <div style={{fontSize:13,fontWeight:700,color:GREEN}}>Новий учень</div>
-                    </div>
-                  )}
-                  {filtered.slice(0,6).map(s=>(
-                    <div key={s.id} onClick={()=>{setSelStudent(s);setPhone(s.phone);setSearch("");}}
-                      style={{display:"flex",alignItems:"center",justifyContent:"space-between",
-                        padding:"9px 13px",cursor:"pointer",borderBottom:`1px solid ${BORDER}`,background:BG_DEEP}}>
-                      <div style={{fontSize:13,fontWeight:700,color:TEXT}}>{s.name}</div>
-                      <div style={{fontSize:11,color:TEXT_FAINT}}>{s.phone.slice(-7)}</div>
-                    </div>
-                  ))}
-                  {q && !filtered.length && (
-                    <div style={{padding:"11px 13px",fontSize:12,color:TEXT_FAINT,textAlign:"center",background:BG_DEEP}}>Не знайдено</div>
-                  )}
-                  {q.length>1 && !filtered.find(s=>s.name.toLowerCase()===q) && (
-                    <div onClick={()=>{setSelStudent({id:"new",name:"",phone:""});setNewName(search.trim());setNewPhone("");setSearch("");}}
-                      style={{display:"flex",alignItems:"center",gap:9,padding:"9px 13px",cursor:"pointer",background:BG_DEEP}}>
-                      <div style={{width:20,height:20,borderRadius:10,flexShrink:0,
-                        background:`${GREEN}33`,border:`1.5px solid ${GREEN}55`,
-                        display:"flex",alignItems:"center",justifyContent:"center",
-                        fontSize:14,color:GREEN,fontWeight:800,lineHeight:1}}>+</div>
-                      <div style={{fontSize:13,fontWeight:700,color:GREEN}}>Додати «{search.trim()}»</div>
-                    </div>
-                  )}
-                </div>
-              </>
-            )}
-          </div>
-
-          {/* ДАТА */}
-          <div>
-            <SL>Дата</SL>
-            <div style={{display:"flex",gap:6,overflowX:"auto",paddingBottom:2,scrollbarWidth:"none"}}>
-              {dayChips.map(({lbl,info,i})=>{
-                const active = i===dateOffset;
-                return (
-                  <button key={i} onClick={()=>setDateOffset(i)} style={{
-                    flexShrink:0,padding:"7px 11px",borderRadius:11,border:"none",cursor:"pointer",
-                    background:active?`linear-gradient(165deg,${GOLD},#e6a800)`:SURFACE_LO,
-                    color:active?"#1a1200":info.wk?ACCENT:TEXT_DIM,
-                    fontSize:11,fontWeight:active?800:600,
-                    boxShadow:active?`0 4px 12px ${GOLD}55`:SHADOW_OUT,
-                    transition:"all .12s",
-                  }}>
-                    <div>{lbl}</div>
-                    {i>1&&<div style={{fontSize:9,opacity:0.65,marginTop:1}}>{info.month}</div>}
-                  </button>
-                );
-              })}
+            <div style={{width:36,height:4,borderRadius:2,background:"rgba(34,197,94,0.35)",margin:"0 auto 8px"}}/>
+            <div style={{padding:"0 36px",textAlign:"center"}}>
+              <div style={{fontSize:17,fontWeight:800,color:TEXT}}><span style={{display:"inline-flex",alignItems:"center",gap:7}}><span style={{fontSize:20}}>{curStep.ic}</span>{curStep.t}</span></div>
+              <div style={{marginTop:5,fontSize:12,fontWeight:700,color:TEXT_FAINT}}>{`Крок ${step+1} з ${STEPS.length}`}</div>
+            </div>
+            <div style={{display:"flex",gap:5,justifyContent:"center",marginTop:8}}>
+              {STEPS.map((s,i)=><span key={s.k} style={{width:24,height:4,borderRadius:2,background:i<=step?GREEN:ink(0.08),boxShadow:i<=step?`0 0 6px ${GREEN}99`:"none"}}/>)}
             </div>
           </div>
 
-          {/* ЧАС */}
-          <div>
-            <SL>Час початку</SL>
-            <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
-              {timeItems.map(t=>{
-                const active = t.value===timeVal;
-                return (
-                  <button key={t.value} onClick={()=>setTimeVal(t.value)} style={{
-                    padding:"7px 10px",borderRadius:10,border:"none",cursor:"pointer",minWidth:54,
-                    background:active?`linear-gradient(165deg,${BLUE},#1d4ed8)`:SURFACE_LO,
-                    color:active?"#fff":TEXT_DIM,
-                    fontSize:13,fontWeight:active?800:500,
-                    boxShadow:active?`0 4px 12px ${BLUE}55`:SHADOW_OUT,
-                    transition:"all .12s",
-                  }}>{t.label}</button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* ПОСЛУГА */}
-          <div>
-            <SL>Послуга</SL>
-            <div style={{display:"flex",flexDirection:"column",gap:6}}>
-              {activeServices.map(s=>{
-                const active = s.id===svcId;
-                const c = colorOf(s.colorId || (s.type==="school"?"green":"yellow"));
-                return (
-                  <button key={s.id} onClick={()=>{setSvcId(s.id);setDurSel(null);}} style={{
-                    display:"flex",alignItems:"center",justifyContent:"space-between",
-                    padding:"10px 13px",borderRadius:12,cursor:"pointer",
-                    background:active?`${c}1a`:SURFACE_LO,
-                    border:active?`1.5px solid ${c}55`:`1.5px solid transparent`,
-                    boxShadow:active?`0 4px 14px ${c}2a`:SHADOW_OUT,
-                    transition:"all .12s",
-                  }}>
-                    <div style={{display:"flex",alignItems:"center",gap:9}}>
-                      <div style={{width:9,height:9,borderRadius:"50%",background:c,flexShrink:0}}/>
-                      <div style={{fontSize:13,fontWeight:active?800:600,color:active?TEXT:TEXT_DIM,textAlign:"left"}}>{s.name}</div>
-                    </div>
-                    <div style={{fontSize:12,fontWeight:700,color:active?c:TEXT_FAINT,whiteSpace:"nowrap"}}>
-                      {s.price}₴ · {s.duration}хв
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-
-          {/* ТРИВАЛІСТЬ */}
-          {selSvc && (
-            <div>
-              <SL>{"Тривалість, хв"}</SL>
-              <DurPicker value={dur} onChange={v=>setDurSel(v)}/>
+          {chips.length > 0 && (
+            <div style={{display:"flex",flexWrap:"wrap",gap:6,justifyContent:"center",padding:"10px 14px 0",flexShrink:0}}>
+              {chips.map(([i,v]) => (
+                <button key={i} onClick={()=>go(i)} style={{padding:"4px 10px",borderRadius:12,border:`1px solid ${BORDER}`,background:SURFACE,boxShadow:SHADOW_OUT,
+                  color:TEXT,fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit",maxWidth:"100%",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{v}</button>
+              ))}
             </div>
           )}
 
-          {/* ЦІНА PREVIEW */}
-          {selSvc && (
-            <div style={{
-              display:"flex",alignItems:"center",gap:10,
-              padding:"10px 13px",borderRadius:12,
-              background:`${GOLD}14`,border:`1px solid ${GOLD}30`,
-            }}>
-              <span style={{fontSize:15}}>💰</span>
-              <div style={{fontSize:15,fontWeight:800,color:GOLD}}>{nbPrice}₴</div>
-              <div style={{fontSize:12,color:TEXT_DIM}}>· {dur} хв</div>
-              {timeVal!=null && (
-                <div style={{marginLeft:"auto",fontSize:12,color:TEXT_DIM}}>
-                  {fmtTime(timeVal)} → {fmtTime(timeVal + dur)}
-                </div>
-              )}
-            </div>
-          )}
+          <div style={{flex:1,minHeight:0,overflowY:"auto",WebkitOverflowScrolling:"touch",scrollbarWidth:"none",padding:"14px 14px 4px"}}>
+            {repeatCard}
+            {body()}
+          </div>
 
-          {(durBusy || durOutside) && (
-            <div style={{fontSize:12,color:"#ef4444",textAlign:"center",marginTop:-8}}>
-              {durBusy ? "Час зайнятий" : "Поза робочим часом"}
-            </div>
-          )}
-
-          {/* ПРИМІТКА */}
-          <input
-            type="text"
-            placeholder="Примітка (необов'язково)..."
-            value={note}
-            onChange={e=>setNote(e.target.value)}
-            style={{
-              padding:"10px 13px",borderRadius:12,
-              border:`1.5px solid ${BORDER}`,
-              background:SURFACE_LO,color:TEXT,fontSize:13,outline:"none",
-            }}
-          />
-
-          {/* СУМА БОРГУ — якщо вказано, запис автоматично отримає мітку "Борг" */}
-          <input
-            type="number"
-            inputMode="decimal"
-            min="0"
-            placeholder="Сума боргу, ₴ (необов'язково)..."
-            value={debtAmount}
-            onChange={e=>setDebtAmount(e.target.value)}
-            style={{
-              padding:"10px 13px",borderRadius:12,
-              border:`1.5px solid ${BORDER}`,
-              background:SURFACE_LO,color:TEXT,fontSize:13,outline:"none",
-            }}
-          />
-
-          {missingPhone && (
-            <div style={{fontSize:12,color:ACCENT,textAlign:"center",marginTop:-4}}>
-              Вкажіть телефон учня, щоб зберегти запис
-            </div>
-          )}
-
-          {/* Кнопка підтвердження */}
-          <button disabled={!canConfirm} onClick={handleConfirm} style={{
-            width:"100%",padding:"14px",borderRadius:14,border:"none",cursor:"pointer",fontFamily:"inherit",
-            background:canConfirm?`linear-gradient(160deg,${GREEN},#4ade80)`:SURFACE_LO,
-            color:canConfirm?"#fff":TEXT_FAINT,
-            fontSize:15,fontWeight:800,letterSpacing:0.2,
-            boxShadow:canConfirm?`0 6px 20px ${GREEN}55`:SHADOW_OUT,
-            transition:"all .2s",marginBottom:20,
-          }}>✓ Записати</button>
-
+          <div style={{...GRID(2),padding:"12px 14px 14px",flexShrink:0}}>
+            {footer()}
+          </div>
         </div>
         </div>
       </div>
@@ -7256,7 +7417,7 @@ function TemplatesView() {
   }, []);
 
   const save = async (type) => {
-    await update(ref(db, `pushTemplates/${type}`), drafts[type]).catch(()=>{});
+    await update(ref(db, `pushTemplates/${type}`), drafts[type]).catch(dbFail("admin-v5:7250"));
     setSaved(s => ({ ...s, [type]:true }));
     setTimeout(() => setSaved(s => ({ ...s, [type]:false })), 2000);
   };
@@ -7657,7 +7818,7 @@ export default function App() {
       const next = typeof updater === "function" ? updater(prev) : updater;
       clearTimeout(saveTimerRef.current);
       saveTimerRef.current = setTimeout(() => {
-        update(ref(db, "admin_settings"), next).catch(() => {});
+        update(ref(db, "admin_settings"), next).catch(dbFail("admin-v5:7651"));
       }, 1000);
       return next;
     });
@@ -7668,7 +7829,7 @@ export default function App() {
       setBookings(bs=>bs.map(x=>x.id===b.id?{...x,status:"confirmed"}:x));
       if (b.userId) {
         const ks = [...new Set([b._fbKey, b.id].filter(Boolean))];
-        ks.forEach(k => update(ref(db, `bookings/${b.userId}/${k}`), { status:"confirmed" }).catch(()=>{}));
+        ks.forEach(k => update(ref(db, `bookings/${b.userId}/${k}`), { status:"confirmed" }).catch(dbFail("admin-v5:7662")));
       }
     }
     if (action === "cancel") {
@@ -7686,22 +7847,22 @@ export default function App() {
               if (!node || node.phantom) { upd[path] = null; continue; }
               upd[`${path}/available`] = true; upd[`${path}/time`] = `${hh}:${mm}`; upd[`${path}/bookingStart`] = null;
             }
-            if (Object.keys(upd).length) update(ref(db,'/'), upd).catch(()=>{});
-          }).catch(()=>{});
+            if (Object.keys(upd).length) update(ref(db,'/'), upd).catch(dbFail("admin-v5:7680"));
+          }).catch(dbFail("admin-v5:7681"));
         }
         // Скасовуємо обидва можливі вузли (дубль міг з'явитись від старого коду)
         const keys = [...new Set([b._fbKey, b.id].filter(Boolean))];
-        keys.forEach(k => update(ref(db, `bookings/${b.userId}/${k}`), { status:"cancelled", cancelledAt:Date.now(), cancelledBy:"admin" }).catch(()=>{}));
+        keys.forEach(k => update(ref(db, `bookings/${b.userId}/${k}`), { status:"cancelled", cancelledAt:Date.now(), cancelledBy:"admin" }).catch(dbFail("admin-v5:7685")));
         if (b.userId === "admin" && b.phone) {
           const phone = b.phone.replace(/\D/g, '');
           if (phone) {
-            keys.forEach(k => update(ref(db, `bookings_by_phone/${phone}/${k}`), { status:"cancelled", cancelledAt:Date.now(), cancelledBy:"admin" }).catch(()=>{}));
+            keys.forEach(k => update(ref(db, `bookings_by_phone/${phone}/${k}`), { status:"cancelled", cancelledAt:Date.now(), cancelledBy:"admin" }).catch(dbFail("admin-v5:7689")));
             if (b.date && b.startMin !== undefined && b.durMin) {
               for (let i = 0; i < b.durMin; i += 30) {
                 const slotMin = b.startMin + i;
                 const sh = String(Math.floor(slotMin/60)).padStart(2,'0');
                 const sm = String(slotMin%60).padStart(2,'0');
-                remove(ref(db, `slotBookings/${b.date}/slot${sh}${sm}`)).catch(()=>{});
+                remove(ref(db, `slotBookings/${b.date}/slot${sh}${sm}`)).catch(dbFail("admin-v5:7695"));
               }
             }
           }
@@ -7728,18 +7889,19 @@ export default function App() {
         createdAt: Date.now(), createdBy: "admin",
         ...(b.note && { note: b.note }),
         ...(b.debtAmount > 0 && { debtAmount: b.debtAmount }),
+        ...(b.tag && { tag: b.tag, tagManual: true }),
       };
       const uid = b.userId || "admin";
-      update(ref(db, `bookings/${uid}/${b.id}`), fbData).catch(()=>{});
+      update(ref(db, `bookings/${uid}/${b.id}`), fbData).catch(dbFail("admin-v5:7724"));
       if (!b.userId && b.phone) {
         const phone = b.phone.replace(/\D/g, '');
         if (phone) {
-          update(ref(db, `bookings_by_phone/${phone}/${b.id}`), fbData).catch(()=>{});
+          update(ref(db, `bookings_by_phone/${phone}/${b.id}`), fbData).catch(dbFail("admin-v5:7728"));
           for (let i = 0; i < b.durMin; i += 30) {
             const slotMin = b.startMin + i;
             const sh = String(Math.floor(slotMin / 60)).padStart(2, '0');
             const sm = String(slotMin % 60).padStart(2, '0');
-            update(ref(db, `slotBookings/${b.date}/slot${sh}${sm}`), {phone, bookingId: b.id}).catch(()=>{});
+            update(ref(db, `slotBookings/${b.date}/slot${sh}${sm}`), {phone, bookingId: b.id}).catch(dbFail("admin-v5:7733"));
           }
         }
       }
@@ -7759,8 +7921,8 @@ export default function App() {
           slotUpd[`timeslots/${b.date}/${id}/time`] = `${sh}:${sm}`;
           slotUpd[`timeslots/${b.date}/${id}/bookingStart`] = i === 0;
         }
-        update(ref(db, '/'), slotUpd).catch(() => {});
-      }).catch(() => {});
+        update(ref(db, '/'), slotUpd).catch(dbFail("admin-v5:7753"));
+      }).catch(dbFail("admin-v5:7754"));
     }
     // onValue listener will update setBookings automatically; skip local push to avoid duplicate
   };
