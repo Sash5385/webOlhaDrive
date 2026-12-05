@@ -205,6 +205,10 @@ const TAB_TITLES = {
 
 
 // ─── BOTTOM NAV ──────────────────────────────────────────────────
+// Головні вкладки завжди внизу; решта — у меню «Ще» (щоб підписи не обрізались
+// і панель не займала пів екрана). Порядок — як у TAB_IDS.
+const PRIMARY_TABS = ["schedule", "journal", "students", "chats"];
+
 function BottomNav({ active, onChange, settings, chatUnread, journalUnread }) {
   const lang = useContext(LangContext);
   const tl = createT(lang);
@@ -212,6 +216,9 @@ function BottomNav({ active, onChange, settings, chatUnread, journalUnread }) {
   const isKava = settings?.theme === "light";
   const tabIcons = isKava ? makeTabIcons(INACTIVE_KAVA) : TabIcons;
   const visible = TAB_IDS.filter(t => settings?.navTabs?.includes(t.id) ?? true);
+  const primary = visible.filter(t => PRIMARY_TABS.includes(t.id));
+  const more = visible.filter(t => !PRIMARY_TABS.includes(t.id));
+  const [moreOpen, setMoreOpen] = useState(false);
 
   // "Щільний ряд скляних чипів" (обраний варіант дизайну) — компактні чипи в
   // напівпрозорій рамці; активна вкладка підсвічується зеленим (theme.GREEN),
@@ -220,8 +227,41 @@ function BottomNav({ active, onChange, settings, chatUnread, journalUnread }) {
   const navShadow = isKava
     ? "0 8px 24px rgba(92,42,26,0.14)"
     : "0 8px 24px rgba(0,0,0,0.45)";
-  const labelInactive = isKava ? theme.DIM : FAINT;
+  const labelInactive = theme.DIM; // DIM замість FAINT — читабельніше на сонці
   const activeBg = `color-mix(in srgb, ${theme.GREEN} 18%, transparent)`;
+  const badgeOf = id => id === 'chats' ? chatUnread : id === 'journal' ? journalUnread : 0;
+
+  const Badge = ({ n }) => n > 0 ? (
+    <div style={{
+      position:"absolute",top:-4,right:-6,
+      background:theme.ACCENT,color:"#fff",borderRadius:10,
+      padding:"1px 5px",fontSize:11,fontWeight:800,
+      boxShadow:`0 0 8px ${theme.ACCENT}88`,lineHeight:1.3
+    }}>{n > 99 ? "99+" : n}</div>
+  ) : null;
+
+  const activeInMore = more.find(t => t.id === active);
+  const moreBadge = more.reduce((a, t) => a + (badgeOf(t.id) || 0), 0);
+  const pick = id => { setMoreOpen(false); onChange(id); };
+
+  const tabBtn = (key, isActive, icon, label, badge, onClick) => (
+    <button key={key} onClick={onClick} aria-label={label} style={{
+      flex:"1 1 0",minWidth:0,padding:"8px 2px 7px",
+      background: isActive ? activeBg : "transparent",
+      border:"none",cursor:"pointer",borderRadius:11,
+      display:"flex",flexDirection:"column",alignItems:"center",gap:4,
+      position:"relative",fontFamily:"inherit"
+    }}>
+      <div style={{position:"relative"}}>{icon}<Badge n={badge}/></div>
+      <span style={{fontSize:12,fontWeight:700,color:isActive?theme.GREEN:labelInactive,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:"100%"}}>{label}</span>
+    </button>
+  );
+
+  const moreIcon = (s, isActive) => (
+    <I3 s={s} r={s*0.3} gr={isActive ? "linear-gradient(165deg,#a78bfa,#7c3aed)" : (isKava ? INACTIVE_KAVA : INACTIVE_DARK)}>
+      <svg width={s*.55} height={s*.55} viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>
+    </I3>
+  );
 
   return (
     <div id="app-bottomnav" style={{
@@ -231,6 +271,36 @@ function BottomNav({ active, onChange, settings, chatUnread, journalUnread }) {
       zIndex:50,
       pointerEvents:"none",
     }}>
+      {moreOpen && (
+        <div onClick={()=>setMoreOpen(false)} style={{
+          position:"fixed",inset:0,zIndex:60,background:"rgba(0,0,0,0.45)",
+          pointerEvents:"auto",display:"flex",alignItems:"flex-end",
+        }}>
+          <div onClick={e=>e.stopPropagation()} style={{
+            width:"100%",margin:"0 3px calc(84px + env(safe-area-inset-bottom, 0px))",
+            background: isKava ? "#efe3cf" : theme.SURFACE,
+            borderRadius:18,border:`1px solid ${theme.BORDER}`,boxShadow:navShadow,
+            padding:"12px 8px 8px",
+          }}>
+            <div style={{fontSize:13,fontWeight:800,color:theme.DIM,padding:"0 8px 8px"}}>{lang === "en" ? "More" : "Ще розділи"}</div>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(3, 1fr)",gap:6}}>
+              {more.map(t => {
+                const isActive = active === t.id;
+                return (
+                  <button key={t.id} onClick={()=>pick(t.id)} style={{
+                    padding:"12px 4px 10px",borderRadius:14,border:"none",cursor:"pointer",fontFamily:"inherit",
+                    background: isActive ? activeBg : "transparent",
+                    display:"flex",flexDirection:"column",alignItems:"center",gap:6,position:"relative",
+                  }}>
+                    <div style={{position:"relative"}}>{tabIcons[t.id]?.(40,isActive)}<Badge n={badgeOf(t.id)}/></div>
+                    <span style={{fontSize:13,fontWeight:700,color:isActive?theme.GREEN:theme.TEXT}}>{tl(t.lk)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
       <div style={{
         background:navBg,
         borderRadius:16,
@@ -238,33 +308,15 @@ function BottomNav({ active, onChange, settings, chatUnread, journalUnread }) {
         boxShadow:navShadow,
         display:"flex", gap:2, padding:3,
         pointerEvents:"auto",
+        position:"relative", zIndex:61,
       }}>
-        {visible.map(t=>{
-          const isActive = active===t.id;
-          const badgeCount = t.id === 'chats' ? chatUnread : t.id === 'journal' ? journalUnread : t.badge;
-          return (
-          <button key={t.id} onClick={()=>onChange(t.id)} style={{
-            flex:"1 1 0",minWidth:0,padding:"8px 2px 7px",
-            background: isActive ? activeBg : "transparent",
-            border:"none",cursor:"pointer",borderRadius:11,
-            display:"flex",flexDirection:"column",alignItems:"center",gap:4,
-            position:"relative"
-          }}>
-            <div style={{position:"relative"}}>
-              {tabIcons[t.id]?.(34,isActive)}
-              {badgeCount > 0 && (
-                <div style={{
-                  position:"absolute",top:-4,right:-4,
-                  background:theme.ACCENT,color:"#fff",borderRadius:10,
-                  padding:"1px 5px",fontSize:9,fontWeight:800,
-                  boxShadow:`0 0 8px ${theme.ACCENT}88`,lineHeight:1.4
-                }}>{badgeCount}</div>
-              )}
-            </div>
-            <span style={{fontSize:9,fontWeight:700,color:isActive?theme.GREEN:labelInactive,whiteSpace:"nowrap"}}>{tl(t.lk)}</span>
-          </button>
-          );
-        })}
+        {primary.map(t => tabBtn(t.id, active === t.id, tabIcons[t.id]?.(34, active === t.id), tl(t.lk), badgeOf(t.id), () => pick(t.id)))}
+        {more.length > 0 && tabBtn("__more",
+          !!activeInMore || moreOpen,
+          activeInMore ? tabIcons[activeInMore.id]?.(34, true) : moreIcon(34, moreOpen),
+          activeInMore ? tl(activeInMore.lk) : (lang === "en" ? "More" : "Ще"),
+          moreBadge,
+          () => setMoreOpen(v => !v))}
       </div>
     </div>
   );

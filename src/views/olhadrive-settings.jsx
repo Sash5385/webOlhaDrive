@@ -421,19 +421,6 @@ export default function SettingsView({ settings, setSettings }) {
   const t = createT(lang);
   const isKava = settings?.theme === "light";
 
-  // Реальна висота нижнього навбару (BottomNav у App.jsx, id="app-bottomnav"),
-  // щоб друга пігулка (SECTION RAIL) сідала точно над ним через fixed+portal —
-  // "мертво", без залежності від position:sticky в скрол-контейнері вкладки.
-  const [navH, setNavH] = useState(64);
-  useEffect(() => {
-    const el = document.getElementById('app-bottomnav');
-    if (!el) return;
-    const measure = () => setNavH(el.offsetHeight);
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
   const scrollThumb = isKava ? `rgba(92,42,26,0.2)` : `rgba(255,255,255,0.08)`;
   const css = `
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -467,7 +454,8 @@ select{color-scheme:${isKava?"light":"dark"}}
   ];
   const updReminder = (idx, patch) => upd("autoReminders", reminders.map((r,i)=>i===idx?{...r,...patch}:r));
 
-  const [active, setActive] = useState("schedule");
+  // null = список розділів; id = відкритий розділ (кнопка «‹» повертає до списку)
+  const [active, setActive] = useState(null);
   const [showHint, setShowHint] = useState(false);
   const switchSection = (id) => { setActive(id); setShowHint(false); };
   const license = useLicense();
@@ -497,6 +485,7 @@ select{color-scheme:${isKava?"light":"dark"}}
     }, () => {});
     return () => off(r, "value", handler);
   }, []);
+  const freshErrors = errorLog.filter(e => e.fresh).length;
   const copyErrorsReport = async () => {
     const text = errorLog.slice(0, 20).map((e, i) =>
       `#${i + 1} [${e.app === "client" ? "учень" : e.app === "server" ? "сервер" : "адмінка"}] ×${e.count || 1} ${e.message}\n  версія: ${e.version || "?"} · сторінка: ${e.url || "?"} · востаннє: ${new Date(e.last).toLocaleString("uk-UA")}\n  браузер: ${e.ua || "?"}${e.stack ? `\n  stack:\n${String(e.stack).split("\n").slice(0, 8).map(l => "    " + l).join("\n")}` : ""}`
@@ -569,20 +558,6 @@ select{color-scheme:${isKava?"light":"dark"}}
     setInstallPrompt(null);
   };
 
-  // Реальна висота самої пігулки SECTION RAIL — спейсер у потоці має бути
-  // точно такий, інакше фіксована пігулка перекриває низ контенту секції
-  // (накладка при скролі до кінця довгих секцій).
-  const railRef = useRef(null);
-  const [railH, setRailH] = useState(90);
-  useEffect(() => {
-    const el = railRef.current;
-    if (!el) return;
-    const measure = () => setRailH(el.offsetHeight);
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [active]);
 
   // Дістає date/startMin/durMin з сирого запису бронювання так само, як це
   // робить основний рендер розкладу (processBookingsRef у ScheduleView) —
@@ -1119,77 +1094,56 @@ select{color-scheme:${isKava?"light":"dark"}}
             overflow:"hidden",
           }}>
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
-              {activeSec && (
-                <div style={{fontSize:14,fontWeight:800,color:activeSec.color,display:"flex",alignItems:"center",gap:8}}>
-                  <span>{activeSec.icon}</span>
-                  <span>{activeSec.title}</span>
+              {activeSec ? (
+                <div style={{display:"flex",alignItems:"center",gap:8,minWidth:0}}>
+                  <button onClick={()=>switchSection(null)} aria-label="Назад до налаштувань" style={{
+                    width:32,height:32,borderRadius:9,border:"none",cursor:"pointer",flexShrink:0,
+                    background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,boxShadow:SO,
+                    color:TEXT,fontSize:20,fontWeight:800,lineHeight:1,fontFamily:"inherit",
+                  }}>‹</button>
+                  <div style={{fontSize:15,fontWeight:800,color:activeSec.color,display:"flex",alignItems:"center",gap:8,minWidth:0}}>
+                    <span>{activeSec.icon}</span>
+                    <span style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{activeSec.title}</span>
+                  </div>
                 </div>
+              ) : (
+                <div style={{fontSize:16,fontWeight:800,color:TEXT}}>{uk ? "Налаштування" : "Settings"}</div>
               )}
-              <button onClick={()=>setShowHint(v=>!v)} style={{
+              {activeSec && <button onClick={()=>setShowHint(v=>!v)} style={{
                 width:28,height:28,borderRadius:8,border:"none",cursor:"pointer",flexShrink:0,
                 background:showHint?`${GOLD}33`:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,
                 fontSize:15,display:"flex",alignItems:"center",justifyContent:"center",
                 boxShadow:SO,transition:"all .15s",
-              }}>💡</button>
+              }}>💡</button>}
             </div>
-            {renderSection(displayedSection)}
+            {displayedSection ? renderSection(displayedSection) : (
+              <div style={{display:"flex",flexDirection:"column",gap:6}}>
+                {SECTIONS.map(sec => {
+                  const extra = sec.id === "errors"
+                    ? [freshErrors > 0 && { t: String(freshErrors), c: RED }, backup?.status && backup.status.ok === false && { t: "бекап", c: RED }].filter(Boolean)
+                    : [];
+                  return (
+                    <button key={sec.id} onClick={()=>switchSection(sec.id)} style={{
+                      display:"flex",alignItems:"center",gap:12,padding:"10px 12px",borderRadius:12,
+                      border:"none",cursor:"pointer",fontFamily:"inherit",textAlign:"left",
+                      background:SURF_LO,boxShadow:SI,
+                    }}>
+                      <SecIcon id={sec.id} color={sec.color} active isKava={isKava} size={32}/>
+                      <span style={{flex:1,minWidth:0,fontSize:15,fontWeight:700,color:TEXT}}>{sec.title}</span>
+                      {extra.map(x => <span key={x.t} style={{fontSize:12,fontWeight:800,color:"#fff",background:x.c,borderRadius:9,padding:"1px 7px"}}>{x.t}</span>)}
+                      <span style={{fontSize:20,color:DIM,lineHeight:1}}>›</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <MosaicOverlay phase={mosaicPhase} tileColor={SURFACE}/>
           </div>
         </div>
 
-        {/* SECTION RAIL — друга пігулка, візуально ідентична нижньому навбару
-            (BottomNav у App.jsx: "скляні чипи" — той самий напівпрозорий фон,
-            радіус, бордер, тінь; активна секція підсвічена зеленою заливкою
-            чипу, без окремої рискою — так само як таби внизу).
-            Рендериться через portal у document.body з position:fixed і
-            bottom:navH (реальна виміряна висота #app-bottomnav) — тому
-            дійсно "мертво" прибита над навбаром і не рухається під час
-            скролу вмісту секції (на відміну від sticky, який пінився лише
-            всередині скрол-контейнера вкладки). Спейсер після версії
-            (не тут!) звільняє місце в потоці — якщо покласти його одразу
-            після PANEL, версія й 40px-спейсер підуть услід за ним і
-            опиняться рівно під фіксованою пігулкою, невидимі. */}
+        {/* Розділи — списком (раніше друга пігулка над навбаром займала екран) */}
       </div>
 
-      {createPortal(
-        <div ref={railRef} style={{
-          position:"fixed", left:0, right:0, bottom:navH, zIndex:50,
-          padding:"6px 3px 0", pointerEvents:"none",
-        }}>
-          <div style={{
-            background: isKava ? "rgba(255,255,255,0.5)" : "rgba(255,255,255,0.04)",
-            backdropFilter:"blur(20px)", WebkitBackdropFilter:"blur(20px)",
-            borderRadius:16,
-            border:`1px solid ${BORDER}`,
-            boxShadow: isKava
-              ? "0 8px 24px rgba(92,42,26,0.14)"
-              : "0 8px 24px rgba(0,0,0,0.45)",
-            display:"flex", gap:2, padding:3,
-            pointerEvents:"auto",
-          }}>
-            {SECTIONS.map(sec => {
-              const isActive = active === sec.id;
-              return (
-                <button key={sec.id} onClick={()=>switchSection(sec.id)} title={sec.title} style={{
-                  flex:"1 1 0", minWidth:0, padding:"8px 2px 7px",
-                  background: isActive ? `color-mix(in srgb, ${GREEN} 18%, transparent)` : "transparent",
-                  border:"none", cursor:"pointer", borderRadius:11,
-                  display:"flex", flexDirection:"column", alignItems:"center", gap:4,
-                  position:"relative", fontFamily:"inherit",
-                }}>
-                  <SecIcon id={sec.id} color={sec.color} active={isActive} isKava={isKava}/>
-                  <span style={{
-                    fontSize:9, fontWeight:700,
-                    color: isActive ? GREEN : (isKava ? DIM : FAINT),
-                    whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis", maxWidth:"100%",
-                  }}>{sec.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>,
-        document.body
-      )}
 
       {installPrompt && !installed && (
         <button onClick={handleInstallClick} style={{
@@ -1225,7 +1179,7 @@ select{color-scheme:${isKava?"light":"dark"}}
       <div onClick={forceUpdate} style={{textAlign:"center",padding:"8px 0 2px",color:FAINT,fontSize:13,fontWeight:600,letterSpacing:0.5,cursor:"pointer"}}>
         {APP_VERSION}
       </div>
-      <div style={{height:railH + 16}}/>
+      <div style={{height:16}}/>
     </>
   );
 }
