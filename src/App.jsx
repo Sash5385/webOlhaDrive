@@ -227,10 +227,32 @@ function BottomNav({ active, onChange, settings, chatUnread, journalUnread, onAd
   const pressTimer = useRef(null);
   const longFired = useRef(false);
   const [pressing, setPressing] = useState(false); // візуальний відгук (на iPhone вібрації немає)
+  // Вузькі екрани (iPhone SE, 320–359px): компактніші іконки/підписи, щоб слова не обрізались
+  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.innerWidth < 360);
+  useEffect(() => {
+    const on = () => setNarrow(window.innerWidth < 360);
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  const iconS = narrow ? 30 : 34;
+  // Одноразова підказка про довге натискання «+» (показуємо через 1.5 с, ховаємо через 8 с або після дії)
+  const HINT_KEY = "nav_add_hint_seen";
+  const [hint, setHint] = useState(false);
+  const dismissHint = () => { setHint(false); try { localStorage.setItem(HINT_KEY, "1"); } catch { /* приватний режим */ } };
+  useEffect(() => {
+    if (!onAddLong) return;
+    let seen = false;
+    try { seen = !!localStorage.getItem(HINT_KEY); } catch { /* ігноруємо */ }
+    if (seen) return;
+    const t1 = setTimeout(() => setHint(true), 1500);
+    const t2 = setTimeout(() => { setHint(false); try { localStorage.setItem(HINT_KEY, "1"); } catch { /* ігноруємо */ } }, 9500);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, [onAddLong]);
   const pressStart = () => {
     longFired.current = false;
     clearTimeout(pressTimer.current);
     setPressing(true);
+    if (hint) dismissHint();
     if (!onAddLong) return;
     pressTimer.current = setTimeout(() => {
       longFired.current = true;
@@ -268,14 +290,14 @@ function BottomNav({ active, onChange, settings, chatUnread, journalUnread, onAd
 
   const tabBtn = (key, isActive, icon, label, badge, onClick) => (
     <button key={key} onClick={onClick} aria-label={label} style={{
-      flex:"1 1 0",minWidth:0,padding:"8px 2px 7px",
+      flex:"1 1 0",minWidth:0,padding:narrow ? "8px 0 7px" : "8px 2px 7px",
       background: isActive ? activeBg : "transparent",
       border:"none",cursor:"pointer",borderRadius:11,
       display:"flex",flexDirection:"column",alignItems:"center",gap:4,
       position:"relative",fontFamily:"inherit"
     }}>
       <div style={{position:"relative"}}>{icon}<Badge n={badge}/></div>
-      <span style={{fontSize:12,fontWeight:700,color:isActive?theme.GREEN:labelInactive,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:"100%"}}>{label}</span>
+      <span style={{fontSize:narrow ? 10 : 12,letterSpacing:narrow ? -0.3 : 0,fontWeight:700,color:isActive?theme.GREEN:labelInactive,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:"100%"}}>{label}</span>
     </button>
   );
 
@@ -331,23 +353,34 @@ function BottomNav({ active, onChange, settings, chatUnread, journalUnread, onAd
         borderRadius:16,
         border:`1px solid ${theme.BORDER}`,
         boxShadow:navShadow,
-        display:"flex", gap:2, padding:3,
+        display:"flex", gap:narrow ? 0 : 2, padding:3,
         pointerEvents:"auto",
         position:"relative", zIndex:61,
       }}>
-        {primary.slice(0, leftN).map(t => tabBtn(t.id, active === t.id, tabIcons[t.id]?.(34, active === t.id), tl(t.lk), badgeOf(t.id), () => pick(t.id)))}
+        {primary.slice(0, leftN).map(t => tabBtn(t.id, active === t.id, tabIcons[t.id]?.(iconS, active === t.id), tl(t.lk), badgeOf(t.id), () => pick(t.id)))}
         {/* «+» по центру — новий запис */}
         {onAdd && (
-          <div style={{flex:"0 0 auto",display:"flex",alignItems:"center",justifyContent:"center",padding:"0 3px"}}>
+          <div style={{position:"relative",flex:"0 0 auto",display:"flex",alignItems:"center",justifyContent:"center",padding:narrow ? "0 1px" : "0 3px"}}>
+            {hint && (
+              <div onClick={dismissHint} role="status" style={{
+                position:"absolute",bottom:"calc(100% + 14px)",left:"50%",transform:"translateX(-50%)",
+                whiteSpace:"nowrap",padding:"7px 12px",borderRadius:10,fontSize:12,fontWeight:700,
+                color:theme.TEXT,background:isKava ? "#efe3cf" : theme.SURFACE,border:`1px solid ${theme.BORDER}`,
+                boxShadow:navShadow,cursor:"pointer",
+              }}>
+                {lang === "en" ? "Hold + to add a student" : "Утримайте «+» — новий учень"}
+                <div style={{position:"absolute",left:"50%",bottom:-5,width:8,height:8,background:isKava ? "#efe3cf" : theme.SURFACE,borderRight:`1px solid ${theme.BORDER}`,borderBottom:`1px solid ${theme.BORDER}`,transform:"translateX(-50%) rotate(45deg)"}}/>
+              </div>
+            )}
             <button
-              onClick={() => { if (longFired.current) { longFired.current = false; return; } setMoreOpen(false); onAdd(); }}
+              onClick={() => { if (longFired.current) { longFired.current = false; return; } if (hint) dismissHint(); setMoreOpen(false); onAdd(); }}
               onPointerDown={pressStart} onPointerUp={pressEnd} onPointerLeave={pressEnd} onPointerCancel={pressEnd}
               onContextMenu={e => e.preventDefault()}
               aria-label={lang === "en" ? "New booking" : "Новий запис"}
               title={lang === "en" ? "Hold — new student" : "Утримати — новий учень"}
               style={{
               WebkitTouchCallout:"none",userSelect:"none",WebkitUserSelect:"none",touchAction:"manipulation",
-              width:52,height:52,marginTop:-18,borderRadius:"50%",cursor:"pointer",padding:0,
+              width:narrow ? 46 : 52,height:narrow ? 46 : 52,marginTop:-18,borderRadius:"50%",cursor:"pointer",padding:0,
               border:`3px solid ${isKava ? "#d4ba96" : theme.BG}`,
               background:"linear-gradient(165deg,#4ade80,#16a34a)",
               boxShadow:"0 6px 18px rgba(22,163,74,0.45)",
@@ -358,10 +391,10 @@ function BottomNav({ active, onChange, settings, chatUnread, journalUnread, onAd
             </button>
           </div>
         )}
-        {primary.slice(leftN).map(t => tabBtn(t.id, active === t.id, tabIcons[t.id]?.(34, active === t.id), tl(t.lk), badgeOf(t.id), () => pick(t.id)))}
+        {primary.slice(leftN).map(t => tabBtn(t.id, active === t.id, tabIcons[t.id]?.(iconS, active === t.id), tl(t.lk), badgeOf(t.id), () => pick(t.id)))}
         {more.length > 0 && tabBtn("__more",
           !!activeInMore || moreOpen,
-          activeInMore ? tabIcons[activeInMore.id]?.(34, true) : moreIcon(34, moreOpen),
+          activeInMore ? tabIcons[activeInMore.id]?.(iconS, true) : moreIcon(iconS, moreOpen),
           activeInMore ? tl(activeInMore.lk) : (lang === "en" ? "More" : "Ще"),
           moreBadge,
           () => setMoreOpen(v => !v))}
