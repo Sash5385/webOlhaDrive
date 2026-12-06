@@ -6496,6 +6496,27 @@ function NewBookingModal({ data, onClose, onConfirm, settings, bookings = [] }) 
   };
   const lunchOn = settings.lunchEnabled ?? true;
   const lS = (settings.lunchStart ?? 12) * 60, lE = (settings.lunchEnd ?? 13) * 60;
+  // Чи є на дату вільне вікно під найкоротшу послугу: з урахуванням робочих годин ЦЬОГО дня
+  // (override → розклад дня → глобальні), обіду, наявних записів і поточного часу (для сьогодні).
+  // Раніше точка ставала зеленою від будь-якого вільного кроку сітки — навіть у вихідні
+  // та поза робочими годинами дня.
+  const minSvcDur = activeServices.length ? Math.min(...activeServices.map(x => x.duration || 60)) : 60;
+  const dayHasFree = (ds, isToday) => {
+    const ov = (settings.dateOverrides || []).find(o => o.date === ds);
+    const dow = (new Date(ds + "T12:00:00").getDay() + 6) % 7;
+    const ws = (settings.weekSchedule || [])[dow] || {};
+    const st = Math.round((ov?.start ?? ws.start ?? settings.workStart ?? 9) * 60);
+    const en = Math.round((ov?.end ?? ws.end ?? settings.workEnd ?? 18) * 60);
+    const lOn = ov?.lunchEnabled ?? ws.lunchEnabled ?? settings.lunchEnabled ?? true;
+    const ls = Math.round((ov?.lunchStart ?? ws.lunchStart ?? settings.lunchStart ?? 12) * 60);
+    const le = Math.round((ov?.lunchEnd ?? ws.lunchEnd ?? settings.lunchEnd ?? 13) * 60);
+    for (let m = st; m + minSvcDur <= en; m += timeStep) {
+      if (isToday && m < nowM) continue;
+      if (lOn && le > ls && m < le && m + minSvcDur > ls) continue;
+      if (!overlaps(ds, m, minSvcDur)) return true;
+    }
+    return false;
+  };
   const fits = (d) => timeVal != null && timeVal + d <= weMin && !overlaps(nbDateStr, timeVal, d);
   const selDate = new Date(today0); selDate.setDate(selDate.getDate() + dateOffset);
   const dayLbl = `${_DLABELS[(selDate.getDay()+6)%7]}, ${selDate.getDate()} ${_MLABELS[selDate.getMonth()]}`;
@@ -6661,7 +6682,7 @@ function NewBookingModal({ data, onClose, onConfirm, settings, bookings = [] }) 
       for (let d = 1; d <= nd; d++) {
         const dt = new Date(y, mo, d), ds = ymd(dt), past = dt < today0, isToday = +dt === +today0;
         const sel = ds === nbDateStr, closed = isClosed(ds);
-        const free = !past && timeItems.some(t => slotState(ds, t.value, isToday) === "free");
+        const free = !past && !closed && dayHasFree(ds, isToday);
         const wk = (dt.getDay() + 6) % 7 >= 5;
         cells.push(
           <button key={ds} disabled={past} onClick={()=>{
@@ -6674,7 +6695,7 @@ function NewBookingModal({ data, onClose, onConfirm, settings, bookings = [] }) 
             ...(sel && {background:`linear-gradient(165deg,${GOLD},#e6a800)`,border:`1.5px solid ${GOLD}`,boxShadow:`0 4px 12px ${GOLD}55`}),
             ...(isToday && !sel && {border:`1.5px solid ${GOLD}`})})}>
             <span>{d}</span>
-            <span style={{width:4,height:4,borderRadius:"50%",background:past?"transparent":sel?"#1a1200":free?GREEN:RED}}/>
+            <span style={{width:4,height:4,borderRadius:"50%",background:past?"transparent":sel?"#1a1200":closed?TEXT_FAINT:free?GREEN:RED}}/>
           </button>
         );
       }
@@ -6689,9 +6710,10 @@ function NewBookingModal({ data, onClose, onConfirm, settings, bookings = [] }) 
             {_DLABELS.map((l,i)=><div key={l} style={{textAlign:"center",fontSize:11,fontWeight:700,color:i>=5?ACCENT:TEXT_FAINT,paddingBottom:2}}>{l}</div>)}
             {cells}
           </div>
-          <div style={{display:"flex",justifyContent:"center",gap:14,marginTop:10,fontSize:11,color:TEXT_FAINT}}>
+          <div style={{display:"flex",justifyContent:"center",flexWrap:"wrap",gap:"4px 14px",marginTop:10,fontSize:11,color:TEXT_FAINT}}>
             <span style={{display:"inline-flex",alignItems:"center",gap:5}}><span style={{width:6,height:6,borderRadius:"50%",background:GREEN}}/><span>є вільний час</span></span>
             <span style={{display:"inline-flex",alignItems:"center",gap:5}}><span style={{width:6,height:6,borderRadius:"50%",background:RED}}/><span>все зайнято</span></span>
+            <span style={{display:"inline-flex",alignItems:"center",gap:5}}><span style={{width:6,height:6,borderRadius:"50%",background:TEXT_FAINT}}/><span>вихідний</span></span>
           </div>
         </>
       );
