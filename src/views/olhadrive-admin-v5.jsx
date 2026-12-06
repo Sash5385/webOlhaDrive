@@ -1990,6 +1990,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
   // Кнопка «+» у нижній панелі — повний майстер нового запису (як «+ Запис» у шапці)
   useEffect(() => {
     if (!newBookingReq) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setFormData({ day: 0, startMin: null, full: true });
     onNewBookingHandled?.();
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -5304,7 +5305,9 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
         setFormData(null);
       }}
       settings={{...settings, workStart: effectiveWorkStart, workEnd: effectiveWorkEnd}}
-      bookings={bookings}/>
+      bookings={bookings}
+      // eslint-disable-next-line react-hooks/refs
+      blockedSlots={openSlotsRef?.current}/>
 
     {createSlotData && <CreateSlotSheet data={createSlotData} settings={settings} onClose={()=>setCreateSlotData(null)}/>}
 
@@ -6362,7 +6365,7 @@ function DrumRoll({ items, currentIdx, onChange, label, itemH=42, visible=4 }) {
 // ═══════════════════════════════════════════════════════════════
 // NEW BOOKING MODAL — compact bottom sheet
 // ═══════════════════════════════════════════════════════════════
-function NewBookingModal({ data, onClose, onConfirm, settings, bookings = [] }) {
+function NewBookingModal({ data, onClose, onConfirm, settings, bookings = [], blockedSlots }) {
   useBackClose(!!data, onClose); // «Назад» закриває вікно
   const { BG_DEEP, SURFACE, SURF_LO, BORDER, TEXT, DIM, FAINT, ACCENT, SO, SI, SHADE, INK } = useContext(ThemeContext);
   const shade=a=>`rgba(${SHADE},${a})`,ink=a=>`rgba(${INK},${a})`;
@@ -6462,6 +6465,17 @@ function NewBookingModal({ data, onClose, onConfirm, settings, bookings = [] }) 
   const offStr = (off) => { const t = new Date(today0); t.setDate(t.getDate() + (off || 0)); return ymd(t); };
 
   const isNewStudent = selStudent?.id === "new";
+  // Дубль: новий учень з номером, що вже є серед учнів (останні 9 цифр)
+  const last9 = p => (p || "").replace(/\D/g, "").slice(-9);
+  const dupeKey = isNewStudent ? last9(newPhone) : "";
+  const dupeStudent = dupeKey.length === 9 ? students.find(x => last9(x.phone) === dupeKey) : null;
+  const dupeBanner = dupeStudent && (
+    <div style={{display:"flex",alignItems:"center",gap:10,padding:"10px 13px",borderRadius:14,background:`${GOLD}14`,border:`1px solid ${GOLD}40`}}>
+      <div style={{flex:1,minWidth:0,fontSize:12,color:TEXT}}>⚠️ Учень з цим номером уже є: <b>{dupeStudent.name}</b></div>
+      <button onClick={()=>{ setSelStudent(dupeStudent); setPhone(dupeStudent.phone); setNewName(""); setNewPhone(""); }}
+        style={{flexShrink:0,padding:"7px 12px",borderRadius:10,border:"none",cursor:"pointer",fontFamily:"inherit",fontSize:12,fontWeight:800,background:`linear-gradient(165deg,${GOLD},#e6a800)`,color:"#1a1200"}}>Обрати</button>
+    </div>
+  );
   const selSvc    = activeServices.find(s=>s.id===svcId) ?? null;
   const finalName = isNewStudent ? newName.trim() : selStudent ? selStudent.name : search.trim();
   const finalPhone= isNewStudent ? newPhone.trim() : phone || (selStudent?.phone ?? "");
@@ -6469,6 +6483,26 @@ function NewBookingModal({ data, onClose, onConfirm, settings, bookings = [] }) 
   const nbDateStr = offStr(dateOffset);
   const nbPrice = selSvc ? (durSel == null ? selSvc.price : Math.round(selSvc.price / selSvc.duration * Math.max(0, dur))) : 0;
 
+  const isClosed = (ds) => {
+    const ov = (settings.dateOverrides || []).find(o => o.date === ds);
+    if (ov) return ov.type === "closed";
+    const dow = (new Date(ds + "T12:00:00").getDay() + 6) % 7;
+    const ws = (settings.weekSchedule || [])[dow] || {};
+    return ws.enabled === false || (!ws.start && (settings.weekends || []).includes(dow));
+  };
+  // Робочі години ДАНОЇ дати: override → розклад дня → глобальні
+  const dayWin = (ds) => {
+    const ov = (settings.dateOverrides || []).find(o => o.date === ds);
+    const dow = (new Date(ds + "T12:00:00").getDay() + 6) % 7;
+    const ws = (settings.weekSchedule || [])[dow] || {};
+    return {
+      st: Math.round((ov?.start ?? ws.start ?? settings.workStart ?? 9) * 60),
+      en: Math.round((ov?.end ?? ws.end ?? settings.workEnd ?? 18) * 60),
+      lOn: ov?.lunchEnabled ?? ws.lunchEnabled ?? settings.lunchEnabled ?? true,
+      ls: Math.round((ov?.lunchStart ?? ws.lunchStart ?? settings.lunchStart ?? 12) * 60),
+      le: Math.round((ov?.lunchEnd ?? ws.lunchEnd ?? settings.lunchEnd ?? 13) * 60),
+    };
+  };
   // Активні записи по датах (скасовані та vip-слоти не рахуємо)
   const byDate = {};
   bookings.forEach(x => {
@@ -6476,8 +6510,18 @@ function NewBookingModal({ data, onClose, onConfirm, settings, bookings = [] }) 
     const ds = x.date || offStr(x.day);
     (byDate[ds] = byDate[ds] || []).push(x);
   });
+  // Вручну заблоковані адміном слоти (timeslots/…/adminBlocked) теж зайняті
+  Object.entries(blockedSlots || {}).forEach(([ds, day]) => {
+    Object.entries(day || {}).forEach(([time, sl]) => {
+      if (!sl?.adminBlocked) return;
+      const [h, m] = time.split(":").map(Number);
+      if (Number.isNaN(h)) return;
+      (byDate[ds] = byDate[ds] || []).push({ startMin: h * 60 + m, durMin: sl.durMin || 60, blocked: true });
+    });
+  });
   // Перетин з активним записом того дня або вихід за робочі години
-  const weMin = Math.round(settings.workEnd * 60);
+  // Кінець робочого дня обраної дати (у вихідний, де запис дозволено з попередженням, — глобальний)
+  const weMin = isClosed(nbDateStr) ? Math.round(settings.workEnd * 60) : dayWin(nbDateStr).en;
   const overlaps = (ds, s, d) => (byDate[ds] || []).some(x => s < x.startMin + x.durMin && s + d > x.startMin);
   const durOutside = !!selSvc && timeVal != null && timeVal + dur > weMin;
   const durBusy = !!selSvc && timeVal != null && overlaps(nbDateStr, timeVal, dur);
@@ -6487,13 +6531,6 @@ function NewBookingModal({ data, onClose, onConfirm, settings, bookings = [] }) 
   const nowM = (() => { const n = new Date(); return n.getHours()*60 + n.getMinutes(); })();
   const slotState = (ds, m, isToday) => (isToday && m < nowM) ? "past"
     : (byDate[ds] || []).some(x => m >= x.startMin && m < x.startMin + x.durMin) ? "busy" : "free";
-  const isClosed = (ds) => {
-    const ov = (settings.dateOverrides || []).find(o => o.date === ds);
-    if (ov) return ov.type === "closed";
-    const dow = (new Date(ds + "T12:00:00").getDay() + 6) % 7;
-    const ws = (settings.weekSchedule || [])[dow] || {};
-    return ws.enabled === false || (!ws.start && (settings.weekends || []).includes(dow));
-  };
   const lunchOn = settings.lunchEnabled ?? true;
   const lS = (settings.lunchStart ?? 12) * 60, lE = (settings.lunchEnd ?? 13) * 60;
   // Чи є на дату вільне вікно під найкоротшу послугу: з урахуванням робочих годин ЦЬОГО дня
@@ -6502,14 +6539,7 @@ function NewBookingModal({ data, onClose, onConfirm, settings, bookings = [] }) 
   // та поза робочими годинами дня.
   const minSvcDur = activeServices.length ? Math.min(...activeServices.map(x => x.duration || 60)) : 60;
   const dayHasFree = (ds, isToday) => {
-    const ov = (settings.dateOverrides || []).find(o => o.date === ds);
-    const dow = (new Date(ds + "T12:00:00").getDay() + 6) % 7;
-    const ws = (settings.weekSchedule || [])[dow] || {};
-    const st = Math.round((ov?.start ?? ws.start ?? settings.workStart ?? 9) * 60);
-    const en = Math.round((ov?.end ?? ws.end ?? settings.workEnd ?? 18) * 60);
-    const lOn = ov?.lunchEnabled ?? ws.lunchEnabled ?? settings.lunchEnabled ?? true;
-    const ls = Math.round((ov?.lunchStart ?? ws.lunchStart ?? settings.lunchStart ?? 12) * 60);
-    const le = Math.round((ov?.lunchEnd ?? ws.lunchEnd ?? settings.lunchEnd ?? 13) * 60);
+    const { st, en, lOn, ls, le } = dayWin(ds);
     for (let m = st; m + minSvcDur <= en; m += timeStep) {
       if (isToday && m < nowM) continue;
       if (lOn && le > ls && m < le && m + minSvcDur > ls) continue;
@@ -6634,6 +6664,7 @@ function NewBookingModal({ data, onClose, onConfirm, settings, bookings = [] }) 
           <SL>Новий учень</SL>
           <input type="text" placeholder="Ім'я та прізвище" value={newName} onChange={e=>setNewName(e.target.value)} style={INP}/>
           <PhoneField placeholder="+380..." value={newPhone} onChange={setNewPhone} inputStyle={INP}/>
+          {dupeBanner}
         </div>
       );
       return (
@@ -6724,8 +6755,11 @@ function NewBookingModal({ data, onClose, onConfirm, settings, bookings = [] }) 
       const dayB = byDate[nbDateStr] || [];
       const gapOf = (m) => Math.max(0, Math.min(weMin, ...dayB.filter(x => x.startMin >= m).map(x => x.startMin)) - m);
       const fmtGap = (g) => g >= 60 ? `${Math.floor(g/60)} год${g%60 ? ` ${g%60}` : ""}` : `${g} хв`;
-      const st = timeItems.map(t => ({ ...t, s: slotState(nbDateStr, t.value, isToday), gap: gapOf(t.value) }));
-      const freeCnt = st.filter(t => t.s === "free").length;
+      // Час поза робочими годинами цього дня лишається доступним, але позначений і не рахується як «вільно»
+      const win = dayWin(nbDateStr), dayOff = isClosed(nbDateStr);
+      const st = timeItems.map(t => ({ ...t, s: slotState(nbDateStr, t.value, isToday), gap: gapOf(t.value),
+        off: !dayOff && (t.value < win.st || t.value >= win.en) }));
+      const freeCnt = st.filter(t => t.s === "free" && !t.off).length;
       return (
         <>
           <SL>{`${dayLbl} · вільно ${freeCnt}`}</SL>
@@ -6738,10 +6772,12 @@ function NewBookingModal({ data, onClose, onConfirm, settings, bookings = [] }) 
                 <button key={t.value} disabled={busy} onClick={()=>{setTimeVal(t.value);next();}} style={BTN({
                   minHeight:48,padding:0,fontSize:15,fontWeight:800,flexDirection:"column",gap:1,
                   ...(busy && {opacity:0.3,textDecoration:"line-through",cursor:"default",boxShadow:"none"}),
+                  ...(t.off && !busy && !on && {opacity:0.5}),
                   ...(lunch && !on && {background:`repeating-linear-gradient(45deg,${ink(0.03)},${ink(0.03)} 6px,${ink(0.08)} 6px,${ink(0.08)} 12px)`,color:TEXT_DIM,boxShadow:"none"}),
                   ...(on && {background:`linear-gradient(160deg,${BLUE},#3b7ae8)`,border:`1.5px solid ${BLUE}`,color:"#fff",boxShadow:`0 0 14px ${BLUE}77`})})}>
                   <span>{t.label}</span>
-                  {!busy && t.gap < 600 && <span style={{fontSize:10,fontWeight:700,opacity:on?0.9:0.6}}>{fmtGap(t.gap)}</span>}
+                  {!busy && t.off && <span style={{fontSize:9,fontWeight:700,opacity:0.8,maxWidth:"100%",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>поза графіком</span>}
+                  {!busy && !t.off && t.gap < 600 && <span style={{fontSize:10,fontWeight:700,opacity:on?0.9:0.6}}>{fmtGap(t.gap)}</span>}
                 </button>
               );
             })}
@@ -6777,7 +6813,7 @@ function NewBookingModal({ data, onClose, onConfirm, settings, bookings = [] }) 
     if (!selSvc) need.push("послугу");
     const msg = need.length ? `Оберіть ${need.join(", ")}, щоб створити запис`
       : durOutside ? "Запис виходить за робочий час — оберіть раніший час або коротшу послугу"
-      : durBusy ? "Цей час уже зайнятий — оберіть інший" : null;
+      : durBusy ? "Цей час зайнятий або заблокований — оберіть інший" : null;
     const tl = TAG_PRESETS.filter(t => t.id !== "first");
     return (
       <div style={{display:"flex",flexDirection:"column",gap:12}}>
@@ -6816,6 +6852,7 @@ function NewBookingModal({ data, onClose, onConfirm, settings, bookings = [] }) 
           <div>
             <SL>Телефон учня</SL>
             <PhoneField placeholder="+380..." value={isNewStudent ? newPhone : phone} onChange={isNewStudent ? setNewPhone : setPhone} inputStyle={INP}/>
+            {dupeBanner && <div style={{marginTop:8}}>{dupeBanner}</div>}
           </div>
         )}
 

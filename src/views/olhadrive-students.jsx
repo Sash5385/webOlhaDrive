@@ -102,79 +102,17 @@ function Progress({ hours, offset }) {
 }
 
 // ─── STUDENT FORM (shared: new + edit) ───────────────────────────
-function StudentForm({ initial, onSave, onCancel, saveLabel="Зберегти" }) {
-  const { BG_DEEP, TEXT, DIM, FAINT, BORDER, SO } = useContext(ThemeContext);
+// Спільна форма учня (створення і редагування) — секції як у решті модалок.
+// sticky: кнопки закріплені внизу (для шторки Modal); students/selfId — пошук дубля за телефоном.
+function StudentForm({ initial, onSave, onCancel, saveLabel="Зберегти", sticky=false, students=[], selfId=null }) {
+  const T = useContext(ThemeContext);
   const [d, setD] = useState(initial);
   const upd = (k,v) => setD(x=>({...x,[k]:v}));
   const valid = (d.name||"").trim();
-  const save = () => {
-    if (!valid) return;
-    onSave({ ...d, phone: normalizePhoneUA(d.phone), email: (d.email||"").trim() || null });
-  };
-  return (
-    <div style={{display:"flex",flexDirection:"column",gap:9}}>
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:7}}>
-        <Field label="Ім'я"      value={d.name||""}     onChange={v=>upd("name",v)}     placeholder="Ім'я Прізвище" style={{marginBottom:0}}/>
-        <Field label="Телефон"   value={d.phone||""}    onChange={v=>upd("phone",v)}    placeholder="+380..." style={{marginBottom:0}}/>
-        <Field label="Email"     value={d.email||""}    onChange={v=>upd("email",v)}    placeholder="учень@example.com" style={{marginBottom:0}}/>
-        <Field label="Знижка ₴/год"  value={d.discount||""} onChange={v=>upd("discount",v.replace(/[^\d]/g,""))} placeholder="0" type="text" inputMode="numeric" style={{marginBottom:0}}/>
-        <div>
-          <div style={{fontSize:11,color:FAINT,letterSpacing:1,marginBottom:5}}>ТИП</div>
-          <div style={{display:"flex",gap:6}}>
-            {[["private","Приват."],["school","Автошк."]].map(([k,l])=>(
-              <UIBtn key={k} variant={d.type===k?"primary":"ghost"} flex={1}
-                style={{padding:"7px 4px",borderRadius:8,fontSize:12}}
-                onClick={()=>upd("type",k)}>{l}</UIBtn>
-            ))}
-          </div>
-        </div>
-      </div>
-      <Field label="Індивідуальна фікс. ціна ₴/год" value={d.customPrice||""} onChange={v=>upd("customPrice",v.replace(/[^\d]/g,""))} placeholder="Стандартна ціна послуги" type="text" inputMode="numeric" style={{marginBottom:0}}/>
-      <div onClick={()=>upd("isVip",!d.isVip)} style={{
-        display:"flex",alignItems:"center",justifyContent:"space-between",
-        padding:"10px 12px",borderRadius:10,cursor:"pointer",
-        background:d.isVip?"rgba(168,85,247,0.12)":BG_DEEP,
-        border:d.isVip?"1px solid rgba(168,85,247,0.35)":`1px solid ${BORDER}`,
-      }}>
-        <div>
-          <div style={{fontSize:12,fontWeight:700,color:d.isVip?"#c084fc":TEXT}}>VIP учень</div>
-          <div style={{fontSize:11,color:FAINT,marginTop:2}}>{d.isVip?"Має доступ до VIP слотів":"Без доступу до VIP слотів"}</div>
-        </div>
-        <div style={{width:36,height:20,borderRadius:10,position:"relative",background:d.isVip?"linear-gradient(145deg,#a855f7,#7c3aed)":"rgba(255,255,255,0.08)",transition:"background .2s",flexShrink:0}}>
-          <div style={{position:"absolute",top:2,left:d.isVip?18:2,width:16,height:16,borderRadius:8,background:"#fff",transition:"left .2s"}}/>
-        </div>
-      </div>
-      <div onClick={()=>upd("noIntervalLimit",!d.noIntervalLimit)} style={{
-        display:"flex",alignItems:"center",justifyContent:"space-between",
-        padding:"10px 12px",borderRadius:10,cursor:"pointer",
-        background:d.noIntervalLimit?"rgba(234,179,8,0.10)":BG_DEEP,
-        border:d.noIntervalLimit?"1px solid rgba(234,179,8,0.35)":`1px solid ${BORDER}`,
-      }}>
-        <div>
-          <div style={{fontSize:12,fontWeight:700,color:d.noIntervalLimit?"#eab308":TEXT}}>Без ліміту частоти записів</div>
-          <div style={{fontSize:11,color:FAINT,marginTop:2}}>{d.noIntervalLimit?"Ігнорує обмеження мінімального інтервалу":"Застосовується загальне обмеження"}</div>
-        </div>
-        <div style={{width:36,height:20,borderRadius:10,position:"relative",background:d.noIntervalLimit?"linear-gradient(145deg,#eab308,#ca8a04)":"rgba(255,255,255,0.08)",transition:"background .2s",flexShrink:0}}>
-          <div style={{position:"absolute",top:2,left:d.noIntervalLimit?18:2,width:16,height:16,borderRadius:8,background:"#fff",transition:"left .2s"}}/>
-        </div>
-      </div>
-      <Field label="Нотатки" value={d.notes||""} onChange={v=>upd("notes",v)} placeholder="Нотатки…" textarea rows={2} style={{marginBottom:0}}/>
-      <div style={{display:"flex",gap:7}}>
-        <UIBtn variant="primary" flex={1} disabled={!valid} onClick={save}>{saveLabel}</UIBtn>
-        <UIBtn variant="ghost"   flex={1} onClick={onCancel}>Скасувати</UIBtn>
-      </div>
-    </div>
-  );
-}
-
-
-// ─── NEW STUDENT (вікно в стилі решти модалок: заголовок з іконкою, секції, футер) ──
-function NewStudentModal({ open, onClose, onSave }) {
-  const T = useContext(ThemeContext);
-  // монтується лише коли відкрите — стан щоразу чистий
-  const [d, setD] = useState({name:"",phone:"+380",email:"",discount:"",customPrice:"",notes:"",type:"private",isVip:false,noIntervalLimit:false});
-  const upd = (k,v) => setD(x=>({...x,[k]:v}));
-  const valid = (d.name||"").trim();
+  const last9 = p => (p||"").replace(/\D/g,"").slice(-9);
+  const key = last9(d.phone);
+  // Дубль: той самий номер (останні 9 цифр) у вже існуючого учня
+  const dupe = key.length === 9 ? students.find(x => x.id !== selfId && last9(x.phone) === key) : null;
   const save = () => {
     if (!valid) return;
     onSave({ ...d, phone: normalizePhoneUA(d.phone), email: (d.email||"").trim() || null });
@@ -202,15 +140,25 @@ function NewStudentModal({ open, onClose, onSave }) {
       <div style={{pointerEvents:"none"}}><Toggle on={!!d[k]} onChange={()=>{}}/></div>
     </div>
   );
+  const btns = (
+    <div style={sticky
+      ? {position:"sticky",bottom:0,margin:"14px -20px 0",padding:"10px 20px calc(16px + env(safe-area-inset-bottom, 0px))",background:T.BG,borderTop:`1px solid ${T.BORDER}`,display:"flex",gap:8}
+      : {display:"flex",gap:8,marginTop:14}}>
+      <UIBtn variant="ghost" flex={1} onClick={onCancel}>Скасувати</UIBtn>
+      <UIBtn variant="primary" flex={1} disabled={!valid} onClick={save}>{dupe && saveLabel !== "Зберегти" ? "Усе одно додати" : saveLabel}</UIBtn>
+    </div>
+  );
   return (
-    <Modal open={open} onClose={onClose} title="Новий учень" icon="👤" footer={<>
-      <UIBtn variant="ghost" flex={1} onClick={onClose}>Скасувати</UIBtn>
-      <UIBtn variant="primary" flex={1} disabled={!valid} onClick={save}>Додати учня</UIBtn>
-    </>}>
+    <div>
       <ModalSection label="Контакт" first>
-        <Field label="Ім'я та прізвище" value={d.name} onChange={v=>upd("name",v)} placeholder="Ім'я Прізвище"/>
-        <Field label="Телефон" type="tel" inputMode="tel" value={d.phone} onChange={v=>upd("phone",v)} placeholder="+380…"/>
-        <Field label="Email (необов'язково)" type="email" inputMode="email" value={d.email} onChange={v=>upd("email",v)} placeholder="учень@example.com" style={{marginBottom:0}}/>
+        <Field label="Ім'я та прізвище" value={d.name||""} onChange={v=>upd("name",v)} placeholder="Ім'я Прізвище"/>
+        <Field label="Телефон" type="tel" inputMode="tel" value={d.phone||""} onChange={v=>upd("phone",v)} placeholder="+380…" style={{marginBottom:dupe?8:12}}/>
+        {dupe && (
+          <div style={{fontSize:12,color:T.GOLD,background:`color-mix(in srgb,${T.GOLD} 12%,transparent)`,border:`1px solid color-mix(in srgb,${T.GOLD} 35%,transparent)`,borderRadius:10,padding:"8px 10px",marginBottom:12}}>
+            ⚠️ Учень з цим номером уже є: <b>{dupe.name}</b>
+          </div>
+        )}
+        <Field label="Email (необов'язково)" type="email" inputMode="email" value={d.email||""} onChange={v=>upd("email",v)} placeholder="учень@example.com" style={{marginBottom:0}}/>
       </ModalSection>
       <ModalSection label="Тип навчання">
         <div style={{display:"flex",gap:8}}>
@@ -220,8 +168,8 @@ function NewStudentModal({ open, onClose, onSave }) {
       </ModalSection>
       <ModalSection label="Ціна">
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
-          <Field label="Знижка ₴/год" inputMode="numeric" value={d.discount} onChange={v=>upd("discount",v.replace(/[^\d]/g,""))} placeholder="0" style={{marginBottom:0}}/>
-          <Field label="Фікс. ціна ₴/год" inputMode="numeric" value={d.customPrice} onChange={v=>upd("customPrice",v.replace(/[^\d]/g,""))} placeholder="Стандартна" style={{marginBottom:0}}/>
+          <Field label="Знижка ₴/год" inputMode="numeric" value={d.discount||""} onChange={v=>upd("discount",v.replace(/[^\d]/g,""))} placeholder="0" style={{marginBottom:0}}/>
+          <Field label="Фікс. ціна ₴/год" inputMode="numeric" value={d.customPrice||""} onChange={v=>upd("customPrice",v.replace(/[^\d]/g,""))} placeholder="Стандартна" style={{marginBottom:0}}/>
         </div>
       </ModalSection>
       <ModalSection label="Доступ">
@@ -229,8 +177,22 @@ function NewStudentModal({ open, onClose, onSave }) {
         {row("noIntervalLimit","⏱","Без ліміту частоти",d.noIntervalLimit?"Ігнорує мінімальний інтервал":"Загальне обмеження")}
       </ModalSection>
       <ModalSection label="Нотатки">
-        <Field value={d.notes} onChange={v=>upd("notes",v)} placeholder="Нотатки…" textarea rows={2} style={{marginBottom:0}}/>
+        <Field value={d.notes||""} onChange={v=>upd("notes",v)} placeholder="Нотатки…" textarea rows={2} style={{marginBottom:0}}/>
       </ModalSection>
+      {btns}
+    </div>
+  );
+}
+
+// ─── NEW STUDENT (вікно в стилі решти модалок: заголовок з іконкою, секції, закріплені кнопки) ──
+function NewStudentModal({ open, onClose, onSave, students }) {
+  return (
+    <Modal open={open} onClose={onClose} title="Новий учень" icon="👤" pad={false}>
+      <div style={{padding:"14px 20px 0"}}>
+        <StudentForm
+          initial={{name:"",phone:"+380",email:"",discount:"",customPrice:"",notes:"",type:"private",isVip:false,noIntervalLimit:false}}
+          onSave={onSave} onCancel={onClose} saveLabel="Додати учня" sticky students={students}/>
+      </div>
     </Modal>
   );
 }
@@ -883,8 +845,10 @@ export default function StudentsView({ studentJump, onStudentJumpHandled, bookin
   const [showNew,      setShowNew]      = useState(false);
   const [autoOpenHistory, setAutoOpenHistory] = useState(false);
   // Довге натискання «+» у нижній панелі — одразу вікно нового учня
+  // (одноразовий міст «подія з батька → відкрити вікно», тому setState в ефекті свідомий)
   useEffect(() => {
     if (!newStudentReq) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setShowNew(true);
     onNewStudentHandled?.();
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1087,7 +1051,7 @@ export default function StudentsView({ studentJump, onStudentJumpHandled, bookin
       )}
 
       {/* New student sheet (Modal сам обробляє «Назад» і ✕) */}
-      {showNew && <NewStudentModal open onClose={()=>setShowNew(false)} onSave={createStudent}/>}
+      {showNew && <NewStudentModal open onClose={()=>setShowNew(false)} onSave={createStudent} students={students}/>}
 
       {/* Student detail sheet */}
       {liveDetail && createPortal(

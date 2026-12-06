@@ -226,9 +226,11 @@ function BottomNav({ active, onChange, settings, chatUnread, journalUnread, onAd
   // «+»: тап — новий запис, довге натискання (0.5 с) — новий учень
   const pressTimer = useRef(null);
   const longFired = useRef(false);
+  const [pressing, setPressing] = useState(false); // візуальний відгук (на iPhone вібрації немає)
   const pressStart = () => {
     longFired.current = false;
     clearTimeout(pressTimer.current);
+    setPressing(true);
     if (!onAddLong) return;
     pressTimer.current = setTimeout(() => {
       longFired.current = true;
@@ -237,7 +239,7 @@ function BottomNav({ active, onChange, settings, chatUnread, journalUnread, onAd
       onAddLong();
     }, 500);
   };
-  const pressEnd = () => clearTimeout(pressTimer.current);
+  const pressEnd = () => { clearTimeout(pressTimer.current); setPressing(false); };
   useBackClose(moreOpen, () => setMoreOpen(false)); // «Назад» закриває меню «Ще»
 
   // "Щільний ряд скляних чипів" (обраний варіант дизайну) — компактні чипи в
@@ -349,6 +351,7 @@ function BottomNav({ active, onChange, settings, chatUnread, journalUnread, onAd
               border:`3px solid ${isKava ? "#d4ba96" : theme.BG}`,
               background:"linear-gradient(165deg,#4ade80,#16a34a)",
               boxShadow:"0 6px 18px rgba(22,163,74,0.45)",
+              transform: pressing ? "scale(0.88)" : "none", transition:"transform .5s ease-out",
               display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"inherit",
             }}>
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.6" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
