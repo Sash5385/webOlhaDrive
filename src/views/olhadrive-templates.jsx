@@ -1,8 +1,6 @@
 import { useState, useRef, useContext, useEffect } from "react";
 import { ref, get, set, push, update, increment } from "firebase/database";
 import { db } from "../firebase";
-import { LangContext } from "../App";
-import { createT } from "../lang";
 
 import { ThemeContext, GOLD, GREEN, RED, TEAL, BLUE, PURPLE, BG_DEEP } from "../theme.js";
 import { UICss, Modal, Chip, Btn, Toggle, useFX } from "../ui";
@@ -538,8 +536,6 @@ function SimpleRow({ emoji, title, hint, color, active, onToggle, onEdit, snippe
 export default function TemplatesView() {
   const { TEXT, FAINT } = useContext(ThemeContext);
   const css = makeCSS();
-  const lang = useContext(LangContext);
-  const t = createT(lang);
   const [templates, setTemplates] = useState(INIT_TEMPLATES);
   const [loaded, setLoaded] = useState(false);
   const [editTpl, setEditTpl] = useState(null);

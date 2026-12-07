@@ -32,8 +32,6 @@ import BookingModal from "./BookingModal.jsx";
 import SlotOptionsSheet from "./SlotOptionsSheet.jsx";
 import PersonalEventSheet from "./PersonalEventSheet.jsx";
 import LongTapMenu from "./LongTapMenu.jsx";
-import VipSlotSheet from "./VipSlotSheet.jsx";
-import BlockSlotModal from "./BlockSlotModal.jsx";
 import { MANUAL_DEFAULT_COLOR } from "../studentColors";
 import { dbFail } from "../errorReporter.js";
 import { SURFACE_LO, TEXT_DIM, TEXT_FAINT, SHADOW_IN, TAG_PRESETS, fmtTime, getDayInfo, computeBookingPrice } from "./admin-shared.js";
@@ -236,8 +234,8 @@ function Card({ children, style={}, inset=false }) {
 // ═══════════════════════════════════════════════════════════════
 function BroadcastModal({ initialDate, initialSlot, onClose }) {
   useBackClose(true, onClose); // «Назад» закриває вікно
-  const { BG_DEEP, SURF_LO, BORDER, TEXT, DIM, SI, GLOW, SHADE, INK } = useContext(ThemeContext);
-  const glow = a => `rgba(${GLOW},${a})`, shade = a => `rgba(${SHADE},${a})`, ink = a => `rgba(${INK},${a})`;
+  const { BG_DEEP, SURF_LO, BORDER, TEXT, DIM, SI, SHADE } = useContext(ThemeContext);
+  const shade = a => `rgba(${SHADE},${a})`;
   const SHADOW_IN = SI;
 
   const [date, setDate]       = useState(initialDate || "");
@@ -378,9 +376,8 @@ function BroadcastModal({ initialDate, initialSlot, onClose }) {
 // ═══════════════════════════════════════════════════════════════
 function MonthCalendarSheet({ bookings, onClose, onPickDate }) {
   useBackClose(true, onClose); // «Назад» закриває вікно
-  const { BG, BG_DEEP, SURF_HI, TEXT, DIM, FAINT, GOLD, GREEN, BLUE, RED, FOG } = useContext(ThemeContext);
+  const { BG, SURF_HI, TEXT, DIM, FAINT, GOLD, GREEN, BLUE, RED } = useContext(ThemeContext);
   const { glow, shade, ink } = useFX();
-  const isLight = !FOG && BG_DEEP !== "#161719";
   const [closing, setClosing] = useState(false);
   const today0 = useRef((() => { const d = new Date(); d.setHours(12,0,0,0); return d; })()).current;
   const [viewY, setViewY] = useState(today0.getFullYear());
@@ -965,7 +962,7 @@ function LessonRatePanel({ b, cx, cy, title, onSave, onClose }) {
     </div>, document.body);
 }
 
-function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bookings, setBookings, activeDragIds, navTo, slotExistsRef, openSlotsRef, jumpTarget, setJumpTarget, onViewStudent, newBookingReq, onNewBookingHandled }) {
+function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBookings, activeDragIds, navTo, slotExistsRef, openSlotsRef, jumpTarget, setJumpTarget, onViewStudent, newBookingReq, onNewBookingHandled }) {
   const { BG, BG_DEEP, SURFACE, SURF_HI, SURF_LO, BORDER, TEXT, DIM, FAINT, BLUE, GREEN, GOLD, RED, SO, STRIPE_A, STRIPE_B, FOG } = useContext(ThemeContext);
   const isLight = !FOG && BG !== "#1c1d21";
   const { glow, shade, ink } = useFX();
@@ -973,12 +970,8 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
   const GRID_HH = isLight ? "rgba(0,0,0,0.04)"   : "rgba(255,255,255,0.025)";
   const FREE_BG     = isLight ? "rgba(58,140,30,0.10)"   : "rgba(99,211,120,0.10)";
   const FREE_BD     = isLight ? "rgba(58,140,30,0.38)"   : "rgba(99,211,120,0.38)";
-  const FREE_CLR    = isLight ? "rgba(58,140,30,0.85)"   : "rgba(99,211,120,0.78)";
   const STICKY_BG   = isLight ? "rgba(58,140,30,0.16)"   : "rgba(99,211,120,0.15)";
   const STICKY_BD   = isLight ? "rgba(58,140,30,0.65)"   : "rgba(99,211,120,0.45)";
-  const STICKY_CLR  = isLight ? "rgba(58,140,30,0.92)"   : "rgba(99,211,120,0.9)";
-  const DIVIDER     = BORDER;
-  const DIVIDER_SM  = ink(0.08);
   const [showMonthCal, setShowMonthCal] = useState(false);
   // Лічильник, а не просто boolean — при кожному тапі на кнопку календар
   // монтується заново (key змінюється), навіть якщо попередній стан
@@ -1150,12 +1143,11 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
   const [windowH, setWindowH] = useState(window.innerHeight);
   const PAST_DAYS = 365;
   const VBUF = 5;
-  const [dayOffset, setDayOffset] = useState(-PAST_DAYS);
+  const [dayOffset] = useState(-PAST_DAYS);
   const dragRef = useRef(null);
   const calcRef = useRef({});
   const setBookingsRef = useRef(null);
   const gridRef = useRef(null);
-  const headerScrollRef = useRef(null);
   const headersInnerRef = useRef(null);
   const holdTimerRef = useRef(null);
   const pendingDragRef = useRef(null);
@@ -1196,7 +1188,6 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
   const autoScrollToMinRef = useRef(null);
   const xVisibleRef = useRef(false);
   const xJustShownRef = useRef(false);
-  const snapTimerRef = useRef(null);
   const timeColRef = useRef(null);
   const [pinch, setPinch] = useState(null);
   const [shineId, setShineId] = useState(null);
@@ -1648,9 +1639,9 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
     gridRef.current.scrollLeft = left;
     if (headersInnerRef.current) headersInnerRef.current.style.transform = `translateX(-${left}px)`;
     computeVRange();
-  }, [settings.daysShown]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [settings.daysShown]);
 
-  useLayoutEffect(() => { computeVRange(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { computeVRange(); }, []);
   const [bubbleData, setBubbleData] = useState(null);
   const [addSlotPos, setAddSlotPos] = useState(null); // { dateStr, startMin, clientX, clientY }
   const [formData, setFormData] = useState(null);
@@ -1854,7 +1845,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
       return { ...s, hourHeightPx: targetHpx };
     });
   };
-  useEffect(() => { runAutoHeightRef.current(); }, [settings.autoHourHeight]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { runAutoHeightRef.current(); }, [settings.autoHourHeight]);
   // Span видимих днів змінився відносно останнього розрахунку (нові записи/слоти) — перерахувати.
   useEffect(() => {
     if (!settings.autoHourHeight) return;
@@ -2061,7 +2052,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
       p.target = g;
       setCopyGhost(g ? { ...g, durMin: p.src.durMin } : null);
     };
-    const onUpC = (e) => {
+    const onUpC = () => {
       const p = copyPressRef.current;
       if (!p) return;
       copyPressRef.current = null;
@@ -2812,8 +2803,6 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
   // для listeners, підписаних один раз (useEffect з deps:[]), щоб не звертатись
   // до застарілого closure зі свайп-жесту на картці.
   useEffect(() => { handleActionRef.current = handleAction; });
-  const [blockModal, setBlockModal] = useState(null); // {id, day, startMin, durMin}
-  const [blockModalClosing, setBlockModalClosing] = useState(false);
 
 
   // Блокуємо/звільняємо timeslots під особистою подією — так само, як для
@@ -2871,8 +2860,6 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
   };
 
 
-  const [vipSlotModal, setVipSlotModal] = useState(null);
-  const [vipSlotModalClosing, setVipSlotModalClosing] = useState(false);
   const [slotOptions, setSlotOptions] = useState(null); // { dateStr, time, startTime, slot }
   const [slotClosing, setSlotClosing] = useState(false);
   const [fixedPriceEditing, setFixedPriceEditing] = useState(false);
@@ -2895,10 +2882,8 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
   // «Назад» (Android / жест Safari) закриває відкрите вікно розкладу — тими ж функціями, що й ✕ (з анімацією)
   useBackClose(!!bubbleData, () => setBubbleData(null));
   useBackClose(!!addSlotPos, () => setAddSlotPos(null));
-  useBackClose(!!blockModal, () => setBlockModalClosing(true));
   useBackClose(!!longTapMenu, () => setLtmClosing(true));
   useBackClose(!!slotOptions, () => { setFixedPriceEditing(false); setSlotClosing(true); });
-  useBackClose(!!vipSlotModal, () => setVipSlotModalClosing(true));
   useBackClose(!!personalEventView, () => setPersonalEventView(null));
 
   const isStickySlot = (dateStr, time) => {
@@ -3192,7 +3177,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
                     hasAnySlotsCol ? clearDaySlots(absDay) : generateDaySlots(absDay);
                   }, 300);
                 }}
-                onPointerDown={e=>{ if(scheduleLocked) return; clearTimeout(dayLongPressRef.current); dayLongFiredRef.current=false; dayLongPressRef.current=setTimeout(()=>{ dayLongFiredRef.current=true; navigator.vibrate?.(30); setDayNotesModal({ dateStr: dateStrCol, dayLabel: day.fullLabel, dayNum: day.num, dayMonth: day.monthFull }); }, 600); }}
+                onPointerDown={()=>{ if(scheduleLocked) return; clearTimeout(dayLongPressRef.current); dayLongFiredRef.current=false; dayLongPressRef.current=setTimeout(()=>{ dayLongFiredRef.current=true; navigator.vibrate?.(30); setDayNotesModal({ dateStr: dateStrCol, dayLabel: day.fullLabel, dayNum: day.num, dayMonth: day.monthFull }); }, 600); }}
                 onPointerUp={()=>clearTimeout(dayLongPressRef.current)}
                 onPointerLeave={()=>clearTimeout(dayLongPressRef.current)}
                 style={{
@@ -3373,7 +3358,6 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
                 const isSticky = (isVip || isBlocked || hasSurcharge || isPrivateOnly || hasFixedPrice) ? true : isStickySlot(dateStrCol, time);
                 const bg = isVip ? "rgba(168,85,247,0.15)" : isBlocked ? "rgba(239,68,68,0.15)" : isPrivateOnly ? "rgba(234,179,8,0.15)" : hasSurcharge ? "rgba(247,201,72,0.15)" : hasFixedPrice ? "rgba(74,222,128,0.15)" : isSticky ? STICKY_BG : FREE_BG;
                 const borderColor = isVip ? "rgba(168,85,247,0.55)" : isBlocked ? "rgba(239,68,68,0.5)" : isPrivateOnly ? (isLight ? "rgba(140,110,0,0.65)" : "rgba(234,179,8,0.6)") : hasSurcharge ? (isLight ? "rgba(140,110,0,0.65)" : "rgba(247,201,72,0.6)") : hasFixedPrice ? "rgba(74,222,128,0.6)" : isSticky ? STICKY_BD : FREE_BD;
-                const color = isVip ? "rgba(168,85,247,0.9)" : isBlocked ? "rgba(239,68,68,0.85)" : isPrivateOnly ? (isLight ? "rgba(100,75,0,0.9)" : "rgba(234,179,8,0.95)") : hasSurcharge ? (isLight ? "rgba(100,75,0,0.9)" : "rgba(247,201,72,0.95)") : hasFixedPrice ? "rgba(74,222,128,0.95)" : isSticky ? STICKY_CLR : FREE_CLR;
                 const emptyShadow = isLight
                   ? "inset 2px 2px 5px rgba(0,0,0,0.16), inset -2px -2px 5px rgba(255,255,255,0.55)"
                   : "inset 2px 2px 5px rgba(0,0,0,0.45), inset -2px -2px 5px rgba(255,255,255,0.10)";
@@ -3827,7 +3811,8 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
                         if(dragEndedRef.current) return;
                         // Режим копіювання / щойно вставлена копія під пальцем — «привидний» click не відкриває картку
                         if(copySourceRef.current || Date.now() - copyPastedAtRef.current < 800) return;
-                        if(isVipSlot){ setVipSlotModal(b); return; }
+                        // Застарілі типи vip-slot/block (зараз не створюються) — картки не відкривають
+                        if(isVipSlot || isBlock) return;
                         if(isPersonal){
                           setPersonalEventView(b);
                           setPeEditTitle(b.name || "");
@@ -3838,7 +3823,6 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
                           setPeEditReminderHours(b.reminderHours || null);
                           return;
                         }
-                        if(isBlock){ setBlockModal(b); return; }
                         if(isCancelling){
                           clearTimeout(cancelTimers.current[b.id]);
                           delete cancelTimers.current[b.id];
@@ -4245,7 +4229,6 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
         return { durMin: mi.mergedDurMin, price: mi.mergedPrice, count: mi.mergedIds.length + 1 };
       })()}/>
 
-    <BlockSlotModal {...{ BG_DEEP, STRIPE_A, STRIPE_B, blockModal, blockModalClosing, glow, ink, setBlockModal, setBlockModalClosing, setBookings, shade }} />
 
     {bubbleData && (
       <div onClick={()=>setBubbleData(null)} style={{position:"fixed",inset:"0 0 80px 0",zIndex:100}}>
@@ -4321,7 +4304,6 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
     <SlotOptionsSheet {...{ BG_DEEP, TEXT, applySlotOption, deleteSlot, fixedPriceEditing, fixedPriceInput, ink, ltmOpenedAtRef, setBroadcastInit, setFixedPriceEditing, setFixedPriceInput, setFormData, setPersonalEventData, setSlotClosing, setSlotOptions, setSurchargeEditing, settings, shade, slotClosing, slotOptions, surchargeEditing, toggleSlotFree }} />
 
     {/* ── VIP слот модалка ── */}
-    <VipSlotSheet {...{ BG_DEEP, SURFACE, absDayToDateStr, ink, setVipSlotModal, setVipSlotModalClosing, shade, vipSlotModal, vipSlotModalClosing }} />
 
     <NewBookingModal data={formData} onClose={()=>setFormData(null)}
       onConfirm={b=>{
@@ -4424,16 +4406,15 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
 // ═══════════════════════════════════════════════════════════════
 function CreateSlotSheet({ data, settings, onClose }) {
   useBackClose(true, onClose); // «Назад» закриває вікно
-  const { BG_DEEP, TEXT, DIM, FAINT, GREEN } = useContext(ThemeContext);
+  const { BG_DEEP, TEXT, DIM, GREEN } = useContext(ThemeContext);
   const { glow, shade } = useFX();
-  const TEXT_DIM = DIM, TEXT_FAINT = FAINT;
+  const TEXT_DIM = DIM;
   const slotStep = settings.slotCreateStep || 30;
   const timeItems = useMemo(() => {
     const arr = [];
     for (let m = settings.workStart * 60; m < settings.workEnd * 60; m += slotStep)
       arr.push({ label: fmtTime(m), value: m });
     return arr;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.workStart, settings.workEnd, slotStep]);
 
   const durItems = [

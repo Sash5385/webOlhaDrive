@@ -202,11 +202,6 @@ const TAB_IDS = [
   { id:"settings",  lk:"nav.settings",  badge:null },
 ];
 
-const TAB_TITLES = {
-  schedule:"Розклад", bookings:"Букінги", queue:"Черга", students:"Учні",
-  services:"Послуги", chats:"Чати", templates:"Шаблони",
-  stats:"Статистика", journal:"Журнал", settings:"Налаштування"
-};
 
 
 // ─── BOTTOM NAV ──────────────────────────────────────────────────
@@ -434,7 +429,7 @@ const INSTRUCTIONS = {
 
 // ─── TOP BAR ─────────────────────────────────────────────────────
 // export — також для тестової сторінки dev.html
-export function TopBar({ tab, onChange, settings, setSettings }) {
+export function TopBar({ tab, settings, setSettings }) {
   const lang = useContext(LangContext);
   const tl = createT(lang);
   const tabLabel = tl(TAB_IDS.find(x=>x.id===tab)?.lk || tab);
@@ -582,7 +577,7 @@ export const DEFAULT_SETTINGS = {
 };
 
 // ─── VIEW RENDERER ───────────────────────────────────────────────
-function ViewRenderer({ tab, settings, setSettings, bookings, setBookings, onSlotClick, onEmptySlotClick, openInfos, toggleInfo, activeDragIds, navTo, slotExistsRef, openSlotsRef, jumpTarget, setJumpTarget, onViewStudent, studentJump, onStudentJumpHandled, newBookingReq, onNewBookingHandled, newStudentReq, onNewStudentHandled }) {
+function ViewRenderer({ tab, settings, setSettings, bookings, setBookings, onSlotClick, onEmptySlotClick, activeDragIds, navTo, slotExistsRef, openSlotsRef, jumpTarget, setJumpTarget, onViewStudent, studentJump, onStudentJumpHandled, newBookingReq, onNewBookingHandled, newStudentReq, onNewStudentHandled }) {
   if (tab === "schedule")  return <ScheduleView settings={settings} setSettings={setSettings} bookings={bookings} setBookings={setBookings} onSlotClick={onSlotClick} onEmptySlotClick={onEmptySlotClick} activeDragIds={activeDragIds} navTo={navTo} slotExistsRef={slotExistsRef} openSlotsRef={openSlotsRef} jumpTarget={jumpTarget} setJumpTarget={setJumpTarget} onViewStudent={onViewStudent} newBookingReq={newBookingReq} onNewBookingHandled={onNewBookingHandled}/>;
   if (tab === "settings")  return <SettingsView settings={settings} setSettings={setSettings}/>;
   if (tab === "bookings")  return <BookingsView settings={settings} bookings={bookings}/>;
@@ -688,8 +683,8 @@ export default function App() {
   }, [settings.weekSchedule]); // eslint-disable-line react-hooks/exhaustive-deps
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [bookings,   setBookings] = useState(INITIAL_BOOKINGS);
-  const [selectedBooking,  setSelectedBooking]  = useState(null);
-  const [newBookingData,   setNewBookingData]    = useState(null);
+  const [, setSelectedBooking]  = useState(null);
+  const [, setNewBookingData]    = useState(null);
   const [chatUnread,    setChatUnread]    = useState(0);
   // Розділено на дві частини — записи-події (bookings) і нові реєстрації
   // учнів (users) — бо це два незалежні onValue-слухачі, і кожен рахує
@@ -900,7 +895,6 @@ export default function App() {
         uiFog:           settings.uiFog           ?? true,
       }).catch(dbFail("App:843"));
     }, 800);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings, adminUser, settingsLoaded]);
 
   // Network version check — bypasses SW cache. On mismatch, fully reset the

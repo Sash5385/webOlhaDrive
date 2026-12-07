@@ -9,8 +9,8 @@ import { useContext, useEffect, useState } from "react";
 
 export default function BookingModal({ booking, onClose, onAction, settings, bookings, onViewStudent, mergeInfo, autoTag }) {
   useBackClose(!!booking, onClose); // «Назад» закриває вікно
-  const { BG_DEEP, SURF_HI, SURF_LO, TEXT, DIM, FAINT, ACC_HI, GREEN, BLUE, GOLD, RED, SO, SI } = useContext(ThemeContext);
-  const SURFACE_HI = SURF_HI, SURFACE_LO = SURF_LO, TEXT_DIM = DIM, TEXT_FAINT = FAINT, ACCENT_HI = ACC_HI, SHADOW_OUT = SO, SHADOW_IN = SI;
+  const { BG_DEEP, TEXT, DIM, FAINT, GREEN, BLUE, GOLD, RED } = useContext(ThemeContext);
+  const TEXT_FAINT = FAINT;
   const { shade, ink } = useFX();
   const [queueEntries, setQueueEntries] = useState([]);
   const [closing, setClosing] = useState(false);

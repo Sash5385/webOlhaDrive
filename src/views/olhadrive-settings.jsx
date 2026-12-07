@@ -263,7 +263,6 @@ function TimeInput({ value, onChange, min=0, max=24, step=1/60, compact=false })
   );
 }
 
-const toMin = (x) => Math.round(Number(x) * 60);          // години (можуть бути дробові) → хвилини, без похибки float
 
 // Старти слотів дня — та сама логіка, що й у генерації слотів (id4drive-admin):
 // крок 60 хв, слот, що перетинає обід, пропускається, після обіду сітка йде від його кінця.
@@ -280,7 +279,7 @@ function daySlotStarts(d) {
   return out;
 }
 
-function WeekScheduleEditor({ weekSchedule, updDay, setWeek, step = 5, setStep }) {
+function WeekScheduleEditor({ weekSchedule, updDay, setWeek, step = 5 }) {
   const PK = plaqueInk(useContext(ThemeContext));
   const { BG_DEEP, SURF_HI, SURFACE, TEXT, DIM, FAINT, GREEN, RED, GOLD, ACCENT, SO } = useContext(ThemeContext);
   const [sel, setSel] = useState(0);
@@ -289,7 +288,6 @@ function WeekScheduleEditor({ weekSchedule, updDay, setWeek, step = 5, setStep }
   const fmt = x => `${String(Math.floor(x)).padStart(2,"0")}:${x % 1 >= 0.5 ? "30" : "00"}`;
   const hrs = d => d.enabled ? Math.max(0, d.end - d.start - (d.lunchEnabled ? Math.max(0, (d.lunchEnd ?? 13) - (d.lunchStart ?? 12)) : 0)) : 0;
   const total = weekSchedule.reduce((s, d) => s + hrs(d), 0);
-  const pct = x => `${(Math.max(0, Math.min(24, x)) / 24) * 100}%`;
   const slots = day.enabled ? daySlotStarts(day) : [];
   const gaps = [];
   slots.forEach((m, i) => {
@@ -426,7 +424,7 @@ select{color-scheme:${isKava?"light":"dark"}}
 
   // Активна група; кнопки груп — у шапці застосунку (TopBar, слот topbar-settings-portal)
   // Обрана група — у спільному контексті (кнопки малює TopBar у App.jsx, settingsBar.jsx)
-  const { group: active, setGroup: setActive, setAlert } = useSettingsGroup();
+  const { group: active, setAlert } = useSettingsGroup();
   const [showHint, setShowHint] = useState(false);
   // Розгорнуті розділи всередині групи (за замовчуванням — перший розділ групи)
   const [openSecs, setOpenSecs] = useState({});
@@ -722,7 +720,6 @@ select{color-scheme:${isKava?"light":"dark"}}
       }
 
   function renderSection(id) {
-    const secColor = SECTIONS.find(s=>s.id===id)?.color || ACCENT;
     const svColor = (on) => on ? GREEN : RED;
     switch(id) {
 

@@ -314,7 +314,6 @@ function InfoRow({ label, value, theme, valueStyle = {} }) {
 export default function JournalView() {
   const theme = useContext(ThemeContext);
   const { BG_DEEP, SURF_HI, SURFACE, BORDER, DIM, FAINT, ACCENT, SO } = theme;
-  const shade = a => `rgba(${theme.SHADE},${a})`;
   const glow  = a => `rgba(${theme.GLOW},${a})`;
 
   const EVENT_TYPES = {

@@ -29,7 +29,7 @@ const SERVICES = {
 };
 
 // ─── QUEUE OFFER MODAL ──────────────────────────────────────────
-function QueueOfferModal({ cancelledBk, waiting, queueMode, onInvite, onClose, svcsMap }) {
+function QueueOfferModal({ waiting, queueMode, onInvite, onClose, svcsMap }) {
   useBackClose(true, onClose); // «Назад» закриває вікно
   const { BG, SURFACE, SURF_HI, TEXT, DIM, FAINT, PURPLE, GOLD, SO, SHEET } = useContext(ThemeContext);
   const [selected, setSelected] = useState(

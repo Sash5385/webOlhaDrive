@@ -478,7 +478,7 @@ export default function StatsView() {
             onPointerMove={calOnPointerMove}
             onPointerUp={calEndGesture}
             onPointerCancel={calOnPointerCancel}
-            onPointerLeave={(e)=>{ if (calPressRef.current && !calPressRef.current.longPressed && !calPressRef.current.swiping) calOnPointerCancel(); }}
+            onPointerLeave={()=>{ if (calPressRef.current && !calPressRef.current.longPressed && !calPressRef.current.swiping) calOnPointerCancel(); }}
             style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:3,touchAction:"pan-y",userSelect:"none"}}
           >
             {Array.from({length:calFirstDow}, (_,i)=><div key={`b${i}`}/>)}

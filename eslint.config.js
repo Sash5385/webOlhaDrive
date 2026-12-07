@@ -17,6 +17,8 @@ export default defineConfig([
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
+    // { a: _skip, ...rest } — навмисне відкидання поля через rest
+    rules: { 'no-unused-vars': ['error', { ignoreRestSiblings: true }] },
   },
   // Node: Cloud Functions (CommonJS), конфіги, тестові скрипти
   {

@@ -1042,7 +1042,7 @@ export default function StudentsView({ studentJump, onStudentJumpHandled, bookin
     remove(ref(db,`users/${id}/badges/${badgeId}`)).catch(dbFail("students:892"));
   };
   const createStudent = async (data) => {
-    const newRef = await push(ref(db,"users"),{
+    await push(ref(db,"users"),{
       name:data.name.trim(), phone:data.phone.trim(), type:data.type,
       ...(data.email ? {email:data.email} : {}),
       discount:Number(data.discount)||0, notes:data.notes.trim(), blocked:false,

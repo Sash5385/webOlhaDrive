@@ -19,12 +19,6 @@ export const makePalette = ({GREEN, GOLD, BLUE, PURPLE, ACCENT, TEAL}) => [
   { id:"lime",    name:"Лайм",       color:"#a3e635" },
 ];
 
-const makeCategories = ({TEXT, PURPLE, BLUE, TEAL}) => ({
-  "cat-all": { name:"Всі учні",   color:TEXT   },
-  "cat-vip": { name:"VIP",        color:PURPLE },
-  "cat-std": { name:"Стандарт",   color:BLUE   },
-  "cat-new": { name:"Новачок",    color:TEAL   },
-});
 
 // CSS is defined inside ServicesView to use theme variables
 
