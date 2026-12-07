@@ -10,6 +10,7 @@ import NewBookingModal from "../views/NewBookingModal.jsx";
 import StudentsView from "../views/olhadrive-students.jsx";
 import SettingsView from "../views/olhadrive-settings.jsx";
 import { BottomNav, DEFAULT_SETTINGS, TopBar } from "../App.jsx";
+import { SettingsGroupProvider } from "../settingsBar.jsx";
 
 const q = new URLSearchParams(location.search);
 const scene = q.get("scene") || "booking";
@@ -53,6 +54,6 @@ document.body.style.background = theme.BG;
 createRoot(document.getElementById("root")).render(
   <ThemeContext.Provider value={theme}>
     {fog && <div style={{ position: "fixed", inset: 0, background: FOG_STYLE.wrap }}/>}
-    <Scene/>
+    <SettingsGroupProvider><Scene/></SettingsGroupProvider>
   </ThemeContext.Provider>
 );
