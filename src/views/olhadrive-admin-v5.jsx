@@ -1941,15 +1941,17 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
     el.style.transform = "";
   }, [dayOffset]);
 
-  const computeVRange = () => {
+  const computeVRange = (slIn, cwIn) => {
     const el = gridRef.current;
     if (!el) return;
     const { COL_W: cw, N_DAYS: nd } = calcRef.current;
     if (!cw || !nd) return;
     const stride = cw + 4;
-    const sl = el.scrollLeft;
+    // slIn/cwIn — значення, прочитані ДО запису стилів у onScroll (інакше читання після
+    // запису transform змушує браузер на кожній події скролу робити синхронний layout)
+    const sl = slIn ?? el.scrollLeft;
     const firstVis = Math.floor(sl / stride);
-    const lastVis  = Math.ceil((sl + el.clientWidth) / stride);
+    const lastVis  = Math.ceil((sl + (cwIn ?? el.clientWidth)) / stride);
     // Рендер-діапазон колонок міняємо лише коли запас з одного з боків скоротився
     // нижче VBUF, а не на кожній зміні лівого/правого краю окремо (раніше — двічі
     // за крок скролу).
@@ -3466,15 +3468,16 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
           onTouchEnd={onTouchEnd}
           onWheel={onWheel}
           onScroll={e=>{
-            if (timeColRef.current)
-              timeColRef.current.style.transform = `translateY(-${e.currentTarget.scrollTop}px)`;
-            computeVRange();
             const el = e.currentTarget;
+            // Спершу всі читання (scrollTop/Left, clientWidth), потім запис — без примусового layout
+            const st = el.scrollTop, sl = el.scrollLeft, cwid = el.clientWidth;
+            if (timeColRef.current)
+              timeColRef.current.style.transform = `translateY(-${st}px)`;
+            computeVRange(sl, cwid);
             const cw = calcRef.current.COL_W;
             if (cw) {
               const todayX = PAST_DAYS * (cw + 4);
-              const sl = el.scrollLeft;
-              const nextDir = sl > todayX + cw ? "left" : (sl + el.clientWidth < todayX ? "right" : null);
+              const nextDir = sl > todayX + cw ? "left" : (sl + cwid < todayX ? "right" : null);
               // Лише при ЗМІНІ — інакше кожна подія скролу змушувала React виконувати
               // весь рендер розкладу вдруге.
               if (todayDirRef.current !== nextDir) { todayDirRef.current = nextDir; setTodayDir(nextDir); }
@@ -3563,8 +3566,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
                   // не просто субота/неділя по календарю).
                   // Заблокований день — та сама діагональна штриховка, що й у заблокованих
                   // слотах сітки (STRIPE_A/STRIPE_B) — узгоджена мова "заблоковано" в межах UI.
-                  background: isClosedDay ? `repeating-linear-gradient(45deg,${STRIPE_A},${STRIPE_A} 5px,${STRIPE_B} 5px,${STRIPE_B} 10px)` : `linear-gradient(155deg, color-mix(in srgb, color-mix(in srgb, ${isWorkDay ? GREEN : RED} 22%, ${BG_DEEP}) 78%, transparent) 0%, color-mix(in srgb, ${BG_DEEP} 78%, transparent) 100%)`,
-                  backdropFilter:"blur(10px)", WebkitBackdropFilter:"blur(10px)",
+                  background: isClosedDay ? `repeating-linear-gradient(45deg,${STRIPE_A},${STRIPE_A} 5px,${STRIPE_B} 5px,${STRIPE_B} 10px)` : `linear-gradient(155deg, color-mix(in srgb, color-mix(in srgb, ${isWorkDay ? GREEN : RED} 22%, ${BG_DEEP}) 94%, transparent) 0%, color-mix(in srgb, ${BG_DEEP} 94%, transparent) 100%)`,
                   boxShadow: `3px 3px 7px ${shade(0.4)}, -2px -2px 6px ${glow(0.06)}${isToday ? `, inset 0 0 0 1.5px ${GOLD}99` : isClosedDay ? `, inset 0 0 0 1.5px rgba(220,60,60,0.8)` : ""}`,
                 }}>
                 <div style={{fontSize:8.5, fontWeight:700, lineHeight:1.2,
@@ -4512,8 +4514,8 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
                     // при скролі вниз, і показувалась лише над порожнім фоном.
                     position:"sticky", bottom:0, zIndex:1,
                     flexShrink:0, marginTop:4,
-                    background: `linear-gradient(155deg, color-mix(in srgb, ${SURF_HI} 78%, transparent), color-mix(in srgb, ${SURFACE} 78%, transparent))`,
-                    backdropFilter:"blur(10px)", WebkitBackdropFilter:"blur(10px)",
+                    // Без backdrop-filter: blur на кожній колонці гальмував скрол — замість нього щільніший фон
+                    background: `linear-gradient(155deg, color-mix(in srgb, ${SURF_HI} 94%, transparent), color-mix(in srgb, ${SURFACE} 94%, transparent))`,
                     borderRadius:7,
                     border:`1px solid ${BORDER}`,
                     boxShadow: SO,
