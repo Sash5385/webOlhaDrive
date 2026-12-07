@@ -31,6 +31,7 @@ import { BG, BG_DEEP, SURFACE, SURF_HI, SURF_LO, BORDER, TEXT, DIM, FAINT, ACCEN
 import { useFX, panel, SCRIM, Modal as UIModal, useBackClose } from "../ui.jsx";
 import { MANUAL_DEFAULT_COLOR } from "../studentColors";
 import { dbFail } from "../errorReporter.js";
+import { isClosedDay, dayWindow, dayEndMin, buildBusyByDate, overlapsBusy, dayHasFreeWindow } from "../availability.js";
 // local aliases for legacy names used in this file
 const SURFACE_HI = SURF_HI;
 const SURFACE_LO = SURF_LO;
@@ -6485,46 +6486,14 @@ function NewBookingModal({ data, onClose, onConfirm, settings, bookings = [], bl
   const nbDateStr = offStr(dateOffset);
   const nbPrice = selSvc ? (durSel == null ? selSvc.price : Math.round(selSvc.price / selSvc.duration * Math.max(0, dur))) : 0;
 
-  const isClosed = (ds) => {
-    const ov = (settings.dateOverrides || []).find(o => o.date === ds);
-    if (ov) return ov.type === "closed";
-    const dow = (new Date(ds + "T12:00:00").getDay() + 6) % 7;
-    const ws = (settings.weekSchedule || [])[dow] || {};
-    return ws.enabled === false || (!ws.start && (settings.weekends || []).includes(dow));
-  };
+  const isClosed = (ds) => isClosedDay(settings, ds);
   // Робочі години ДАНОЇ дати: override → розклад дня → глобальні
-  const dayWin = (ds) => {
-    const ov = (settings.dateOverrides || []).find(o => o.date === ds);
-    const dow = (new Date(ds + "T12:00:00").getDay() + 6) % 7;
-    const ws = (settings.weekSchedule || [])[dow] || {};
-    return {
-      st: Math.round((ov?.start ?? ws.start ?? settings.workStart ?? 9) * 60),
-      en: Math.round((ov?.end ?? ws.end ?? settings.workEnd ?? 18) * 60),
-      lOn: ov?.lunchEnabled ?? ws.lunchEnabled ?? settings.lunchEnabled ?? true,
-      ls: Math.round((ov?.lunchStart ?? ws.lunchStart ?? settings.lunchStart ?? 12) * 60),
-      le: Math.round((ov?.lunchEnd ?? ws.lunchEnd ?? settings.lunchEnd ?? 13) * 60),
-    };
-  };
-  // Активні записи по датах (скасовані та vip-слоти не рахуємо)
-  const byDate = {};
-  bookings.forEach(x => {
-    if (x.status === "cancelled" || x.type === "vip-slot" || x.startMin == null || !x.durMin) return;
-    const ds = x.date || offStr(x.day);
-    (byDate[ds] = byDate[ds] || []).push(x);
-  });
-  // Вручну заблоковані адміном слоти (timeslots/…/adminBlocked) теж зайняті
-  Object.entries(blockedSlots || {}).forEach(([ds, day]) => {
-    Object.entries(day || {}).forEach(([time, sl]) => {
-      if (!sl?.adminBlocked) return;
-      const [h, m] = time.split(":").map(Number);
-      if (Number.isNaN(h)) return;
-      (byDate[ds] = byDate[ds] || []).push({ startMin: h * 60 + m, durMin: sl.durMin || 60, blocked: true });
-    });
-  });
-  // Перетин з активним записом того дня або вихід за робочі години
+  const dayWin = (ds) => dayWindow(settings, ds);
+  // Активні записи + вручну заблоковані адміном слоти (timeslots/…/adminBlocked) по датах
+  const byDate = buildBusyByDate(bookings, blockedSlots, x => offStr(x.day));
   // Кінець робочого дня обраної дати (у вихідний, де запис дозволено з попередженням, — глобальний)
-  const weMin = isClosed(nbDateStr) ? Math.round(settings.workEnd * 60) : dayWin(nbDateStr).en;
-  const overlaps = (ds, s, d) => (byDate[ds] || []).some(x => s < x.startMin + x.durMin && s + d > x.startMin);
+  const weMin = dayEndMin(settings, nbDateStr);
+  const overlaps = (ds, s, d) => overlapsBusy(byDate, ds, s, d);
   const durOutside = !!selSvc && timeVal != null && timeVal + dur > weMin;
   const durBusy = !!selSvc && timeVal != null && overlaps(nbDateStr, timeVal, dur);
   const readyToConfirm = finalName.length > 1 && !!selSvc && timeVal != null && !durOutside && !durBusy;
@@ -6540,15 +6509,7 @@ function NewBookingModal({ data, onClose, onConfirm, settings, bookings = [], bl
   // Раніше точка ставала зеленою від будь-якого вільного кроку сітки — навіть у вихідні
   // та поза робочими годинами дня.
   const minSvcDur = activeServices.length ? Math.min(...activeServices.map(x => x.duration || 60)) : 60;
-  const dayHasFree = (ds, isToday) => {
-    const { st, en, lOn, ls, le } = dayWin(ds);
-    for (let m = st; m + minSvcDur <= en; m += timeStep) {
-      if (isToday && m < nowM) continue;
-      if (lOn && le > ls && m < le && m + minSvcDur > ls) continue;
-      if (!overlaps(ds, m, minSvcDur)) return true;
-    }
-    return false;
-  };
+  const dayHasFree = (ds, isToday) => dayHasFreeWindow({ settings, byDate, ds, minDur: minSvcDur, step: timeStep, isToday, nowMin: nowM });
   const fits = (d) => timeVal != null && timeVal + d <= weMin && !overlaps(nbDateStr, timeVal, d);
   const selDate = new Date(today0); selDate.setDate(selDate.getDate() + dateOffset);
   const dayLbl = `${_DLABELS[(selDate.getDay()+6)%7]}, ${selDate.getDate()} ${_MLABELS[selDate.getMonth()]}`;
