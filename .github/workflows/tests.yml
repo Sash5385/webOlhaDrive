@@ -30,3 +30,6 @@ jobs:
 
       - name: Pricing tests
         run: node functions/pricing.test.js
+
+      - name: Slot reconcile tests
+        run: node --test functions/slotReconcile.test.js
