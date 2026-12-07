@@ -330,17 +330,20 @@ function BottomNav({ active, onChange, settings, chatUnread, journalUnread, onAd
               <div style={{fontSize:13,fontWeight:800,color:theme.DIM}}>{lang === "en" ? "More" : "Ще розділи"}</div>
               <button onClick={()=>setMoreOpen(false)} aria-label="Закрити" style={{width:32,height:32,borderRadius:9,border:"none",background:"rgba(239,68,68,0.18)",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"#ef4444",fontSize:15,fontWeight:800,flexShrink:0,fontFamily:"inherit",padding:0}}>✕</button>
             </div>
-            <div style={{display:"grid",gridTemplateColumns:"repeat(3, 1fr)",gap:6}}>
+            {/* Плитки однакового розміру; неповний останній рядок центруємо — симетрія для будь-якої кількості */}
+            <div style={{display:"flex",flexWrap:"wrap",justifyContent:"center",gap:8,padding:"2px 4px 4px"}}>
               {more.map(t => {
                 const isActive = active === t.id;
                 return (
                   <button key={t.id} onClick={()=>pick(t.id)} style={{
-                    padding:"12px 4px 10px",borderRadius:14,border:"none",cursor:"pointer",fontFamily:"inherit",
-                    background: isActive ? activeBg : "transparent",
+                    width:"calc((100% - 16px) / 3)",minWidth:0,boxSizing:"border-box",
+                    padding:"12px 4px 10px",borderRadius:14,cursor:"pointer",fontFamily:"inherit",
+                    background: isActive ? activeBg : navBg,
+                    border:`1px solid ${isActive ? `color-mix(in srgb, ${theme.GREEN} 45%, transparent)` : theme.BORDER}`,
                     display:"flex",flexDirection:"column",alignItems:"center",gap:6,position:"relative",
                   }}>
                     <div style={{position:"relative"}}>{tabIcons[t.id]?.(40,isActive)}<Badge n={badgeOf(t.id)}/></div>
-                    <span style={{fontSize:13,fontWeight:700,color:isActive?theme.GREEN:theme.TEXT}}>{tl(t.lk)}</span>
+                    <span style={{fontSize:13,fontWeight:700,color:isActive?theme.GREEN:theme.TEXT,maxWidth:"100%",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{tl(t.lk)}</span>
                   </button>
                 );
               })}
@@ -361,7 +364,7 @@ function BottomNav({ active, onChange, settings, chatUnread, journalUnread, onAd
         {/* «+» по центру — новий запис */}
         {onAdd && (
           <div style={{position:"relative",flex:"0 0 auto",display:"flex",alignItems:"center",justifyContent:"center",padding:narrow ? "0 1px" : "0 3px"}}>
-            {hint && (
+            {hint && !moreOpen && (
               <div onClick={dismissHint} role="status" style={{
                 position:"absolute",bottom:"calc(100% + 14px)",left:"50%",transform:"translateX(-50%)",
                 whiteSpace:"nowrap",padding:"7px 12px",borderRadius:10,fontSize:12,fontWeight:700,
