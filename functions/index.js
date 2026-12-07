@@ -460,7 +460,15 @@ exports.onBookingChanged = onValueWritten(
       console.log(`onBookingChanged: student cancel uid=${uid}`);
       const slotUpd = await buildSlotUpdates(before, true);
       if (Object.keys(slotUpd).length) await db.ref("/").update(slotUpd).catch(() => {});
-      await pushAdmin("❌ Урок скасовано", `${name} · ${date} о ${time}`, { url: adminLink() });
+      // Пізнє скасування (менше ніж за 24 год до уроку) — окремий заголовок, щоб адмін одразу бачив,
+      // що вільне місце треба швидко комусь запропонувати
+      const hoursLeft = (date !== "—" && time !== "—") ? (kyivLocalToMs(date, time) - Date.now()) / 3600000 : NaN;
+      const late = hoursLeft >= 0 && hoursLeft < 24;
+      await pushAdmin(
+        late ? "⚠️ Пізнє скасування" : "❌ Урок скасовано",
+        `${name} · ${date} о ${time}${late ? ` · за ${hoursLeft < 1 ? "<1" : Math.round(hoursLeft)} год` : ""}`,
+        { url: adminLink() },
+      );
       if (date !== "—" && time !== "—") {
         const freedDurationHours = before.durationHours || (before.durMin ? before.durMin / 60 : 1);
         await inviteNextInQueue(`${date}_${time}`, [], freedDurationHours).catch(() => {});

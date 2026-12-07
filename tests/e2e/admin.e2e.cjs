@@ -54,6 +54,8 @@ const scenarios = {
 
   async 'розклад і картка запису'(browser) {
     await L.seed(); const d = L.dayPlus(1); const id = await L.seedBooking(d, '10:00'); const errs = []
+    // Ще один запис, який скасував сам учень — для підфільтра Журналу
+    await L.put(`bookings/${L.STUDENT}/bk-st`, { id: 'bk-st', date: d, time: '16:00', durationHours: 1, status: 'cancelled', cancelledBy: 'student', cancelledAt: Date.now() - 60000, createdAt: Date.now() - 120000, studentName: 'Петро Учень', serviceId: 'svc1' })
     const p = await newPage(browser, errs)
     await login(p)
     check(await p.getByText('Петро').first().isVisible(), 'запис учня видно в розкладі')
@@ -72,6 +74,13 @@ const scenarios = {
     const row = p.getByText(`✕ Скасовано · ${dd}.${m}.${y} 10:00`).first()
     await row.waitFor({ timeout: 5000 }).catch(() => {})
     check(await row.isVisible() && /адмін/.test(await row.innerText()), 'Журнал: «Скасовано … адмін»')
+    // Підфільтр «хто скасував»
+    await p.getByRole('button', { name: /СКАСОВАНО/ }).click()
+    const txt = async () => p.locator('body').innerText()
+    await p.getByTestId('jcancel-student').click(); await p.waitForTimeout(300)
+    check(/16:00 · 1 год · учень/.test(await txt()) && !/10:00 · 1 год · адмін/.test(await txt()), 'Журнал: «Учнем» — лише скасування учня, підпис «учень»')
+    await p.getByTestId('jcancel-admin').click(); await p.waitForTimeout(300)
+    check(/10:00/.test(await txt()) && !new RegExp(`${dd}\\.${m}\\.${y} 16:00`).test(await txt()), 'Журнал: «Адміном» — лише скасування адміна')
     noErrors(errs); await p.close()
   },
 
@@ -93,6 +102,28 @@ const scenarios = {
     const tasks = Object.values((await L.read('push_tasks')) || {})
     const t = tasks.find(x => x.kind === 'confirmReminder')
     check(!!t && t.targets.length === 1 && t.targets[0].bookingId === 'bk-wait' && t.targets[0].uid === L.STUDENT, 'нагадування поставлено лише непідтвердженому')
+    noErrors(errs); await p.close()
+  },
+
+  async 'перенесення запису перетягуванням'(browser) {
+    await L.seed(); const d = L.dayPlus(1); const id = await L.seedBooking(d, '10:00'); const errs = []
+    await L.put(`timeslots/${d}/slot1400`, { time: '14:00', available: true }) // вільний слот, куди переносимо
+    const p = await newPage(browser, errs)
+    await login(p)
+    const bb = await p.locator('.slot-base', { hasText: 'Петро' }).first().boundingBox()
+    const r10 = await p.getByText('10:00', { exact: true }).first().boundingBox()
+    const r14 = await p.getByText('14:00', { exact: true }).first().boundingBox()
+    const x = bb.x + bb.width / 2, y = bb.y + bb.height / 2, dy = r14.y - r10.y
+    // утримання 700 мс розблоковує перетягування, далі — плавний рух на 4 години вниз
+    await p.mouse.move(x, y); await p.mouse.down(); await p.waitForTimeout(900)
+    for (let i = 1; i <= 20; i++) { await p.mouse.move(x, y + dy * i / 20); await p.waitForTimeout(30) }
+    await p.waitForTimeout(300); await p.mouse.up(); await p.waitForTimeout(2500)
+    const b = await L.read(`bookings/${L.STUDENT}/${id}`)
+    check(b && b.time === '14:00' && b.date === d && b.status === 'confirmed', 'запис перенесено на 14:00 того ж дня')
+    check(!!b?.rescheduledAt, 'позначено rescheduledAt (видно в Журналі як перенос)')
+    const s10 = await L.read(`timeslots/${d}/slot1000`), s14 = await L.read(`timeslots/${d}/slot1400`)
+    check(!s10 || s10.available !== false, 'старий слот 10:00 звільнено')
+    check(s14 && s14.available === false, 'новий слот 14:00 зайнято')
     noErrors(errs); await p.close()
   },
 

@@ -214,7 +214,8 @@ function buildEvents(data) {
   return evs.sort((a, b) => b.ts - a.ts);
 }
 
-const BY_LABEL = { admin: "адмін", client: "учень" };
+// cancelledBy/createdBy: student і reschedule пише клієнт (db.js), admin — адмінка; client — старі записи
+const BY_LABEL = { admin: "адмін", student: "учень", client: "учень", reschedule: "перенос учнем" };
 
 function EventDetailSheet({ ev, meta, onClose, theme }) {
   const [closing, setClosing] = useState(false);
@@ -331,6 +332,7 @@ export default function JournalView() {
   );
   const [section,    setSection]   = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
+  const [cancelBy, setCancelBy] = useState("all"); // підфільтр скасувань: all | student | admin
   const [detail,     setDetail]    = useState(null);
   const [prevReadAt] = useState(getJournalReadAt);
   const [showMonthCal, setShowMonthCal] = useState(false);
@@ -397,7 +399,9 @@ export default function JournalView() {
 
   const unreadCount = events.filter(e => e.ts > prevReadAt).length;
   const bySection   = section === "admin" ? events.filter(e => e.by === "admin") : events;
-  const filtered    = typeFilter === "all" ? bySection : bySection.filter(e => e.type === typeFilter);
+  const byType      = typeFilter === "all" ? bySection : bySection.filter(e => e.type === typeFilter);
+  const cancelEvs   = bySection.filter(e => e.type === "cancel");
+  const filtered    = typeFilter === "cancel" && cancelBy !== "all" ? byType.filter(e => e.by === cancelBy) : byType;
   const groups      = buildDayGroups(filtered);
 
   return (
@@ -456,6 +460,25 @@ export default function JournalView() {
           );
         })}
       </div>
+
+      {/* Підфільтр скасувань: хто скасував (лише коли вибрано «Скасовано») */}
+      {typeFilter === "cancel" && (
+        <div style={{ display:"flex", gap:6, marginTop:-4, marginBottom:12 }}>
+          {[["all","Усі"],["student","Учнем"],["admin","Адміном"]].map(([id, lbl]) => {
+            const on = cancelBy === id;
+            const n  = id === "all" ? cancelEvs.length : cancelEvs.filter(e => e.by === id).length;
+            return (
+              <button key={id} data-testid={`jcancel-${id}`} onClick={() => setCancelBy(id)} style={{
+                flex:1, padding:"6px 8px", borderRadius:9, cursor:"pointer",
+                fontSize:12, fontWeight:700, fontFamily:"inherit",
+                border:`1px solid ${on ? `color-mix(in srgb,${theme.RED} 45%,transparent)` : BORDER}`,
+                background: on ? `color-mix(in srgb,${theme.RED} 22%,${BG_DEEP})` : "transparent",
+                color: on ? "#fff" : DIM,
+              }}>{lbl} · {n}</button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Empty state */}
       {groups.length === 0 && (
