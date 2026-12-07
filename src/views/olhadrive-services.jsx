@@ -85,6 +85,19 @@ function SlotPreview({ svc, height=80 }) {
   );
 }
 
+// Чип вибору у формі послуги — поза компонентом форми, щоб не створювався заново на кожен рендер
+function FormChip({ label, active, onClick, color }) {
+  const { SURFACE, SURF_HI, DIM, ACCENT, ACC_HI, SO } = useContext(ThemeContext);
+  return (
+    <button onClick={onClick} style={{
+      padding:"7px 14px",borderRadius:12,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,
+      background:active?`linear-gradient(165deg,${color||ACC_HI},${color||ACCENT})`:`linear-gradient(135deg,${SURF_HI},${SURFACE})`,
+      color:active?"#fff":DIM,
+      boxShadow:active?`inset 1px 1px 0 rgba(255,255,255,0.25)`:SO,
+    }}>{label}</button>
+  );
+}
+
 // ─── SERVICE FORM MODAL ──────────────────────────────────────────
 function ServiceFormModal({ svc, onSave, onClose }) {
   useBackClose(true, onClose); // «Назад» закриває вікно
@@ -103,14 +116,6 @@ function ServiceFormModal({ svc, onSave, onClose }) {
   const upd = (k,v) => setForm(f=>({...f,[k]:v}));
   const accentColor = PALETTE.find(p=>p.id===form.colorId)?.color || theme.GREEN;
 
-  const Chip = ({label,active,onClick,color})=>(
-    <button onClick={onClick} style={{
-      padding:"7px 14px",borderRadius:12,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,
-      background:active?`linear-gradient(165deg,${color||ACC_HI},${color||ACCENT})`:`linear-gradient(135deg,${SURF_HI},${SURFACE})`,
-      color:active?"#fff":DIM,
-      boxShadow:active?`inset 1px 1px 0 rgba(255,255,255,0.25)`:SO,
-    }}>{label}</button>
-  );
 
   return (
     <div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:100,display:"flex",alignItems:"flex-end",backdropFilter:"blur(8px)"}}>
@@ -155,8 +160,8 @@ function ServiceFormModal({ svc, onSave, onClose }) {
         <div style={{marginBottom:14}}>
           <div style={{fontSize:11,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:8}}>ТИП</div>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
-            <Chip label="🏫 Автошкола" active={form.type==="school"}  onClick={()=>upd("type","school")} />
-            <Chip label="🚗 Приватний" active={form.type==="private"} onClick={()=>upd("type","private")}/>
+            <FormChip label="🏫 Автошкола" active={form.type==="school"}  onClick={()=>upd("type","school")} />
+            <FormChip label="🚗 Приватний" active={form.type==="private"} onClick={()=>upd("type","private")}/>
           </div>
         </div>
 

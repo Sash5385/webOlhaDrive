@@ -36,3 +36,9 @@ jobs:
 
       - name: Availability unit tests
         run: npm run test:unit
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: ESLint (межа помилок у src)
+        run: npm run lint:budget

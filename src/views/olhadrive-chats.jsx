@@ -296,7 +296,7 @@ ${FOG?`
 
   useEffect(() => {
     const pending = localStorage.getItem("olhadrive-free-slot");
-    if (pending) { try { const {msg,time}=JSON.parse(pending); if(msg) applyFreeSlotBroadcast(msg,time); } catch{} }
+    if (pending) { try { const {msg,time}=JSON.parse(pending); if(msg) applyFreeSlotBroadcast(msg,time); } catch { /* пошкоджений запис — ігноруємо */ } }
     const handler = e => { const {msg,time}=e.detail||{}; if(msg) applyFreeSlotBroadcast(msg,time); };
     window.addEventListener("olhadrive-free-slot", handler);
     return () => window.removeEventListener("olhadrive-free-slot", handler);

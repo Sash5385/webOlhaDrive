@@ -66,6 +66,12 @@ const scenarios = {
     check(b && b.status === 'cancelled', 'запис скасовано адміном')
     const slot = await L.read(`timeslots/${d}/slot1000`)
     check(!slot || slot.available !== false, 'слот 10:00 звільнено')
+    // Журнал: скасування з позначкою, хто скасував
+    await p.getByRole('button', { name: 'Журнал' }).first().click()
+    const [y, m, dd] = d.split('-')
+    const row = p.getByText(`✕ Скасовано · ${dd}.${m}.${y} 10:00`).first()
+    await row.waitFor({ timeout: 5000 }).catch(() => {})
+    check(await row.isVisible() && /адмін/.test(await row.innerText()), 'Журнал: «Скасовано … адмін»')
     noErrors(errs); await p.close()
   },
 
@@ -142,6 +148,11 @@ const scenarios = {
     await p.getByRole('button', { name: 'Видалити подію' }).click({ timeout: 5000 })
     await p.waitForTimeout(1200)
     check(!(await L.read('bookings/personal')), 'подію видалено з картки перегляду')
+    // Журнал не показує особисті події (регресію «огризка» ловить перевірка БД вище)
+    await p.getByRole('button', { name: 'Журнал' }).first().click()
+    await p.getByText('Всі записи').first().waitFor({ timeout: 5000 })
+    await p.waitForTimeout(800)
+    check(!/Лікар/.test(await p.locator('body').innerText()), 'Журнал не показує особисту подію')
     noErrors(errs); await p.close()
   },
 }
