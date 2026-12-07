@@ -8354,4 +8354,5 @@ function PersonalEventModal({ data, onClose, onConfirm }) {
   );
 }
 
-export { ScheduleView, SettingsView, MonthCalendarSheet };
+// NewBookingModal, DEFAULT_SETTINGS — також для тестової сторінки dev.html
+export { ScheduleView, SettingsView, MonthCalendarSheet, NewBookingModal, DEFAULT_SETTINGS };
