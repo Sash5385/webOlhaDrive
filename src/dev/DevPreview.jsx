@@ -6,10 +6,10 @@ import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ThemeContext, getTheme } from "../theme.js";
 import { FOG_STYLE } from "../uiStyles";
-import { DEFAULT_SETTINGS, NewBookingModal } from "../views/olhadrive-admin-v5.jsx";
+import NewBookingModal from "../views/NewBookingModal.jsx";
 import StudentsView from "../views/olhadrive-students.jsx";
 import SettingsView from "../views/olhadrive-settings.jsx";
-import { BottomNav } from "../App.jsx";
+import { BottomNav, DEFAULT_SETTINGS } from "../App.jsx";
 
 const q = new URLSearchParams(location.search);
 const scene = q.get("scene") || "booking";

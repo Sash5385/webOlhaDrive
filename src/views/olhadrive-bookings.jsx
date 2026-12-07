@@ -43,7 +43,7 @@ function QueueOfferModal({ cancelledBk, waiting, queueMode, onInvite, onClose, s
         width:"100%",maxWidth:520,margin:"0 auto",
         background:`linear-gradient(180deg,${SURFACE},${BG})`,
         borderRadius:"24px 24px 0 0",padding:"20px 18px 36px", paddingBottom:"calc(36px + env(safe-area-inset-bottom, 0px))" }}>
-        <button onClick={onClose} style={{
+        <button aria-label="Закрити" onClick={onClose} style={{
           position:"absolute",top:10,right:12,zIndex:5,
           width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
           background:"rgba(239,68,68,0.18)",color:"#ef4444",
@@ -359,7 +359,7 @@ textarea{color-scheme:dark}
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={FAINT} strokeWidth="2.2" strokeLinecap="round" style={{flexShrink:0}}><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                 <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Пошук за ім'ям або телефоном…"
                   style={{flex:1,background:"transparent",border:"none",outline:"none",color:TEXT,padding:"9px 0",fontSize:13,minWidth:0,fontFamily:"inherit"}}/>
-                {search && <button onClick={()=>setSearch("")} style={{background:"none",border:"none",cursor:"pointer",color:FAINT,fontSize:16,padding:0,lineHeight:1}}>×</button>}
+                {search && <button aria-label="Очистити пошук" onClick={()=>setSearch("")} style={{background:"none",border:"none",cursor:"pointer",color:FAINT,fontSize:16,padding:0,lineHeight:1}}>×</button>}
               </div>
               <div style={{display:"flex",gap:7,flexWrap:"wrap"}}>
                 {[["all","Усі"],["pending","Очікує"],["confirmed","Підтверджено"],["completed","Завершено"]].map(([id,label])=>(

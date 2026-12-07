@@ -583,7 +583,9 @@ function TopBar({ tab, onChange, settings, setSettings }) {
 
 const INITIAL_BOOKINGS = [];
 
-const DEFAULT_SETTINGS = {
+// export — також для тестової сторінки dev.html
+// eslint-disable-next-line react-refresh/only-export-components
+export const DEFAULT_SETTINGS = {
   profile: { name:"Олександр", phone:"+380989225442", address:"Київ", experience:8, photo:null },
   workStart:7, workEnd:20, weekends:[6], daysShown:6, snapMin:30, slotCreateStep:30, hourHeightPx:60, autoHourHeight:false,
   lunchEnabled:true, lunchStart:12, lunchEnd:13, customBlocks:[], pendingEnabled:false, lockPastBookings:false, uiFog:true,

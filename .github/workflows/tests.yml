@@ -33,3 +33,6 @@ jobs:
 
       - name: Slot reconcile tests
         run: node --test functions/slotReconcile.test.js
+
+      - name: Availability unit tests
+        run: npm run test:unit
