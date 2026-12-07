@@ -101,3 +101,5 @@ export const computeBookingPrice = (b, servicesList) => {
   const discount = (b.discount || 0) * (b.durMin / 60);
   return Math.max(0, Math.round(basePrice + (b.surcharge || 0) - discount));
 };
+
+export const fmtDur = (m) => { const h=Math.floor(m/60),min=m%60; return h===0?`${min}хв`:min===0?`${h}год`:`${h}год ${min}хв`; };
