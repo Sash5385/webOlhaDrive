@@ -458,14 +458,14 @@ select{color-scheme:${isKava?"light":"dark"}}
   ];
   const updReminder = (idx, patch) => upd("autoReminders", reminders.map((r,i)=>i===idx?{...r,...patch}:r));
 
-  // null = список розділів; id = відкритий розділ (кнопка «‹» повертає до списку)
-  const [active, setActive] = useState(null);
+  // Активна група; кнопки груп — у шапці застосунку (TopBar, слот topbar-settings-portal)
+  const [active, setActive] = useState("g_sched");
   const [showHint, setShowHint] = useState(false);
   const switchSection = (id) => { setActive(id); setShowHint(false); };
   // Розгорнуті розділи всередині групи (за замовчуванням — перший розділ групи)
   const [openSecs, setOpenSecs] = useState({});
-  // «Назад» з розділу повертає до списку налаштувань
-  useBackClose(!!active, () => switchSection(null));
+  const [topSlot, setTopSlot] = useState(null);
+  useEffect(() => { setTopSlot(document.getElementById("topbar-settings-portal")); }, []);
   const license = useLicense();
 
   // ── відгуки учнів ────────────────────────────────────────────
@@ -1145,11 +1145,6 @@ select{color-scheme:${isKava?"light":"dark"}}
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
               {activeSec ? (
                 <div style={{display:"flex",alignItems:"center",gap:8,minWidth:0}}>
-                  <button onClick={()=>switchSection(null)} aria-label="Назад до налаштувань" style={{
-                    width:32,height:32,borderRadius:9,border:"none",cursor:"pointer",flexShrink:0,
-                    background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,boxShadow:SO,
-                    color:TEXT,fontSize:20,fontWeight:800,lineHeight:1,fontFamily:"inherit",
-                  }}>‹</button>
                   <div style={{fontSize:15,fontWeight:800,color:activeSec.color,display:"flex",alignItems:"center",gap:8,minWidth:0}}>
                     <SecIcon id={activeSec.icon} color={activeSec.color} active isKava={isKava} size={24}/>
                     <span style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{activeSec.title}</span>
@@ -1187,36 +1182,37 @@ select{color-scheme:${isKava?"light":"dark"}}
                       {open && renderSection(id)}
                     </div>
                   );
-                })) : (
-              <div style={{display:"flex",flexDirection:"column",gap:6}}>
-                {GROUPS.map(sec => {
-                  const extra = sec.id === "g_service"
-                    ? [freshErrors > 0 && { t: String(freshErrors), c: RED }, backup?.status && backup.status.ok === false && { t: "бекап", c: RED }].filter(Boolean)
-                    : [];
-                  return (
-                    <button key={sec.id} onClick={()=>switchSection(sec.id)} style={{
-                      display:"flex",alignItems:"center",gap:12,padding:"10px 12px",borderRadius:12,
-                      border:"none",cursor:"pointer",fontFamily:"inherit",textAlign:"left",
-                      background:SURF_LO,boxShadow:SI,
-                    }}>
-                      <SecIcon id={sec.icon} color={sec.color} active isKava={isKava} size={32}/>
-                      <span style={{flex:1,minWidth:0}}>
-                        <span style={{display:"block",fontSize:15,fontWeight:700,color:TEXT}}>{sec.title}</span>
-                        <span style={{display:"block",fontSize:11,color:DIM,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{sec.sections.map(id => SECTIONS.find(x => x.id === id)?.label).join(" · ")}</span>
-                      </span>
-                      {extra.map(x => <span key={x.t} style={{fontSize:12,fontWeight:800,color:"#fff",background:x.c,borderRadius:9,padding:"1px 7px"}}>{x.t}</span>)}
-                      <span style={{fontSize:20,color:DIM,lineHeight:1}}>›</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+                })) : null}
             <MosaicOverlay phase={mosaicPhase} tileColor={SURFACE}/>
           </div>
         </div>
 
-        {/* Розділи — списком (раніше друга пігулка над навбаром займала екран) */}
       </div>
+
+      {topSlot && createPortal(
+        <div style={{display:"flex",alignItems:"center",gap:4,minWidth:0,flex:1}}>
+          {GROUPS.map(sec => {
+            const isActive = active === sec.id;
+            // Сервіс: червона крапка, якщо є свіжі помилки або впав бекап
+            const alert = sec.id === "g_service" && (freshErrors > 0 || (backup?.status && backup.status.ok === false));
+            return (
+              <button key={sec.id} onClick={()=>switchSection(sec.id)} title={sec.title} aria-label={sec.title} style={{
+                flex: isActive ? "0 1 auto" : "0 0 auto", minWidth:0, height:32,
+                padding: isActive ? "0 10px 0 3px" : 3,
+                background: isActive ? `color-mix(in srgb, ${GREEN} 18%, transparent)` : "transparent",
+                border:"none", cursor:"pointer", borderRadius:11,
+                display:"flex", alignItems:"center", gap:6,
+                position:"relative", fontFamily:"inherit",
+              }}>
+                <SecIcon id={sec.icon} color={sec.color} active={isActive} isKava={isKava} size={26}/>
+                {isActive && <span style={{fontSize:12,fontWeight:800,color:GREEN,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",minWidth:0}}>{sec.title}</span>}
+                {alert && <span style={{position:"absolute",top:1,left:22,width:8,height:8,borderRadius:"50%",background:RED,boxShadow:`0 0 6px ${RED}`}}/>}
+              </button>
+            );
+          })}
+        </div>,
+        topSlot
+      )}
 
 
       {installPrompt && !installed && (
