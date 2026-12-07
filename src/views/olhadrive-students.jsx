@@ -408,7 +408,7 @@ function TrainerRuns({ runs }) {
 }
 
 function StudentDetailSheet({ s, onClose, onUpdate, onDelete, onBlock, onRemoveBadge, autoOpenHistory, slotColor, autoColors, onColorChange }) {
-  const { BG_DEEP, SURF_HI, SURFACE, BORDER, TEXT, DIM, FAINT, ACCENT, ACC_HI, GREEN, BLUE, GOLD, RED, SO, SI, SHEET } = useContext(ThemeContext);
+  const { BG_DEEP, SURF_HI, SURFACE, BORDER, TEXT, DIM, FAINT, GREEN, BLUE, GOLD, RED, SO, SI, SHEET } = useContext(ThemeContext);
   const { shade, glow, ink } = useFX();
   const [closing,      setClosing]     = useState(false);
   const [colorOpen, setColorOpen] = useState(false);
@@ -930,7 +930,7 @@ function StudentDetailSheet({ s, onClose, onUpdate, onDelete, onBlock, onRemoveB
 
 // ─── MAIN ────────────────────────────────────────────────────────
 export default function StudentsView({ studentJump, onStudentJumpHandled, bookings=[], settings, newStudentReq, onNewStudentHandled } = {}) {
-  const { BG_DEEP, SURFACE, SURF_HI, BORDER, TEXT, DIM, FAINT, ACCENT, ACC_HI, GREEN, BLUE, SO, SI } = useContext(ThemeContext);
+  const { BG_DEEP, SURFACE, SURF_HI, TEXT, DIM, FAINT, ACCENT, ACC_HI, SO, SI } = useContext(ThemeContext);
   const { ink } = useFX();
 
   const css = `

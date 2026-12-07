@@ -5,7 +5,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'dist-e2e']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [
@@ -17,5 +17,19 @@ export default defineConfig([
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
+  },
+  // Node: Cloud Functions (CommonJS), конфіги, тестові скрипти
+  {
+    files: ['functions/**/*.js', '**/*.cjs'],
+    languageOptions: { globals: globals.node, sourceType: 'commonjs' },
+  },
+  {
+    files: ['vite.config.js', 'scripts/**/*.js'],
+    languageOptions: { globals: globals.node },
+  },
+  // Service worker push-повідомлень (firebase підключається через importScripts)
+  {
+    files: ['public/*-sw.js'],
+    languageOptions: { globals: { ...globals.serviceworker, firebase: 'readonly' } },
   },
 ])

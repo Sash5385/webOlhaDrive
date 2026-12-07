@@ -18,7 +18,7 @@ const DAY_NAMES = ["Пн","Вт","Ср","Чт","Пт","Сб","Нд"];
 // ─── MODULE-LEVEL ATOMS (stable references → no remount on settings change) ───
 
 function Toggle({ on, onChange, color }) {
-  const { ACC_HI, ACCENT, SURF_LO, BG_DEEP, SI } = useContext(ThemeContext);
+  const { ACCENT, SURF_LO, BG_DEEP, SI } = useContext(ThemeContext);
   const { shade } = useFX();
   const c = color || ACCENT;
   return (
@@ -282,7 +282,7 @@ function daySlotStarts(d) {
 
 function WeekScheduleEditor({ weekSchedule, updDay, setWeek, step = 5, setStep }) {
   const PK = plaqueInk(useContext(ThemeContext));
-  const { BG_DEEP, SURF_HI, SURFACE, TEXT, DIM, FAINT, GREEN, RED, GOLD, ACCENT, SI, SO } = useContext(ThemeContext);
+  const { BG_DEEP, SURF_HI, SURFACE, TEXT, DIM, FAINT, GREEN, RED, GOLD, ACCENT, SO } = useContext(ThemeContext);
   const [sel, setSel] = useState(0);
   const day = weekSchedule[sel];
   const lS = day.lunchStart ?? 12, lE = day.lunchEnd ?? 13;
@@ -1203,7 +1203,7 @@ select{color-scheme:${isKava?"light":"dark"}}
 }
 
 function PushDiag() {
-  const { BG_DEEP, SURF_HI, SURFACE, BORDER, TEXT, DIM, FAINT, GREEN, RED, GOLD, BLUE, SO, SI } = useContext(ThemeContext);
+  const { BG_DEEP, DIM, GREEN, RED, GOLD, SO, SI } = useContext(ThemeContext);
   const [status, setStatus] = useState(null);
 
   async function testLocal() {

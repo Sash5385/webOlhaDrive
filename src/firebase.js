@@ -4,11 +4,12 @@ import { getDatabase, ref, set } from "firebase/database";
 import { getMessaging, getToken, onMessage } from "firebase/messaging";
 import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
 
+// VITE_FIREBASE_* перевизначають конфіг лише для e2e-збірки (емулятор БД); у проді змінні не задані.
 const firebaseConfig = {
-  apiKey: "AIzaSyCkkR95_vT4sYJBxwPeDT4bfkO-E7PVXe0",
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyCkkR95_vT4sYJBxwPeDT4bfkO-E7PVXe0",
   authDomain: "olhadrive-booking.firebaseapp.com",
-  databaseURL: "https://olhadrive-booking-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "olhadrive-booking",
+  databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL || "https://olhadrive-booking-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "olhadrive-booking",
   storageBucket: "olhadrive-booking.firebasestorage.app",
   messagingSenderId: "956727837484",
   appId: "1:956727837484:web:3ca5f08dbeaa6368b02289"
@@ -82,7 +83,7 @@ export async function registerAdminFCM() {
           })
         })
       }
-    } catch (_) {
+    } catch {
       swReg = undefined
     }
     console.log("FCM SW scope:", swReg?.scope);

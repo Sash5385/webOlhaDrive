@@ -243,7 +243,7 @@ function Toggle({ on, onChange }) {
 // ═══════════════════════════════════════════════════════════════
 function BroadcastModal({ initialDate, initialSlot, onClose }) {
   useBackClose(true, onClose); // «Назад» закриває вікно
-  const { BG_DEEP, SURFACE, SURF_LO, BORDER, TEXT, DIM, FAINT, ACCENT, ACC_HI, SO, SI, GLOW, SHADE, INK } = useContext(ThemeContext);
+  const { BG_DEEP, SURF_LO, BORDER, TEXT, DIM, SI, GLOW, SHADE, INK } = useContext(ThemeContext);
   const glow = a => `rgba(${GLOW},${a})`, shade = a => `rgba(${SHADE},${a})`, ink = a => `rgba(${INK},${a})`;
   const SHADOW_IN = SI;
 
@@ -385,7 +385,7 @@ function BroadcastModal({ initialDate, initialSlot, onClose }) {
 // ═══════════════════════════════════════════════════════════════
 function MonthCalendarSheet({ bookings, onClose, onPickDate }) {
   useBackClose(true, onClose); // «Назад» закриває вікно
-  const { BG, BG_DEEP, SURFACE, SURF_HI, TEXT, DIM, FAINT, GOLD, GREEN, BLUE, RED, FOG } = useContext(ThemeContext);
+  const { BG, BG_DEEP, SURF_HI, TEXT, DIM, FAINT, GOLD, GREEN, BLUE, RED, FOG } = useContext(ThemeContext);
   const { glow, shade, ink } = useFX();
   const isLight = !FOG && BG_DEEP !== "#161719";
   const [closing, setClosing] = useState(false);
@@ -691,13 +691,13 @@ function DayNotesModal({ dateStr, dayLabel, dayNum, dayMonth, note, settings, on
         await update(ref(db, `dayNotes/${dateStr}`), { notes: notesOut, updatedAt: Date.now() });
       }
       _close();
-    } catch (e) { /* ignore */ } finally { setSaving(false); }
+    } catch { /* ignore */ } finally { setSaving(false); }
   };
 
   const handleDelete = async () => {
     setSaving(true);
     try { await remove(ref(db, `dayNotes/${dateStr}`)); _close(); }
-    catch (e) { /* ignore */ } finally { setSaving(false); }
+    catch { /* ignore */ } finally { setSaving(false); }
   };
 
   const hasAnyNote = !!note;
@@ -973,7 +973,7 @@ function LessonRatePanel({ b, cx, cy, title, onSave, onClose }) {
 }
 
 function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bookings, setBookings, activeDragIds, navTo, slotExistsRef, openSlotsRef, jumpTarget, setJumpTarget, onViewStudent, newBookingReq, onNewBookingHandled }) {
-  const { BG, BG_DEEP, SURFACE, SURF_HI, SURF_LO, BORDER, TEXT, DIM, FAINT, ACCENT, BLUE, GREEN, GOLD, RED, SO, STRIPE_A, STRIPE_B, FOG } = useContext(ThemeContext);
+  const { BG, BG_DEEP, SURFACE, SURF_HI, SURF_LO, BORDER, TEXT, DIM, FAINT, BLUE, GREEN, GOLD, RED, SO, STRIPE_A, STRIPE_B, FOG } = useContext(ThemeContext);
   const isLight = !FOG && BG !== "#1c1d21";
   const { glow, shade, ink } = useFX();
   const GRID_H  = isLight ? "rgba(0,0,0,0.09)"   : "rgba(255,255,255,0.07)";
@@ -4456,7 +4456,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
 // ═══════════════════════════════════════════════════════════════
 function CreateSlotSheet({ data, settings, onClose }) {
   useBackClose(true, onClose); // «Назад» закриває вікно
-  const { BG_DEEP, BORDER, TEXT, DIM, FAINT, GREEN } = useContext(ThemeContext);
+  const { BG_DEEP, TEXT, DIM, FAINT, GREEN } = useContext(ThemeContext);
   const { glow, shade } = useFX();
   const TEXT_DIM = DIM, TEXT_FAINT = FAINT;
   const slotStep = settings.slotCreateStep || 30;

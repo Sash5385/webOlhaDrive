@@ -314,7 +314,7 @@ function DeleteConfirm({ svc, onConfirm, onArchive, onClose }) {
 // ─── SERVICE CARD ────────────────────────────────────────────────
 function ServiceCard({ svc, isDragging, onEdit, onToggle, onDelete, dragHandleProps }) {
   const theme = useContext(ThemeContext);
-  const { BORDER, TEXT, DIM, FAINT, ACCENT, GREEN, BLUE, GOLD, RED, SO } = theme;
+  const { BORDER, TEXT, DIM, FAINT, GREEN, BLUE, GOLD, RED } = theme;
   const Ic = makeIc(theme);
   const PALETTE = makePalette(theme);
   const CATEGORIES = makeCategories(theme);
@@ -510,7 +510,7 @@ function useDragReorder(items, setItems) {
 // ─── MAIN ────────────────────────────────────────────────────────
 export default function ServicesView() {
   const theme = useContext(ThemeContext);
-  const { SURFACE, BG, SURF_HI, SURF_LO, TEXT, DIM, FAINT, ACCENT, ACC_HI, GREEN, SO } = theme;
+  const { SURFACE, SURF_HI, TEXT, DIM, FAINT, ACCENT, ACC_HI, SO } = theme;
   const Ic = makeIc(theme);
 
   const css = `
