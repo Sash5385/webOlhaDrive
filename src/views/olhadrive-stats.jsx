@@ -454,7 +454,7 @@ export default function StatsView() {
         {/* ── CALENDAR (завжди відкритий — швидкий вибір місяця/тижня/дня) ── */}
         <Card className="fu" style={{padding:"12px",...glass}}>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:9}}>
-            <button onClick={()=>calGoMonth(-1)} style={{
+            <button aria-label="Попередній місяць" onClick={()=>calGoMonth(-1)} style={{
               width:FOG?36:34,height:FOG?36:34,borderRadius:FOG?99:9,border:FOG?`1px solid ${BORDER}`:"none",cursor:"pointer",fontFamily:"inherit",
               background:SURF_HI,color:DIM,fontSize:18,fontWeight:700,lineHeight:1,
             }}>‹</button>
@@ -462,7 +462,7 @@ export default function StatsView() {
               border:"none",cursor:"pointer",fontFamily:"inherit",background:"transparent",
               fontSize:13,fontWeight:800,color:TEXT,textTransform:"capitalize",padding:"4px 10px",borderRadius:8,
             }}>{calMonthLabel}</button>
-            <button onClick={()=>calGoMonth(1)} style={{
+            <button aria-label="Наступний місяць" onClick={()=>calGoMonth(1)} style={{
               width:FOG?36:34,height:FOG?36:34,borderRadius:FOG?99:9,border:FOG?`1px solid ${BORDER}`:"none",cursor:"pointer",fontFamily:"inherit",
               background:SURF_HI,color:DIM,fontSize:18,fontWeight:700,lineHeight:1,
             }}>›</button>
@@ -516,7 +516,7 @@ export default function StatsView() {
               <div style={{flex:1,textAlign:"center",fontSize:FOG?11:10.5,fontWeight:700,color:ACCENT,background:`${ACCENT}1a`,borderRadius:8,padding:"6px 8px",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
                 {selectedStrips.map(([s,e])=> s===e ? fmtDM(s) : `${fmtDM(s)}–${fmtDM(e)}`).join(", ")}
               </div>
-              <button onClick={calClearSelection} title="Скинути вибір" style={{
+              <button aria-label="Скинути вибір" onClick={calClearSelection} title="Скинути вибір" style={{
                 flexShrink:0, padding:"6px 9px", borderRadius:8, border:"none", cursor:"pointer", fontFamily:"inherit",
                 background:SURF_HI, color:FAINT, fontSize:FOG?11:10.5, fontWeight:700,
               }}>✕</button>
@@ -579,7 +579,7 @@ export default function StatsView() {
                 padding:"8px 14px",borderRadius:9,border:"none",cursor:"pointer",fontFamily:"inherit",fontSize:13,fontWeight:700,
                 background:`linear-gradient(145deg,${GOLD}44,${GOLD}22)`,color:GOLD,
               }}>OK</button>
-              <button onClick={()=>setEditingGoal(false)} style={{
+              <button aria-label="Закрити" onClick={()=>setEditingGoal(false)} style={{
                 padding:"8px 10px",borderRadius:9,border:"none",cursor:"pointer",fontFamily:"inherit",fontSize:13,
                 background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:FAINT,
               }}>✕</button>

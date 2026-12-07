@@ -636,7 +636,7 @@ function BroadcastModal({ initialDate, initialSlot, onClose }) {
             animation: closing
               ? `_br-down 0.26s ease-in forwards`
               : `_br-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`, paddingBottom:"calc(0px + env(safe-area-inset-bottom, 0px))" }}>
-          <button onClick={_close} style={{
+          <button aria-label="Закрити" onClick={_close} style={{
             position:"absolute",top:10,right:12,zIndex:5,
             width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
             background:"rgba(239,68,68,0.18)",color:"#ef4444",
@@ -857,7 +857,7 @@ function MonthCalendarSheet({ bookings, onClose, onPickDate }) {
             animation: closing ? `_mc-down 0.26s ease-in forwards` : `_mc-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`,
             paddingBottom:"env(safe-area-inset-bottom, 0px)",
           }}>
-          <button onClick={close} style={{
+          <button aria-label="Закрити" onClick={close} style={{
             position:"absolute", top:10, right:12, zIndex:5,
             width:26, height:26, borderRadius:8, border:"none", cursor:"pointer",
             background:"rgba(239,68,68,0.18)", color:"#ef4444",
@@ -868,13 +868,13 @@ function MonthCalendarSheet({ bookings, onClose, onPickDate }) {
           <div style={{padding:"14px 16px 6px"}} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
             <div style={{width:38, height:4, borderRadius:2, background:ink(0.1), margin:"0 auto 14px"}}/>
             <div style={{display:"flex", alignItems:"center", justifyContent:"center", gap:14, marginBottom:14}}>
-              <button onClick={()=>goMonth(-1)} style={{
+              <button aria-label="Попередній місяць" onClick={()=>goMonth(-1)} style={{
                 width:30, height:30, borderRadius:9, border:"none", cursor:"pointer",
                 background:ink(0.06), color:TEXT, fontSize:16, fontWeight:800,
                 display:"flex", alignItems:"center", justifyContent:"center",
               }}>‹</button>
               <div style={{fontSize:15, fontWeight:800, color:TEXT, textTransform:"capitalize", minWidth:150, textAlign:"center"}}>{monthLabel}</div>
-              <button onClick={()=>goMonth(1)} style={{
+              <button aria-label="Наступний місяць" onClick={()=>goMonth(1)} style={{
                 width:30, height:30, borderRadius:9, border:"none", cursor:"pointer",
                 background:ink(0.06), color:TEXT, fontSize:16, fontWeight:800,
                 display:"flex", alignItems:"center", justifyContent:"center",
@@ -1076,7 +1076,7 @@ function DayNotesModal({ dateStr, dayLabel, dayNum, dayMonth, note, settings, on
                 <div key={h} style={{display:"flex",alignItems:"center",gap:8}}>
                   {isEditing ? (
                     <div style={{display:"flex",alignItems:"center",gap:3,flexShrink:0}}>
-                      <button onClick={()=>setRow(h,{startMin:clampMin(r.startMin-60)})} style={{
+                      <button aria-label="Зменшити час" onClick={()=>setRow(h,{startMin:clampMin(r.startMin-60)})} style={{
                         width:18,height:22,borderRadius:5,border:"none",cursor:"pointer",fontFamily:"inherit",
                         background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:DIM,fontSize:12,fontWeight:800,
                         display:"flex",alignItems:"center",justifyContent:"center",padding:0,
@@ -1084,13 +1084,13 @@ function DayNotesModal({ dateStr, dayLabel, dayNum, dayMonth, note, settings, on
                       <div style={{width:24,textAlign:"center",fontSize:11,fontWeight:800,color:TEXT,fontVariantNumeric:"tabular-nums"}}>
                         {String(Math.floor(r.startMin/60)).padStart(2,"0")}
                       </div>
-                      <button onClick={()=>setRow(h,{startMin:clampMin(r.startMin+60)})} style={{
+                      <button aria-label="Збільшити час" onClick={()=>setRow(h,{startMin:clampMin(r.startMin+60)})} style={{
                         width:18,height:22,borderRadius:5,border:"none",cursor:"pointer",fontFamily:"inherit",
                         background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:DIM,fontSize:12,fontWeight:800,
                         display:"flex",alignItems:"center",justifyContent:"center",padding:0,
                       }}>+</button>
                       <span style={{color:FAINT,fontSize:10}}>:</span>
-                      <button onClick={()=>setRow(h,{startMin:clampMin(r.startMin-1)})} style={{
+                      <button aria-label="Зменшити час" onClick={()=>setRow(h,{startMin:clampMin(r.startMin-1)})} style={{
                         width:18,height:22,borderRadius:5,border:"none",cursor:"pointer",fontFamily:"inherit",
                         background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:DIM,fontSize:12,fontWeight:800,
                         display:"flex",alignItems:"center",justifyContent:"center",padding:0,
@@ -1098,7 +1098,7 @@ function DayNotesModal({ dateStr, dayLabel, dayNum, dayMonth, note, settings, on
                       <div style={{width:24,textAlign:"center",fontSize:11,fontWeight:800,color:TEXT,fontVariantNumeric:"tabular-nums"}}>
                         {String(r.startMin%60).padStart(2,"0")}
                       </div>
-                      <button onClick={()=>setRow(h,{startMin:clampMin(r.startMin+1)})} style={{
+                      <button aria-label="Збільшити час" onClick={()=>setRow(h,{startMin:clampMin(r.startMin+1)})} style={{
                         width:18,height:22,borderRadius:5,border:"none",cursor:"pointer",fontFamily:"inherit",
                         background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:DIM,fontSize:12,fontWeight:800,
                         display:"flex",alignItems:"center",justifyContent:"center",padding:0,
@@ -4632,7 +4632,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
                 display:"flex",flexDirection:"column",overflow:"hidden",
                 pointerEvents: blockModalClosing ? "none" : undefined,
                 animation: blockModalClosing ? `_bl-down 0.26s ease-in forwards` : `_bl-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`, paddingBottom:"calc(0px + env(safe-area-inset-bottom, 0px))" }}>
-              <button onClick={_closeBlock} style={{
+              <button aria-label="Закрити" onClick={_closeBlock} style={{
                 position:"absolute",top:10,right:12,zIndex:5,
                 width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
                 background:"rgba(239,68,68,0.18)",color:"#ef4444",
@@ -4806,7 +4806,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
                   ? `_ltm-sc-sheet 0.38s ease-in forwards`
                   : `_ltm-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`, paddingBottom:"calc(32px + env(safe-area-inset-bottom, 0px))" }}>
             {!_anyClose && (
-              <button onClick={_closeLtm} style={{
+              <button aria-label="Закрити" onClick={_closeLtm} style={{
                 position:"absolute",top:10,right:12,zIndex:5,
                 width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
                 background:"rgba(239,68,68,0.18)",color:"#ef4444",
@@ -4953,7 +4953,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
               animation: slotClosing
                 ? `_so-down 0.26s ease-in forwards`
                 : `_so-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`, paddingBottom:"calc(0px + env(safe-area-inset-bottom, 0px))" }}>
-            <button onClick={_closeSO} style={{
+            <button aria-label="Закрити" onClick={_closeSO} style={{
               position:"absolute",top:10,right:12,zIndex:5,
               width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
               background:"rgba(239,68,68,0.18)",color:"#ef4444",
@@ -5119,7 +5119,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
                     );
                   })}
                   {_so.slot?.surcharge != null && (
-                    <button onClick={()=>{ applySlotOption(_so.dateStr, fmtTime(_soSelMin), "surcharge_remove"); setSurchargeEditing(false); }} style={{
+                    <button aria-label="Видалити" onClick={()=>{ applySlotOption(_so.dateStr, fmtTime(_soSelMin), "surcharge_remove"); setSurchargeEditing(false); }} style={{
                       padding:"9px 12px",borderRadius:20,border:"none",cursor:"pointer",fontFamily:"inherit",
                       background:"rgba(239,68,68,0.12)",color:"#f87171",fontSize:13,fontWeight:700,
                     }}>×</button>
@@ -5196,7 +5196,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
                 display:"flex",flexDirection:"column",overflow:"hidden",
                 pointerEvents: vipSlotModalClosing ? "none" : undefined,
                 animation: vipSlotModalClosing ? `_vip-down 0.26s ease-in forwards` : `_vip-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`, paddingBottom:"calc(0px + env(safe-area-inset-bottom, 0px))" }}>
-              <button onClick={_closeVip} style={{
+              <button aria-label="Закрити" onClick={_closeVip} style={{
                 position:"absolute",top:10,right:12,zIndex:5,
                 width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
                 background:"rgba(239,68,68,0.18)",color:"#ef4444",
@@ -5589,7 +5589,7 @@ function CreateSlotSheet({ data, settings, onClose }) {
             overflow:"hidden",
             pointerEvents: closing ? "none" : undefined,
             animation: closing ? `_cs-down 0.26s ease-in forwards` : `_cs-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`, paddingBottom:"calc(0px + env(safe-area-inset-bottom, 0px))" }}>
-          <button onClick={_close} style={{
+          <button aria-label="Закрити" onClick={_close} style={{
             position:"absolute",top:10,right:12,zIndex:5,
             width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
             background:"rgba(239,68,68,0.18)",color:"#ef4444",
@@ -5651,11 +5651,11 @@ function DurPicker({ value, onChange, dark, min = 15, max = 480 }) {
   });
   return (
     <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
-      <button type="button" onClick={()=>set(value - 15)} style={{...pill(false),flex:"0 0 auto",minWidth:40,fontSize:16,fontWeight:800}}>−</button>
+      <button aria-label="Зменшити" type="button" onClick={()=>set(value - 15)} style={{...pill(false),flex:"0 0 auto",minWidth:40,fontSize:16,fontWeight:800}}>−</button>
       {PRESETS.map(m => (
         <button type="button" key={m} onClick={()=>set(m)} style={pill(value === m)}>{m}</button>
       ))}
-      <button type="button" onClick={()=>set(value + 15)} style={{...pill(false),flex:"0 0 auto",minWidth:40,fontSize:16,fontWeight:800}}>+</button>
+      <button aria-label="Збільшити" type="button" onClick={()=>set(value + 15)} style={{...pill(false),flex:"0 0 auto",minWidth:40,fontSize:16,fontWeight:800}}>+</button>
       {!PRESETS.includes(value) && (
         <div style={{...pill(true),flex:"0 0 auto",cursor:"default"}}>{value} {"хв"}</div>
       )}
@@ -5881,7 +5881,7 @@ function BookingModal({ booking, onClose, onAction, settings, bookings, onViewSt
             animation: closing
               ? `_bm-down 0.26s ease-in forwards`
               : `_bm-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`, paddingBottom:"calc(0px + env(safe-area-inset-bottom, 0px))" }}>
-          <button onClick={_close} style={{
+          <button aria-label="Закрити" onClick={_close} style={{
             position:"absolute",top:10,right:12,zIndex:5,
             width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
             background:"rgba(239,68,68,0.18)",color:"#ef4444",
@@ -6251,7 +6251,7 @@ function BookingModal({ booking, onClose, onAction, settings, bookings, onViewSt
                     const mm = String(booking.startMin%60).padStart(2,'0');
                     const slotKey = `${dateStr}_${hh}:${mm}`;
                     return (
-                      <button onClick={() => update(ref(db, '/'), {
+                      <button aria-label="Видалити" onClick={() => update(ref(db, '/'), {
                         [`queue/${slotKey}/entries/${e.uid}`]: null,
                         [`userQueue/${e.uid}/${slotKey}`]: null,
                       }).catch(dbFail("admin-v5:6230"))}
@@ -7271,7 +7271,7 @@ function SettingsView({ settings, setSettings }) {
               }}>
               {PALETTE.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
-            <button onClick={()=>upd("categories", settings.categories.filter(x=>x.id!==c.id))}
+            <button aria-label="Видалити" onClick={()=>upd("categories", settings.categories.filter(x=>x.id!==c.id))}
               style={{background:"none",border:"none",cursor:"pointer",color:RED,fontSize:18}}>×</button>
           </div>
         ))}
@@ -7694,7 +7694,7 @@ function StudentsView() {
         <input placeholder="Пошук за ім'ям або телефоном..."
           value={search} onChange={e=>setSearch(e.target.value)}
           style={{flex:1,background:"none",border:"none",outline:"none",color:TEXT,fontSize:14}}/>
-        {search && <button onClick={()=>setSearch("")}
+        {search && <button aria-label="Очистити пошук" onClick={()=>setSearch("")}
           style={{background:"none",border:"none",cursor:"pointer",color:TEXT_FAINT,fontSize:18,padding:0,lineHeight:1}}>×</button>}
       </div>
 
@@ -8034,7 +8034,7 @@ export default function App() {
 
         {/* FAB on schedule */}
         {tab==="schedule" && (
-          <button style={{
+          <button aria-label="Новий запис" style={{
             position:"fixed",bottom:118,right:18,
             width:60,height:60,borderRadius:30,
             background:`linear-gradient(165deg,${ACCENT_HI},${ACCENT})`,
@@ -8164,7 +8164,7 @@ function PersonalEventModal({ data, onClose, onConfirm }) {
             WebkitOverflowScrolling:"touch",scrollbarWidth:"none",
             pointerEvents: closing ? "none" : undefined,
             animation: closing ? `_pe-down 0.26s ease-in forwards` : `_pe-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`, paddingBottom:"calc(0px + env(safe-area-inset-bottom, 0px))" }}>
-          <button onClick={_close} style={{
+          <button aria-label="Закрити" onClick={_close} style={{
             position:"absolute",top:10,right:12,zIndex:5,
             width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
             background:"rgba(239,68,68,0.18)",color:"#ef4444",

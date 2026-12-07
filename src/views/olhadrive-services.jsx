@@ -127,7 +127,7 @@ function ServiceFormModal({ svc, onSave, onClose }) {
         border:`1px solid color-mix(in srgb,${accentColor} 28%,transparent)`,
         borderRadius:"24px 24px 0 0",padding:"20px 18px 36px",
         maxHeight:"92vh",overflowY:"auto", paddingBottom:"calc(36px + env(safe-area-inset-bottom, 0px))" }}>
-        <button onClick={onClose} style={{
+        <button aria-label="Закрити" onClick={onClose} style={{
           position:"absolute",top:10,right:12,zIndex:5,
           width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
           background:"rgba(239,68,68,0.18)",color:"#ef4444",
@@ -212,7 +212,7 @@ function ServiceFormModal({ svc, onSave, onClose }) {
               <span style={{color:GOLD,fontSize:12,fontWeight:700}}>₴</span>
             </Inset>
             {(form.nextPrice != null || form.nextPriceFrom) && (
-              <button onClick={()=>{upd("nextPrice",null);upd("nextPriceFrom",null);}} style={{
+              <button aria-label="Скинути" onClick={()=>{upd("nextPrice",null);upd("nextPriceFrom",null);}} style={{
                 width:32,height:32,borderRadius:9,border:"none",cursor:"pointer",
                 background:`${ACCENT}1f`,color:ACCENT,fontSize:14,fontWeight:800,
               }}>✕</button>
@@ -277,7 +277,7 @@ function DeleteConfirm({ svc, onConfirm, onArchive, onClose }) {
         width:"100%",maxWidth:520,margin:"0 auto",
         background:`linear-gradient(180deg,${SURFACE},${BG})`,
         borderRadius:"24px 24px 0 0",padding:"24px 18px 36px", paddingBottom:"calc(36px + env(safe-area-inset-bottom, 0px))" }}>
-        <button onClick={onClose} style={{
+        <button aria-label="Закрити" onClick={onClose} style={{
           position:"absolute",top:10,right:12,zIndex:5,
           width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
           background:"rgba(239,68,68,0.18)",color:"#ef4444",

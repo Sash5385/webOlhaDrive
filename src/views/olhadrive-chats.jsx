@@ -120,11 +120,11 @@ function Conversation({ contact, messages, onSend, onEdit, isBroadcast }) {
       {editing && (
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"6px 12px",fontSize:12,color:DIM,borderTop:`1px solid ${borderCol}`}}>
           <span>✎ Редагування повідомлення</span>
-          <button onClick={()=>{setEditing(null);setText("");}} style={{background:"none",border:"none",cursor:"pointer",color:DIM,fontSize:14}}>✕</button>
+          <button aria-label="Закрити" onClick={()=>{setEditing(null);setText("");}} style={{background:"none",border:"none",cursor:"pointer",color:DIM,fontSize:14}}>✕</button>
         </div>
       )}
       <div style={{padding:"8px 10px",borderTop:`1px solid ${borderCol}`,background:SURF_LO,display:"flex",alignItems:"flex-end",gap:7}}>
-        <button onClick={()=>setQuick(v=>!v)} style={{background:"none",border:"none",cursor:"pointer",color:quick?GOLD:FAINT,fontSize:16,padding:"4px",flexShrink:0}}>⚡</button>
+        <button aria-label="Швидкі відповіді" onClick={()=>setQuick(v=>!v)} style={{background:"none",border:"none",cursor:"pointer",color:quick?GOLD:FAINT,fontSize:16,padding:"4px",flexShrink:0}}>⚡</button>
         <div style={{flex:1,background:BG_DEEP,borderRadius:11,boxShadow:SI,padding:"8px 12px",display:"flex",alignItems:"flex-end",gap:8}}>
           <textarea ref={taRef} className="msg-input" value={text} onChange={e=>setText(e.target.value)}
             onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();}}}
@@ -375,7 +375,7 @@ ${FOG?`
             </svg>
             <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Пошук учня…"
               style={{flex:1,background:"transparent",border:"none",outline:"none",color:TEXT,padding:"8px 0",fontSize:13,fontFamily:"inherit"}}/>
-            {search && <button onClick={()=>setSearch("")} style={{background:"none",border:"none",cursor:"pointer",color:FAINT,fontSize:16,padding:0,lineHeight:1}}>×</button>}
+            {search && <button aria-label="Очистити пошук" onClick={()=>setSearch("")} style={{background:"none",border:"none",cursor:"pointer",color:FAINT,fontSize:16,padding:0,lineHeight:1}}>×</button>}
           </div>
           {totalUnread > 0 && (
             <div style={{background:ACCENT,color:"#fff",borderRadius:10,padding:"3px 9px",fontSize:12,fontWeight:800,flexShrink:0,boxShadow:`0 0 8px ${ACCENT}66`}}>

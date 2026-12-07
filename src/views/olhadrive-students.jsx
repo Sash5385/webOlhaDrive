@@ -707,7 +707,7 @@ function StudentDetailSheet({ s, onClose, onUpdate, onDelete, onBlock, onRemoveB
                     }}>
                       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
                         <div style={{fontSize:14,fontWeight:800,color:TEXT}}>Колір слота</div>
-                        <button onClick={()=>setColorOpen(false)} style={{background:"none",border:"none",color:DIM,fontSize:22,lineHeight:1,cursor:"pointer"}}>×</button>
+                        <button aria-label="Закрити" onClick={()=>setColorOpen(false)} style={{background:"none",border:"none",color:DIM,fontSize:22,lineHeight:1,cursor:"pointer"}}>×</button>
                       </div>
                       <div style={{display:"grid",gridTemplateColumns:"repeat(10,1fr)",gap:6}}>
                         {STUDENT_COLOR_CHOICES.map(c=>(
@@ -771,13 +771,13 @@ function StudentDetailSheet({ s, onClose, onUpdate, onDelete, onBlock, onRemoveB
                   <div style={{background:glow(0.04),borderRadius:10,padding:"10px 12px",border:`1px solid ${BORDER}`}}>
                     <div style={{fontSize:11,color:FAINT,letterSpacing:1,textTransform:"uppercase",marginBottom:7}}>Додати години</div>
                     <div style={{display:"flex",alignItems:"center",gap:8}}>
-                      <button onClick={()=>onUpdate(s.id,{hoursOffset:Math.max(0,(s.hoursOffset||0)-1)})}
+                      <button aria-label="Зменшити" onClick={()=>onUpdate(s.id,{hoursOffset:Math.max(0,(s.hoursOffset||0)-1)})}
                         style={{width:32,height:32,borderRadius:9,border:"none",cursor:"pointer",flexShrink:0,background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:TEXT,fontSize:20,fontWeight:700,boxShadow:SO,display:"flex",alignItems:"center",justifyContent:"center",lineHeight:1,fontFamily:"inherit"}}>−</button>
                       <div style={{flex:1,textAlign:"center"}}>
                         <span style={{fontSize:22,fontWeight:900,color:(s.hoursOffset||0)>0?GREEN:FAINT}}>{s.hoursOffset||0}</span>
                         <span style={{fontSize:12,color:FAINT,marginLeft:5}}>год</span>
                       </div>
-                      <button onClick={()=>onUpdate(s.id,{hoursOffset:Math.min(39,(s.hoursOffset||0)+1)})}
+                      <button aria-label="Збільшити" onClick={()=>onUpdate(s.id,{hoursOffset:Math.min(39,(s.hoursOffset||0)+1)})}
                         style={{width:32,height:32,borderRadius:9,border:"none",cursor:"pointer",flexShrink:0,background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:TEXT,fontSize:20,fontWeight:700,boxShadow:SO,display:"flex",alignItems:"center",justifyContent:"center",lineHeight:1,fontFamily:"inherit"}}>+</button>
                     </div>
                   </div>
@@ -1128,7 +1128,7 @@ export default function StudentsView({ studentJump, onStudentJumpHandled, bookin
           {ICONS.search}
           <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Ім'я або телефон…"
             style={{flex:1,background:"transparent",border:"none",outline:"none",color:TEXT,padding:"9px 0",fontSize:13,minWidth:0,fontFamily:"inherit"}}/>
-          {search && <button onClick={()=>setSearch("")} style={{background:"none",border:"none",cursor:"pointer",color:FAINT,fontSize:16,padding:0,lineHeight:1}}>×</button>}
+          {search && <button aria-label="Очистити пошук" onClick={()=>setSearch("")} style={{background:"none",border:"none",cursor:"pointer",color:FAINT,fontSize:16,padding:0,lineHeight:1}}>×</button>}
         </div>
 
         <div style={{display:"flex",gap:7}}>
@@ -1169,7 +1169,8 @@ export default function StudentsView({ studentJump, onStudentJumpHandled, bookin
         )}
       </div>
 
-      {createPortal(
+      {/* FAB ховаємо, поки відкрито майстер нового учня — інакше перекриває форму */}
+      {!showNew && createPortal(
         <button onClick={()=>setShowNew(true)} aria-label="Додати учня" style={{
           position:"fixed",right:18,bottom:104,zIndex:45,
           display:"flex",alignItems:"center",gap:6,

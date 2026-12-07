@@ -102,15 +102,15 @@ export function NumInput({ value, onChange, min=0, max=999, suffix="", step=1, c
     const fb = { width:36,height:36,border:"none",cursor:"pointer",background:"transparent",color:ACC_HI,fontSize:18,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,padding:0 };
     return (
       <div style={{display:"flex",alignItems:"center",background:SURF_HI,borderRadius:12}}>
-        <button onClick={()=>onChange(Math.max(min,value-step))} style={fb}>−</button>
+        <button aria-label="Зменшити" onClick={()=>onChange(Math.max(min,value-step))} style={fb}>−</button>
         <span style={{fontSize:14,fontWeight:700,color:TEXT,minWidth:54,textAlign:"center"}}>{value}{suffix}</span>
-        <button onClick={()=>onChange(Math.min(max,value+step))} style={fb}>+</button>
+        <button aria-label="Збільшити" onClick={()=>onChange(Math.min(max,value+step))} style={fb}>+</button>
       </div>
     );
   }
   return (
     <div style={{display:"flex",alignItems:"center",gap:4,background:BG_DEEP,borderRadius:9,boxShadow:SI,padding: compact ? "3px 5px" : "4px 6px"}}>
-      <button onClick={()=>onChange(Math.max(min,value-step))} style={{
+      <button aria-label="Зменшити" onClick={()=>onChange(Math.max(min,value-step))} style={{
         width:bs,height:bs,borderRadius:7,border:"none",cursor:"pointer",
         background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:TEXT,fontSize:compact?12:14,
         display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,boxShadow:SO,
@@ -118,7 +118,7 @@ export function NumInput({ value, onChange, min=0, max=999, suffix="", step=1, c
       <span style={{fontSize:compact?11:13,fontWeight:700,color:TEXT,minWidth:compact?26:32,textAlign:"center"}}>
         {value}{suffix}
       </span>
-      <button onClick={()=>onChange(Math.min(max,value+step))} style={{
+      <button aria-label="Збільшити" onClick={()=>onChange(Math.min(max,value+step))} style={{
         width:bs,height:bs,borderRadius:7,border:"none",cursor:"pointer",
         background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:TEXT,fontSize:compact?12:14,
         display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,boxShadow:SO,
@@ -957,7 +957,7 @@ select{color-scheme:${isKava?"light":"dark"}}
                 onChange={v=>upd("surcharges", (settings.surcharges||[]).map((x,j)=>j===i?v:x))}
                 min={50} max={99999} suffix="₴" step={50}
               />
-              <button onClick={()=>upd("surcharges", (settings.surcharges||[]).filter((_,j)=>j!==i))} style={{
+              <button aria-label="Видалити" onClick={()=>upd("surcharges", (settings.surcharges||[]).filter((_,j)=>j!==i))} style={{
                 background:"none",border:"none",cursor:"pointer",
                 color:"rgba(248,113,113,0.8)",fontSize:20,lineHeight:1,padding:"0 4px",
               }}>×</button>
@@ -1158,7 +1158,7 @@ select{color-scheme:${isKava?"light":"dark"}}
               ) : (
                 <div style={{fontSize:16,fontWeight:800,color:TEXT}}>{uk ? "Налаштування" : "Settings"}</div>
               )}
-              {activeSec && <button onClick={()=>setShowHint(v=>!v)} style={{
+              {activeSec && <button aria-label="Підказка" onClick={()=>setShowHint(v=>!v)} style={{
                 width:28,height:28,borderRadius:8,border:"none",cursor:"pointer",flexShrink:0,
                 background:showHint?`${GOLD}33`:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,
                 fontSize:15,display:"flex",alignItems:"center",justifyContent:"center",
