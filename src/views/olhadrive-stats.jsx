@@ -5,7 +5,7 @@ import { LangContext } from "../App";
 import { createT } from "../lang";
 
 import { ThemeContext } from "../theme.js";
-import { UICss, Card, useFX } from "../ui";
+import { UICss, Card } from "../ui";
 import { dbFail } from "../errorReporter.js";
 
 const UK_MONTHS     = ["Січ","Лют","Бер","Кві","Тра","Чер","Лип","Сер","Вер","Жов","Лис","Гру"];

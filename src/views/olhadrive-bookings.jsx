@@ -3,7 +3,7 @@ import { ref, onValue, update, remove } from "firebase/database";
 import { db } from "../firebase";
 
 import { ThemeContext } from "../theme.js";
-import { UICss, Btn, Chip, StatTile, useFX, useBackClose } from "../ui";
+import { UICss, Chip, StatTile, useFX, useBackClose } from "../ui";
 
 const PALETTE = [
   { id:"green",   color:"#7ed957" },

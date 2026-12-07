@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect, useCallback, useContext } from "react";
 import { ref, onValue, push, update, set, increment, remove } from "firebase/database";
 import { db } from "../firebase";
-import { LangContext } from "../App";
 
 import { ThemeContext } from "../theme.js";
 import { UICss, useFX } from "../ui";
@@ -151,8 +150,8 @@ const BROADCAST_ID = "__broadcast__";
 const GENERAL_ID   = "__general__";
 
 export default function ChatsView() {
-  const { BG, BG_DEEP, SURFACE, SURF_HI, SURF_LO, BORDER, TEXT, DIM, FAINT, ACCENT, SO, SI, FOG } = useContext(ThemeContext);
-  const { shade, glow, ink } = useFX();
+  const { BG_DEEP, SURFACE, SURF_HI, BORDER, TEXT, DIM, FAINT, ACCENT, SO, SI, FOG } = useContext(ThemeContext);
+  const { shade, ink } = useFX();
 
   const css = `
 .bubble-out{
@@ -297,7 +296,7 @@ ${FOG?`
 
   useEffect(() => {
     const pending = localStorage.getItem("olhadrive-free-slot");
-    if (pending) { try { const {msg,time}=JSON.parse(pending); if(msg) applyFreeSlotBroadcast(msg,time); } catch(_){} }
+    if (pending) { try { const {msg,time}=JSON.parse(pending); if(msg) applyFreeSlotBroadcast(msg,time); } catch{} }
     const handler = e => { const {msg,time}=e.detail||{}; if(msg) applyFreeSlotBroadcast(msg,time); };
     window.addEventListener("olhadrive-free-slot", handler);
     return () => window.removeEventListener("olhadrive-free-slot", handler);

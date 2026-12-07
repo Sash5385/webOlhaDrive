@@ -3,7 +3,7 @@ import { useAppUpdate } from "./hooks/useAppUpdate"
 import { useLicense, isLicenseBlocked } from "./hooks/useLicense"
 import { APP_VERSION } from "./version.js";
 import { readUiScale, uiScaleZoom, UI_SCALE_EVENT } from "./uiScale.js";
-import { ref, onValue, update, push, remove, get } from "firebase/database";
+import { ref, onValue, update, remove, get } from "firebase/database";
 import { db, registerAdminFCM, onAdminForegroundMessage } from "./firebase";
 import { useAdminAuth, LoginScreen } from "./AdminAuth";
 import { setGlobalLang, createT } from "./lang";
@@ -32,7 +32,6 @@ const Loader = () => (
   </ThemeContext.Consumer>
 );
 
-import { BG, BG_DEEP, SURFACE, SURF_HI, SURF_LO, BORDER, TEXT, DIM, FAINT, ACCENT, ACC_HI, GREEN, BLUE, GOLD, SO } from "./theme.js";
 import { dbFail } from "./errorReporter.js";
 
 // ─── CSS ────────────────────────────────────────────────────────
@@ -106,7 +105,7 @@ function InstallBanner({ theme }) {
 
   return (
     <div style={{
-      position:"fixed", left:12, right:12, bottom:"calc(env(safe-area-inset-bottom,0px) + 76px)", zIndex:200,
+      position:"fixed", left:12, right:12, bottom:"calc(env(safe-area-inset-bottom,0px) + 76px)", zIndex:55, // над навбаром (50), але ПІД модалками/діалогами — не перекриває їх кнопки
       background:`linear-gradient(145deg,${theme.SURF_HI},${theme.SURFACE})`,
       border:`1px solid ${theme.BORDER}`, borderRadius:16, padding:"12px 14px",
       boxShadow:"0 10px 30px rgba(0,0,0,0.4)",
@@ -1164,7 +1163,11 @@ const pendingDeletesRef = React.useRef(new Set());
           Promise.resolve().then(() => {
             const fbKey = b._fbKey || b.id;
             const now = Date.now();
-            update(ref(db, `bookings/${b.userId}/${fbKey}`), { status:'cancelled', cancelledAt:now, cancelledBy:'admin' }).catch(() =>
+            // Особиста подія не має статусу «скасовано» — лише видалення (інакше лишався огризок {status:'cancelled'})
+            const write = b.userId === 'personal'
+              ? remove(ref(db, `bookings/personal/${fbKey}`))
+              : update(ref(db, `bookings/${b.userId}/${fbKey}`), { status:'cancelled', cancelledAt:now, cancelledBy:'admin' });
+            write.catch(() =>
               remove(ref(db, `bookings/${b.userId}/${fbKey}`)).catch(dbFail("App:1070"))
             ).finally(() => setTimeout(() => pendingDeletesRef.current.delete(b.id), 3000));
           });
@@ -1371,6 +1374,8 @@ const pendingDeletesRef = React.useRef(new Set());
         <BottomNav active={tab} onChange={switchTab} settings={settings} chatUnread={chatUnread} journalUnread={journalUnread}
           onAdd={() => { if (tab !== "schedule") switchTab("schedule"); setNewBookingReq(n => n + 1); }}
           onAddLong={() => { if (tab !== "students") switchTab("students"); setNewStudentReq(n => n + 1); }}/>
+        {/* Банер — у тому ж контексті накладання, що й модалки (zIndex 200), тож лежить ПІД ними */}
+        <InstallBanner theme={theme}/>
       </div>
       {needRefresh && (
         <div className={`update-banner${isUpdating ? ' update-banner--loading' : ''}`} onClick={updateServiceWorker}>
@@ -1380,7 +1385,6 @@ const pendingDeletesRef = React.useRef(new Set());
           }
         </div>
       )}
-      <InstallBanner theme={theme}/>
     </>
     </LangContext.Provider>
     </ThemeContext.Provider>
