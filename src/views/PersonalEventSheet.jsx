@@ -1,6 +1,9 @@
+import { useContext } from "react";
 import { SCRIM, panel } from "../ui.jsx";
+import { ThemeContext } from "../theme.js";
 
 export default function PersonalEventSheet(props) {
+  const { SHEET } = useContext(ThemeContext); // «Туман»: непрозора шторка замість скла
   const { BORDER, DIM, FAINT, SURFACE, SURF_HI, SURF_LO, TEXT, deletePersonalEvent, ink, peEditDate, peEditDur, peEditNote, peEditReminderHours, peEditTime, peEditTitle, personalEventView, savePersonalEventEdit, setPeEditDate, setPeEditDur, setPeEditNote, setPeEditReminderHours, setPeEditTime, setPeEditTitle, setPersonalEventView, shade } = props;
   return (
     <>
@@ -11,7 +14,7 @@ export default function PersonalEventSheet(props) {
         backdropFilter:"blur(8px)",
       }}>
         <div onClick={e=>e.stopPropagation()} style={{
-          width:300,background:panel(SURF_HI, SURFACE),borderRadius:20,overflow:"hidden",
+          width:300,background:SHEET || panel(SURF_HI, SURFACE),borderRadius:20,overflow:"hidden",
           boxShadow:`0 8px 40px ${shade(0.5)}, 0 0 0 1.5px rgba(45,212,191,0.3)`,
         }}>
           <div style={{padding:"14px 16px 12px",background:"rgba(45,212,191,0.1)",borderBottom:"1px solid rgba(45,212,191,0.15)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}>
