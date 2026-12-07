@@ -45,3 +45,59 @@ export const colorOf = (id) => PALETTE.find(p=>p.id===id)?.color || GREEN;
 // ═══════════════════════════════════════════════════════════════
 // BOOKING DETAIL MODAL
 // ═══════════════════════════════════════════════════════════════
+
+// Медалі за урок — присвоюються прямо в модалці бронювання (прив'язані до booking.id)
+export const BADGE_PRESETS = [
+  { icon:"🏅", label:"Молодець" },
+  { icon:"🥇", label:"Найкращий учень" },
+  { icon:"⭐", label:"Відмінна їзда" },
+  { icon:"🎯", label:"Точне паркування" },
+  { icon:"🚦", label:"Знавець ПДР" },
+  { icon:"🏆", label:"Готовий до іспиту" },
+];
+
+
+// ═══════════════════════════════════════════════════════════════
+// GLOBAL CSS (slots from v4, rest v3)
+// ═══════════════════════════════════════════════════════════════
+
+export const _DLABELS_FULL = ["Понеділок","Вівторок","Середа","Четвер","П'ятниця","Субота","Неділя"];
+
+export const _MLABELS_FULL = ["січня","лютого","березня","квітня","травня","червня","липня","серпня","вересня","жовтня","листопада","грудня"];
+
+export const getDayInfo = (offsetFromToday) => {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetFromToday);
+  const dow = (d.getDay() + 6) % 7; // Mon=0..Sun=6
+  return { num: d.getDate(), month: _MLABELS[d.getMonth()], monthFull: _MLABELS_FULL[d.getMonth()], year: d.getFullYear(), label: _DLABELS[dow], fullLabel: _DLABELS_FULL[dow], wk: dow >= 5 };
+};
+
+// Ціна одного booking — та сама формула, що й у картці розкладу.
+// Винесена окремо, щоб рахувати суму для об'єднаних (сусідніх) записів.
+
+// Ціна одного booking — та сама формула, що й у картці розкладу.
+// Винесена окремо, щоб рахувати суму для об'єднаних (сусідніх) записів.
+export const computeBookingPrice = (b, servicesList) => {
+  if (b.manualPrice != null) return b.manualPrice;
+  // Ціна, записана в слот при бронюванні (клієнт: тариф + надбавка − знижка/індив. ціна) —
+  // джерело істини, поки тривалість не змінилась після запису.
+  const _hrs = b.durationHours != null ? b.durationHours : b.durMin / 60;
+  if (typeof b.price === "number" && b.price > 0 && Math.round(_hrs * 60) === b.durMin) return b.price;
+  // Індивідуальна фікс. ціна учня (₴/год у картці учня) — виставляється
+  // адміном вручну і діє на всі уроки цього учня замість тарифу послуги;
+  // знижка при цьому не застосовується (ціна вже персональна).
+  if (b.customPrice != null) {
+    const base = Math.round((b.customPrice / 60) * b.durMin);
+    return Math.max(0, Math.round(base + (b.surcharge || 0)));
+  }
+  const svc = (servicesList || []).find(s => s.id === b.serviceId)
+           || (servicesList || []).find(s => s.active && s.type === (b.serviceType || b.type) && Number(s.duration) === b.durMin);
+  const basePrice = svc
+    ? Math.round((svc.price / svc.duration) * b.durMin)
+    : b.price && b.durationHours
+      ? Math.round((b.price / (b.durationHours * 60)) * b.durMin)
+      : (b.price || 0);
+  // Знижка учня (грн/год, фіксована сума) — діє на годину, масштабується на тривалість.
+  const discount = (b.discount || 0) * (b.durMin / 60);
+  return Math.max(0, Math.round(basePrice + (b.surcharge || 0) - discount));
+};
