@@ -1,10 +1,12 @@
-import { GREEN } from "../theme.js";
+import { useContext } from "react";
+import { GREEN, ThemeContext } from "../theme.js";
 import { TEXT_FAINT, fmtTime } from "./admin-shared.js";
 import { db } from "../firebase";
 import { dbFail } from "../errorReporter.js";
 import { ref, update } from "firebase/database";
 
 export default function LongTapMenu(props) {
+  const { SHEET } = useContext(ThemeContext); // суцільний фон шита для «Туману»
   const { BG_DEEP, BORDER, SURFACE, TEXT, glow, ink, longTapMenu, ltmClosing, ltmOpenedAtRef, ltmScatter, setFormData, setLongTapMenu, setLtmClosing, setLtmScatter, setPersonalEventData, shade, toggleDayBlocked } = props;
   return (
     <>
@@ -42,7 +44,7 @@ export default function LongTapMenu(props) {
             onAnimationEnd={ltmClosing ? ()=>{ setLtmClosing(false); setLongTapMenu(null); } : undefined}
             style={{
               width:"100%",
-              background:`linear-gradient(180deg,${SURFACE},${BG_DEEP})`,
+              background: SHEET || `linear-gradient(180deg,${SURFACE},${BG_DEEP})`,
               borderRadius:"20px 20px 0 0",
               padding:"10px 16px 32px",
               boxShadow:`0 -8px 40px ${shade(0.6)},inset 0 1px 0 ${glow(0.08)}`,

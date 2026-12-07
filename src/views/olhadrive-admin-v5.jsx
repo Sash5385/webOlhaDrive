@@ -230,13 +230,6 @@ function Card({ children, style={}, inset=false }) {
     }}>{children}</div>
   );
 }
-function Toggle({ on, onChange }) {
-  return (
-    <div className={`toggle ${on?"on":""}`} onClick={()=>onChange(!on)}>
-      <div className="toggle-thumb"/>
-    </div>
-  );
-}
 
 // ═══════════════════════════════════════════════════════════════
 // BROADCAST MODAL — ручна розсилка повідомлень активним учням
@@ -2720,16 +2713,6 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
   };
   const slotColor = (b) => studentColor(b);
 
-  const handleColumnClick = (e, absDay) => {
-    if (dragRef.current || dragEndedRef.current || pendingDragRef.current) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const yRel = e.clientY - rect.top;
-    const { snapMin, workStart, PX_PER_MIN } = calcRef.current;
-    const rawMin = workStart * 60 + yRel / PX_PER_MIN;
-    const minute = Math.round(rawMin / snapMin) * snapMin;
-    const bData = { day: absDay, startMin: minute, clientX: e.clientX, clientY: e.clientY };
-    setBubbleData(bData);
-  };
 
   const handleAction = (action, b) => {
     if (action === "confirm") {
@@ -2832,13 +2815,6 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
   const [blockModal, setBlockModal] = useState(null); // {id, day, startMin, durMin}
   const [blockModalClosing, setBlockModalClosing] = useState(false);
 
-  const handleBlock = ({ day, startMin }) => {
-    setBookings(bs=>[...bs,{
-      id:`block-${Date.now()}`, day, startMin, durMin:60,
-      name:"ЗАБЛОКОВАНО", phone:"", type:"block",
-      hoursDone:0, status:"blocked", serviceId:""
-    }]);
-  };
 
   // Блокуємо/звільняємо timeslots під особистою подією — так само, як для
   // звичайного бронювання, щоб студент не міг записатись на цей час.
@@ -2894,14 +2870,6 @@ function ScheduleView({ settings, setSettings, onSlotClick, onEmptySlotClick, bo
     setPersonalEventView(null);
   };
 
-  const handleVipSlot = ({ day, startMin }) => {
-    const dateStr = absDayToDateStr(day);
-    const hh = String(Math.floor(startMin / 60)).padStart(2, "0");
-    const mm = String(startMin % 60).padStart(2, "0");
-    update(ref(db, `timeslots/${dateStr}/slot${hh}${mm}`), {
-      time: `${hh}:${mm}`, available: true, vipOnly: true,
-    }).catch(dbFail("admin-v5:3216"));
-  };
 
   const [vipSlotModal, setVipSlotModal] = useState(null);
   const [vipSlotModalClosing, setVipSlotModalClosing] = useState(false);

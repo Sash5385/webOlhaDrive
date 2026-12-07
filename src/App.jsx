@@ -95,6 +95,9 @@ function InstallBanner({ theme }) {
 
   useEffect(() => {
     if (eligible) localStorage.setItem('pwa_install_offered', '1');
+    // Позначка для інших підказок: поки банер на екрані, вони не з'являються (не накладаються)
+    document.body.classList.toggle('install-banner-on', !!eligible);
+    return () => document.body.classList.remove('install-banner-on');
   }, [eligible]);
 
   if (!eligible) return null;
@@ -245,8 +248,12 @@ export function BottomNav({ active, onChange, settings, chatUnread, journalUnrea
     let seen = false;
     try { seen = !!localStorage.getItem(HINT_KEY); } catch { /* ігноруємо */ }
     if (seen) return;
-    const t1 = setTimeout(() => setHint(true), 1500);
-    const t2 = setTimeout(() => { setHint(false); try { localStorage.setItem(HINT_KEY, "1"); } catch { /* ігноруємо */ } }, 9500);
+    // Поки показано банер встановлення — підказку відкладаємо до наступного запуску (не накладаються)
+    const t1 = setTimeout(() => { if (!document.body.classList.contains('install-banner-on')) setHint(true); }, 1500);
+    const t2 = setTimeout(() => {
+      if (document.body.classList.contains('install-banner-on')) return; // підказку не показали — не позначаємо побаченою
+      setHint(false); try { localStorage.setItem(HINT_KEY, "1"); } catch { /* ігноруємо */ }
+    }, 9500);
     return () => { clearTimeout(t1); clearTimeout(t2); };
   }, [onAddLong]);
   const pressStart = () => {
@@ -410,52 +417,6 @@ export function BottomNav({ active, onChange, settings, chatUnread, journalUnrea
   );
 }
 
-// ─── QUEUE STRIP ─────────────────────────────────────────────────
-function QueueStrip({ tab, onChange }) {
-  const [waiting, setWaiting] = useState(0);
-  useEffect(() => {
-    return onValue(ref(db, "queue"), snap => {
-      const d = snap.val();
-      if (!d) { setWaiting(0); return; }
-      setWaiting(Object.values(d).filter(q=>q.status==="waiting").length);
-    }, ()=>{});
-  }, []);
-
-  if (waiting === 0 && tab === "queue") return null;
-
-  return (
-    <div
-      onClick={()=>onChange("queue")}
-      style={{
-        position:"sticky", top:37, zIndex:19,
-        display:"flex", alignItems:"center", gap:8,
-        padding:"7px 14px",
-        background: tab==="queue"
-          ? `linear-gradient(90deg,rgba(192,132,252,0.25),rgba(124,58,237,0.15))`
-          : `linear-gradient(90deg,rgba(192,132,252,0.18),rgba(124,58,237,0.08))`,
-        borderBottom:`1px solid rgba(192,132,252,0.25)`,
-        backdropFilter:"blur(12px)",
-        cursor:"pointer",
-      }}
-    >
-      <span style={{fontSize:14}}>⏳</span>
-      <span style={{fontSize:12,fontWeight:700,color:"#c084fc",flex:1}}>
-        Черга очікування
-      </span>
-      {waiting > 0 && (
-        <span style={{
-          background:"linear-gradient(145deg,#c084fc,#7c3aed)",
-          color:"#fff",borderRadius:8,padding:"1px 8px",
-          fontSize:12,fontWeight:800,
-          boxShadow:"0 0 8px rgba(192,132,252,0.5)",
-        }}>{waiting} очікує</span>
-      )}
-      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#c084fc" strokeWidth="2.5" strokeLinecap="round">
-        <polyline points="9 18 15 12 9 6"/>
-      </svg>
-    </div>
-  );
-}
 
 // ─── TAB INSTRUCTIONS ───────────────────────────────────────────
 const INSTRUCTIONS = {

@@ -31,7 +31,7 @@ const SERVICES = {
 // ─── QUEUE OFFER MODAL ──────────────────────────────────────────
 function QueueOfferModal({ cancelledBk, waiting, queueMode, onInvite, onClose, svcsMap }) {
   useBackClose(true, onClose); // «Назад» закриває вікно
-  const { BG, SURFACE, SURF_HI, TEXT, DIM, FAINT, PURPLE, GOLD, SO } = useContext(ThemeContext);
+  const { BG, SURFACE, SURF_HI, TEXT, DIM, FAINT, PURPLE, GOLD, SO, SHEET } = useContext(ThemeContext);
   const [selected, setSelected] = useState(
     queueMode === "fifo" ? [waiting[0]?.id] : queueMode === "broadcast" ? waiting.map(q=>q.id) : []
   );
@@ -41,7 +41,7 @@ function QueueOfferModal({ cancelledBk, waiting, queueMode, onInvite, onClose, s
       <div onClick={e=>e.stopPropagation()} style={{
         position:"relative",
         width:"100%",maxWidth:520,margin:"0 auto",
-        background:`linear-gradient(180deg,${SURFACE},${BG})`,
+        background: SHEET || `linear-gradient(180deg,${SURFACE},${BG})`, // суцільний фон у «Тумані»
         borderRadius:"24px 24px 0 0",padding:"20px 18px 36px", paddingBottom:"calc(36px + env(safe-area-inset-bottom, 0px))" }}>
         <button aria-label="Закрити" onClick={onClose} style={{
           position:"absolute",top:10,right:12,zIndex:5,

@@ -269,13 +269,13 @@ function ServiceFormModal({ svc, onSave, onClose }) {
 // ─── DELETE CONFIRM ──────────────────────────────────────────────
 function DeleteConfirm({ svc, onConfirm, onArchive, onClose }) {
   useBackClose(true, onClose); // «Назад» закриває вікно
-  const { SURFACE, BG, SURF_HI, TEXT, DIM, SO } = useContext(ThemeContext);
+  const { SURFACE, BG, SURF_HI, TEXT, DIM, SO, SHEET } = useContext(ThemeContext);
   return (
     <div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:100,display:"flex",alignItems:"flex-end",backdropFilter:"blur(8px)"}}>
       <div onClick={e=>e.stopPropagation()} className="modal-in" style={{
         position:"relative",
         width:"100%",maxWidth:520,margin:"0 auto",
-        background:`linear-gradient(180deg,${SURFACE},${BG})`,
+        background: SHEET || `linear-gradient(180deg,${SURFACE},${BG})`, // суцільний фон у «Тумані»
         borderRadius:"24px 24px 0 0",padding:"24px 18px 36px", paddingBottom:"calc(36px + env(safe-area-inset-bottom, 0px))" }}>
         <button aria-label="Закрити" onClick={onClose} style={{
           position:"absolute",top:10,right:12,zIndex:5,
@@ -311,101 +311,6 @@ function DeleteConfirm({ svc, onConfirm, onArchive, onClose }) {
   );
 }
 
-// ─── SERVICE CARD ────────────────────────────────────────────────
-function ServiceCard({ svc, isDragging, onEdit, onToggle, onDelete, dragHandleProps }) {
-  const theme = useContext(ThemeContext);
-  const { BORDER, TEXT, DIM, FAINT, GREEN, BLUE, GOLD, RED } = theme;
-  const Ic = makeIc(theme);
-  const PALETTE = makePalette(theme);
-  const CATEGORIES = makeCategories(theme);
-  const colorOf = id => PALETTE.find(p=>p.id===id)?.color || theme.GREEN;
-  const c = colorOf(svc.colorId);
-  return (
-    <div className={`pillow fade-in drag-item ${isDragging?"dragging":""}`}
-      style={{marginBottom:10,opacity:svc.archived?0.5:svc.active?1:0.7}}>
-
-      {/* ROW 1: іконка · назва · тип-пілюля · toggle · drag */}
-      <div style={{display:"flex",alignItems:"center",gap:10,padding:"14px 14px 12px"}}>
-        <div style={{
-          width:46,height:46,borderRadius:13,flexShrink:0,
-          background:`linear-gradient(155deg,${c}cc,${c}44)`,
-          border:`1.5px solid ${c}55`,
-          display:"flex",alignItems:"center",justifyContent:"center",
-          boxShadow:`-2px 4px 10px rgba(0,0,0,0.4),inset 1px 1px 0 rgba(255,255,255,0.2)`
-        }}>
-          {svc.type==="school" ? Ic.school(28) : Ic.car(28)}
-        </div>
-        <div style={{flex:1,minWidth:0}}>
-          <div style={{fontSize:15,fontWeight:800,color:TEXT,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",marginBottom:3}}>
-            {svc.name}
-          </div>
-          <div style={{display:"flex",gap:5,alignItems:"center",flexWrap:"wrap"}}>
-            <Pill label={svc.type==="school"?"Автошкола":"Приватний"}
-              color={svc.type==="school"?GREEN:GOLD}
-              bg={svc.type==="school"?"rgba(126,217,87,0.12)":"rgba(247,201,72,0.12)"}/>
-            {!svc.active&&!svc.archived && <Pill label="Вимкнена" color={DIM} bg="rgba(255,255,255,0.06)"/>}
-            {svc.archived && <Pill label="Архів" color="#fb923c" bg="rgba(251,146,60,0.15)"/>}
-          </div>
-        </div>
-        <Toggle on={svc.active&&!svc.archived} onChange={v=>onToggle(svc.id,v)}/>
-        <div {...dragHandleProps} style={{cursor:"grab",touchAction:"none",opacity:0.3,flexShrink:0,paddingLeft:4}}>
-          {Ic.drag(22)}
-        </div>
-      </div>
-
-      {/* ROW 2: 4 метрики — рівні колонки з розділювачами */}
-      <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",borderTop:`1px solid ${BORDER}`,borderBottom:`1px solid ${BORDER}`}}>
-        {[
-          {val:fmtDur(svc.duration), label:"Тривалість", c:BLUE},
-          {val:`${svc.price} ₴`,     label:"Ціна",       c:GOLD},
-          {val:svc.lessons,          label:"Уроків",     c:TEXT},
-          {val:`${(svc.income/1000).toFixed(0)}к ₴`,label:"Дохід",c:GREEN},
-        ].map((m,i,arr)=>(
-          <div key={m.label} style={{
-            padding:"10px 0",textAlign:"center",
-            borderRight:i<arr.length-1?`1px solid ${BORDER}`:"none"
-          }}>
-            <div style={{fontSize:13,fontWeight:800,color:m.c}}>{m.val}</div>
-            <div style={{fontSize:11,color:FAINT,marginTop:2,letterSpacing:0.5,textTransform:"uppercase"}}>{m.label}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* ROW 3: опис + доступ (тільки якщо є) */}
-      {(svc.description||svc.accessCats.length>0) && (
-        <div style={{padding:"10px 14px",display:"flex",flexDirection:"column",gap:6,borderBottom:`1px solid ${BORDER}`}}>
-          {svc.description && <div style={{fontSize:12,color:DIM,fontStyle:"italic"}}>"{svc.description}"</div>}
-          {svc.accessCats.length>0 && (
-            <div style={{display:"flex",gap:5,alignItems:"center",flexWrap:"wrap"}}>
-              <span style={{fontSize:11,color:FAINT,flexShrink:0}}>Доступ:</span>
-              {svc.accessCats.map(id=>{const cc=CATEGORIES[id];return cc?<Pill key={id} label={cc.name} color={cc.color} bg={`${cc.color}22`}/>:null;})}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ROW 4: дві кнопки — рівні, симетричні */}
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr"}}>
-        <button onClick={()=>onEdit(svc)} style={{
-          padding:"11px 0",border:"none",borderRight:`1px solid ${BORDER}`,cursor:"pointer",
-          background:"transparent",color:BLUE,fontSize:12,fontWeight:700,
-          display:"flex",alignItems:"center",justifyContent:"center",gap:6,
-          borderRadius:"0 0 0 13px"
-        }}>
-          {Ic.edit(20)} Редагувати
-        </button>
-        <button onClick={()=>onDelete(svc)} style={{
-          padding:"11px 0",border:"none",cursor:"pointer",
-          background:"transparent",color:RED,fontSize:12,fontWeight:700,
-          display:"flex",alignItems:"center",justifyContent:"center",gap:6,
-          borderRadius:"0 0 13px 0"
-        }}>
-          {Ic.trash(20)} Видалити
-        </button>
-      </div>
-    </div>
-  );
-}
 
 // ─── ROW MODE (colorway card) ─────────────────────────────────────
 function ServiceRow({ svc, onEdit, onToggle, onDelete, dragHandleProps, isDragging }) {
