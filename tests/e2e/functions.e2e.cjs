@@ -1,0 +1,126 @@
+// E2E Cloud Functions: емулятор RTDB + Functions (справжні functions/index.js через обгортку tests/e2e/fn).
+// Пуші не відправляються — обгортка пише їх у _e2e/push. Учень пише в БД із ?auth= (правила діють).
+// Запуск: npm run test:e2e (після сценаріїв адмінки). Один сценарій: E2E_ONLY="<частина назви>".
+const L = require('./lib.cjs')
+const { restoreRangeUpdates } = require('../../functions/slotRules') // ті самі правила, що й у клієнта (utils/slotRules.js)
+
+const fail = []
+const check = (ok, msg) => { console.log((ok ? '  ✓ ' : '  ✗ ') + msg); if (!ok) fail.push(msg) }
+const STU2 = 'stu-2'
+const pushes = async () => Object.values((await L.read('_e2e/push')) || {})
+const waitPush = re => L.waitDb('_e2e/push', v => Object.values(v || {}).some(x => re.test(x.title)), { timeout: 15000 })
+  .then(v => Object.values(v || {}).find(x => re.test(x.title)) || null)
+// Сід: базові дані + токени пристроїв (інакше pushAdmin/pushStudent нічого не відправляють)
+async function seedFn() {
+  await L.seed()
+  await L.put('admin/fcmTokens', { dev1: 'tok-admin' })
+  await L.put(`users/${L.STUDENT}/fcmTokens`, { d1: 'tok-stu1' })
+  await L.put(`users/${STU2}`, { profile: { name: 'Ганна Друга', phone: '+380509998877', studentType: 'private', createdAt: Date.now() }, fcmTokens: { d1: 'tok-stu2' } })
+}
+// Підтверджений урок, який функція вже обробила (слот заблоковано за учнем); пуші сіду прибираємо
+async function seedConfirmed(date, time, id = 'bk-1') {
+  await L.put(`timeslots/${date}/slot${time.replace(':', '')}`, { time, available: true })
+  await L.put(`bookings/${L.STUDENT}/${id}`, { id, date, time, durationHours: 1, price: 600, serviceId: 'svc1', serviceName: 'Урок водіння', serviceType: 'private', status: 'confirmed', studentName: 'Петро Учень', phone: '+380671112233', createdAt: Date.now() })
+  await L.waitDb(`timeslots/${date}/slot${time.replace(':', '')}`, v => v?.bookedBy === L.STUDENT, { timeout: 15000 })
+  await waitPush(/Новий запис/)
+  await L.put('_e2e/push', null)
+}
+// Скасування учнем — як cancelBooking у клієнті: атомарно запис + слот; якщо правила відхилили — лише запис
+async function studentCancel(date, time, id = 'bk-1') {
+  const bp = `bookings/${L.STUDENT}/${id}`, base = { [`${bp}/status`]: 'cancelled', [`${bp}/cancelledAt`]: Date.now(), [`${bp}/cancelledBy`]: 'student' }
+  const [h, m] = time.split(':').map(Number)
+  const full = await L.patchAs(L.STUDENT, { ...base, ...restoreRangeUpdates((await L.read(`timeslots/${date}`)) || {}, `timeslots/${date}/`, h * 60 + m, 60) })
+  if (full === 200) return 'full'
+  const only = await L.patchAs(L.STUDENT, base)
+  return only === 200 ? 'fallback' : `error ${only}`
+}
+// Дата/година за Києвом через h годин (повна година, як слоти)
+function kyivIn(h) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false })
+    .formatToParts(Date.now() + h * 3600e3).map(x => [x.type, x.value]))
+  return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour === '24' ? '00' : p.hour}:00` }
+}
+
+const scenarios = {
+  async 'новий запис учня: слот за учнем, пуш адміну, ціна з сервера'() {
+    await seedFn(); const d = L.dayPlus(3)
+    await L.put(`timeslots/${d}/slot1000`, { time: '10:00', available: true })
+    const st = await L.patchAs(L.STUDENT, { [`bookings/${L.STUDENT}/bkN`]: { id: 'bkN', date: d, time: '10:00', durationHours: 1, price: 1, serviceId: 'svc1', serviceName: 'Урок водіння', serviceType: 'private', status: 'pending', studentName: 'Петро Учень', phone: '+380671112233', createdAt: Date.now() } })
+    check(st === 200, `учень створив запис (HTTP ${st})`)
+    const slot = await L.waitDb(`timeslots/${d}/slot1000`, v => v?.bookedBy === L.STUDENT, { timeout: 15000 })
+    check(slot?.available === false && slot?.bookedBy === L.STUDENT, 'слот 10:00 зайнято за учнем (bookedBy)')
+    const push = await waitPush(/Новий запис/)
+    check(push?.to === 'tok-admin' && /Петро Учень/.test(push?.body) && push?.body.includes(`${d} о 10:00`), 'пуш адміну «📋 Новий запис» з іменем і часом')
+    const b = await L.waitDb(`bookings/${L.STUDENT}/bkN`, v => v?.price !== 1, { timeout: 15000 })
+    check(b?.price === 600 && b?.priceClientSent === 1, `ціну виправлено на сервері (1 → ${b?.price})`)
+  },
+
+  async 'учень скасовує урок, перенесений адміном: слот звільняє функція'() {
+    await seedFn(); const d = L.dayPlus(3)
+    await seedConfirmed(d, '14:00')
+    // адмін переніс урок старим шляхом — слот зайнятий, але без власника (bookedBy)
+    await L.put(`timeslots/${d}/slot1400`, { time: '14:00', available: false, bookingStart: true })
+    const how = await studentCancel(d, '14:00')
+    check(how === 'fallback', `атомарне скасування відхилено правилами → лише запис (${how})`)
+    const slot = await L.waitDb(`timeslots/${d}/slot1400`, v => v && v.available !== false, { timeout: 15000 })
+    check(slot?.available === true, 'слот 14:00 звільнено функцією')
+    const push = await waitPush(/скасовано|скасування/i)
+    check(push?.title === '❌ Урок скасовано' && /Петро Учень/.test(push?.body), `пуш адміну «❌ Урок скасовано» (${push?.title})`)
+  },
+
+  async 'пізнє скасування (менше 24 год): окремий заголовок'() {
+    await seedFn(); const { date, time } = kyivIn(3)
+    await seedConfirmed(date, time)
+    const how = await studentCancel(date, time)
+    check(how === 'full', `учень скасував (${how})`)
+    const push = await waitPush(/скасовано|скасування/i)
+    check(push?.title === '⚠️ Пізнє скасування', `заголовок «⚠️ Пізнє скасування» (${push?.title})`)
+    check(/· за [23] год$/.test(push?.body || ''), `у тексті «за N год» (${push?.body})`)
+  },
+
+  async 'черга, ручний режим: після скасування — запрошення наступному'() {
+    await seedFn(); const d = L.dayPlus(4), key = `${d}_11:00`
+    await L.put('admin_settings/queueAutoFifo', false)
+    await seedConfirmed(d, '11:00')
+    await L.put(`queue/${key}/entries/${STU2}`, { status: 'waiting', addedAt: Date.now(), name: 'Ганна Друга' })
+    await studentCancel(d, '11:00')
+    const e = await L.waitDb(`queue/${key}/entries/${STU2}`, v => v?.status === 'offered', { timeout: 15000 })
+    check(e?.status === 'offered', 'наступному в черзі — статус offered')
+    const slot = await L.waitDb(`timeslots/${d}/slot1100`, v => !!v?.offeredTo?.[STU2], { timeout: 15000 })
+    check(slot?.offeredTo?.[STU2]?.until > Date.now(), 'слот зарезервовано за ним (offeredTo, до 30 хв)')
+    const offer = await L.waitDb(`users/${STU2}/queueOffers/${key}`, v => !!v, { timeout: 15000 })
+    check(offer?.date === d && offer?.time === '11:00', 'учневі записано queueOffers (in-app запрошення)')
+    const toStu = await waitPush(/зарезервовано для вас/)
+    check(toStu?.to === 'tok-stu2', 'пуш учню «🎉 Слот зарезервовано для вас!»')
+    const toAdm = await waitPush(/запропоновано з черги/)
+    check(toAdm?.to === 'tok-admin', 'пуш адміну «⏳ Слот запропоновано з черги»')
+  },
+
+  async 'черга, автозапис (FIFO): після скасування — запис наступного'() {
+    await seedFn(); const d = L.dayPlus(4), key = `${d}_15:00`
+    await seedConfirmed(d, '15:00')
+    await L.put(`queue/${key}/entries/${STU2}`, { status: 'waiting', addedAt: Date.now(), name: 'Ганна Друга', studentType: 'private' })
+    await studentCancel(d, '15:00')
+    const e = await L.waitDb(`queue/${key}/entries/${STU2}`, v => v?.status === 'booked', { timeout: 15000 })
+    check(e?.status === 'booked', 'запис у черзі — booked')
+    const list = Object.values((await L.read(`bookings/${STU2}`)) || {})
+    const b = list.find(x => x.date === d && x.time === '15:00')
+    check(list.length === 1 && b?.createdBy === 'queue_auto' && b?.status === 'pending', 'створено 1 запис учню з черги (queue_auto, pending)')
+    check(b?.price === 600, `ціна за послугою (${b?.price})`)
+    const slot = await L.read(`timeslots/${d}/slot1500`)
+    check(slot?.available === false && slot?.bookedBy === STU2, 'слот 15:00 тепер за новим учнем')
+    check(!!(await waitPush(/Вас записано з черги/)), 'пуш учню «🎉 Вас записано з черги!»')
+    check(!!(await waitPush(/Автозапис з черги/)), 'пуш адміну «📋 Автозапис з черги»')
+  },
+}
+
+;(async () => {
+  const only = process.env.E2E_ONLY
+  for (const [name, fn] of Object.entries(scenarios)) {
+    if (only && !name.includes(only)) continue
+    console.log('Функції: ' + name)
+    try { await fn() } catch (e) { check(false, 'виняток: ' + String(e.message || e).split('\n').slice(0, 3).join(' | ')) }
+  }
+  console.log(fail.length ? `\nПровалено: ${fail.length}` : '\nУсі перевірки функцій пройдено')
+  process.exit(fail.length ? 1 : 0)
+})()

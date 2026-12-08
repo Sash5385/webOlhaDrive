@@ -35,6 +35,8 @@ async function seedBooking(date, time, id = 'bk-1') {
 }
 // Запит від імені довільного uid (непідписаний JWT через ?auth=) — для перевірки правил
 const tokenFor = uid => `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ iss: 'https://securetoken.google.com/demo-e2e', aud: 'demo-e2e', user_id: uid, sub: uid, iat: now(), exp: now() + 3600, auth_time: now() })}.`
+// Запис від імені учня (правила БД діють): PATCH кореня = атомарний multi-path update, як update(ref(db,'/')) у клієнті
+const patchAs = async (uid, updates) => (await fetch(`${DB}/.json?ns=${NS}&auth=${tokenFor(uid)}`, { method: 'PATCH', body: JSON.stringify(updates) })).status
 const readAs = async (uid, p) => (await fetch(`${DB}/${p}.json?ns=${NS}&auth=${tokenFor(uid)}`)).status
 // Чекати, доки значення в БД задовольнить умову (замість фіксованих пауз). stable — скільки мс умова
 // має ще триматись (для перевірок «зникло/не змінилось»: щоб не проґавити запис, що приходить слідом).
@@ -53,4 +55,4 @@ async function waitDb(p, pred, { timeout = 8000, stable = 0 } = {}) {
   return v // повертаємо останнє значення — перевірка в тесті покаже, що саме не так
 }
 const launch = () => chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {})
-module.exports = { waitDb, readAs, launch, devices, DB, NS, ADMIN_UID, EMAIL, STUDENT, ymd, dayPlus, put, read, seed, seedBooking, mockAuth }
+module.exports = { patchAs, waitDb, readAs, launch, devices, DB, NS, ADMIN_UID, EMAIL, STUDENT, ymd, dayPlus, put, read, seed, seedBooking, mockAuth }

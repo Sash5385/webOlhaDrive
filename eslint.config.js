@@ -22,7 +22,7 @@ export default defineConfig([
   },
   // Node: Cloud Functions (CommonJS), конфіги, тестові скрипти
   {
-    files: ['functions/**/*.js', '**/*.cjs'],
+    files: ['functions/**/*.js', 'tests/e2e/fn/**/*.js', '**/*.cjs'],
     languageOptions: { globals: globals.node, sourceType: 'commonjs' },
   },
   {

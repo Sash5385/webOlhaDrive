@@ -1,6 +1,7 @@
 name: E2E
 
-# Браузерні тести (Playwright + емулятор Realtime Database з РЕАЛЬНИМИ правилами; Firebase Auth мокається).
+# Браузерні тести (Playwright + емулятор Realtime Database з РЕАЛЬНИМИ правилами; Firebase Auth мокається)
+# і тести Cloud Functions в емуляторі (тригери БД, черга, пуші — FCM підмінено записом у БД).
 # Блокують деплой: deploy.yml викликає цей workflow (workflow_call) перед викладкою.
 on:
   pull_request: {}
@@ -25,10 +26,10 @@ jobs:
           java-version: '21'
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci && npm ci --prefix functions
 
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
 
-      - name: E2E (розклад і модалки адміна)
+      - name: E2E (розклад і модалки адміна + Cloud Functions в емуляторі)
         run: npm run test:e2e
