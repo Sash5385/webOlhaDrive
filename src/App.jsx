@@ -246,9 +246,10 @@ export function BottomNav({ active, onChange, settings, chatUnread, journalUnrea
     try { seen = !!localStorage.getItem(HINT_KEY); } catch { /* ігноруємо */ }
     if (seen) return;
     // Поки показано банер встановлення — підказку відкладаємо до наступного запуску (не накладаються)
-    const t1 = setTimeout(() => { if (!document.body.classList.contains('install-banner-on')) setHint(true); }, 1500);
+    let shown = false;
+    const t1 = setTimeout(() => { if (!document.body.classList.contains('install-banner-on')) { shown = true; setHint(true); } }, 1500);
     const t2 = setTimeout(() => {
-      if (document.body.classList.contains('install-banner-on')) return; // підказку не показали — не позначаємо побаченою
+      if (!shown) return; // підказку не показали (був банер) — не позначаємо побаченою, покажемо наступного разу
       setHint(false); try { localStorage.setItem(HINT_KEY, "1"); } catch { /* ігноруємо */ }
     }, 9500);
     return () => { clearTimeout(t1); clearTimeout(t2); };
