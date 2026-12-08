@@ -34,6 +34,18 @@ async function studentCancel(date, time, id = 'bk-1') {
   const only = await L.patchAs(L.STUDENT, base)
   return only === 200 ? 'fallback' : `error ${only}`
 }
+// Ручний запуск функції за розкладом (через тестову обгортку tests/e2e/fn)
+async function runSchedule(name) {
+  const r = await fetch(`http://127.0.0.1:5001/demo-e2e/us-central1/e2eRunSchedule?name=${name}`)
+  if (!r.ok) throw new Error(`${name}: HTTP ${r.status} ${(await r.text()).slice(0, 200)}`)
+}
+// Дата/час за Києвом через min хвилин (точно до хвилини)
+function kyivInMin(min) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
+    .formatToParts(Date.now() + min * 60e3).map(x => [x.type, x.value]))
+  return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour === '24' ? '00' : p.hour}:${p.minute}` }
+}
+const kyivHourNow = () => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Kyiv', hour: '2-digit', hour12: false }).format(new Date())) % 24
 // Дата/година за Києвом через h годин (повна година, як слоти)
 function kyivIn(h) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false })
@@ -111,6 +123,47 @@ const scenarios = {
     check(slot?.available === false && slot?.bookedBy === STU2, 'слот 15:00 тепер за новим учнем')
     check(!!(await waitPush(/Вас записано з черги/)), 'пуш учню «🎉 Вас записано з черги!»')
     check(!!(await waitPush(/Автозапис з черги/)), 'пуш адміну «📋 Автозапис з черги»')
+  },
+
+  async 'нагадування за 2 год: один пуш, повторний запуск не дублює'() {
+    await seedFn(); const { date, time } = kyivInMin(110) // вікно функції — 1 год 45 хв…2 год до уроку
+    await seedConfirmed(date, time, 'bk-r2')
+    const c = kyivInMin(115); await seedConfirmed(c.date, c.time, 'bk-r2c')
+    await L.put(`bookings/${L.STUDENT}/bk-r2c/status`, 'cancelled') // скасований — без нагадування
+    await L.put('_e2e/push', null)
+    await runSchedule('sendLessonReminders')
+    const all = (await pushes()).filter(x => /Урок через 2 години/.test(x.title))
+    check(all.length === 1 && all[0].to === 'tok-stu1' && all[0].body.startsWith(`о ${time}`), `рівно 1 пуш «⏰ Урок через 2 години» (є ${all.length}), скасований урок пропущено`)
+    check((await L.read(`sentReminders/${L.STUDENT}/bk-r2/r2`)) === true, 'позначено sentReminders…/r2')
+    await runSchedule('sendLessonReminders')
+    check((await pushes()).filter(x => /Урок через 2 години/.test(x.title)).length === 1, 'повторний запуск не дублює нагадування')
+  },
+
+  async 'нагадування за 24 год: з урахуванням тихих годин'() {
+    await seedFn(); const { date, time } = kyivInMin(23 * 60 + 30)
+    await seedConfirmed(date, time, 'bk-r24')
+    await runSchedule('sendLessonReminders')
+    const quiet = kyivHourNow() >= 23 || kyivHourNow() < 6
+    const sent = (await pushes()).filter(x => /Нагадування про урок/.test(x.title))
+    if (quiet) check(sent.length === 0, 'тихі години (23:00–06:00 за Києвом) — нагадування за добу не надіслано')
+    else check(sent.length === 1 && sent[0].body.startsWith(`Завтра о ${time}`), `пуш «🚗 Нагадування про урок» (є ${sent.length})`)
+  },
+
+  async 'черга: запрошення прострочено → наступному (каскад)'() {
+    await seedFn(); const d = L.dayPlus(5), key = `${d}_12:00`
+    await L.put('admin_settings/queueAutoFifo', false)
+    await L.put('users/stu-3', { profile: { name: 'Олег Третій', phone: '+380631112233', studentType: 'private', createdAt: Date.now() }, fcmTokens: { d1: 'tok-stu3' } })
+    // слот вільний, запрошення stu-2 сплило 1 хв тому; stu-3 чекає наступним
+    await L.put(`timeslots/${d}/slot1200`, { time: '12:00', available: true, offeredTo: { [STU2]: { until: Date.now() - 60e3 } } })
+    await L.put(`queue/${key}/entries`, { [STU2]: { status: 'offered', addedAt: 1, name: 'Ганна Друга' }, 'stu-3': { status: 'waiting', addedAt: 2, name: 'Олег Третій' } })
+    await L.put('_e2e/push', null)
+    await runSchedule('cascadeQueueInvites')
+    const e = await L.waitDb(`queue/${key}/entries/stu-3`, v => v?.status === 'offered', { timeout: 15000 })
+    check(e?.status === 'offered', 'наступний у черзі (stu-3) отримав запрошення')
+    const slot = await L.waitDb(`timeslots/${d}/slot1200`, v => !!v?.offeredTo?.['stu-3'], { timeout: 15000 })
+    check(!!slot?.offeredTo?.[STU2] && slot?.offeredTo?.['stu-3']?.until > Date.now(), 'резерв першого лишився, другому — новий на 30 хв')
+    const p = await waitPush(/зарезервовано для вас/)
+    check(p?.to === 'tok-stu3', 'пуш «🎉 Слот зарезервовано для вас!» — саме stu-3')
   },
 }
 

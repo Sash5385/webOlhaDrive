@@ -3,7 +3,8 @@
 // тож модулі ті самі, що й у справжніх функцій. Перед завантаженням функцій підміняємо:
 // 1) FCM: замість реальної відправки пуш записується в БД (_e2e/push) — тест перевіряє заголовок/текст;
 // 2) регіон тригерів RTDB → us-central1: емулятор не запускає тригери БД з іншим регіоном (europe-west1);
-// 3) databaseURL → той самий namespace, що й у застосунку/тестів (емулятор за замовчуванням дає ns=<projectId>).
+// 3) databaseURL → той самий namespace, що й у застосунку/тестів (емулятор за замовчуванням дає ns=<projectId>);
+// 4) e2eRunSchedule?name=<функція> — ручний запуск функцій за розкладом (емулятор без Pub/Sub їх не запускає).
 {
   const cfg = JSON.parse(process.env.FIREBASE_CONFIG || '{}')
   if (cfg.databaseURL) process.env.FIREBASE_CONFIG = JSON.stringify({ ...cfg, databaseURL: cfg.databaseURL.replace(/\?ns=.*$/, '?ns=demo-e2e-default-rtdb') })
@@ -29,4 +30,13 @@
     return { successCount: msgs.length, failureCount: 0, responses: msgs.map(() => ({ success: true, messageId: 'e2e-msg' })) }
   }
 }
-module.exports = require('../../../functions/index.js')
+const fns = require('../../../functions/index.js')
+const { onRequest } = require('firebase-functions/v2/https')
+module.exports = {
+  ...fns,
+  e2eRunSchedule: onRequest({ region: 'us-central1' }, async (req, res) => {
+    const f = fns[req.query.name]
+    if (typeof f?.run !== 'function') { res.status(404).send('немає функції за розкладом: ' + req.query.name); return }
+    try { await f.run({ scheduleTime: new Date().toISOString() }); res.send('ok') } catch (e) { res.status(500).send(String(e?.stack || e)) }
+  }),
+}
