@@ -36,5 +36,21 @@ async function seedBooking(date, time, id = 'bk-1') {
 // Запит від імені довільного uid (непідписаний JWT через ?auth=) — для перевірки правил
 const tokenFor = uid => `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ iss: 'https://securetoken.google.com/demo-e2e', aud: 'demo-e2e', user_id: uid, sub: uid, iat: now(), exp: now() + 3600, auth_time: now() })}.`
 const readAs = async (uid, p) => (await fetch(`${DB}/${p}.json?ns=${NS}&auth=${tokenFor(uid)}`)).status
+// Чекати, доки значення в БД задовольнить умову (замість фіксованих пауз). stable — скільки мс умова
+// має ще триматись (для перевірок «зникло/не змінилось»: щоб не проґавити запис, що приходить слідом).
+async function waitDb(p, pred, { timeout = 8000, stable = 0 } = {}) {
+  const t0 = Date.now(); let v
+  while (Date.now() - t0 < timeout) {
+    v = await read(p)
+    if (pred(v)) {
+      if (!stable) return v
+      await new Promise(r => setTimeout(r, stable))
+      v = await read(p)
+      if (pred(v)) return v
+    }
+    await new Promise(r => setTimeout(r, 150))
+  }
+  return v // повертаємо останнє значення — перевірка в тесті покаже, що саме не так
+}
 const launch = () => chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {})
-module.exports = { readAs, launch, devices, DB, NS, ADMIN_UID, EMAIL, STUDENT, ymd, dayPlus, put, read, seed, seedBooking, mockAuth }
+module.exports = { waitDb, readAs, launch, devices, DB, NS, ADMIN_UID, EMAIL, STUDENT, ymd, dayPlus, put, read, seed, seedBooking, mockAuth }

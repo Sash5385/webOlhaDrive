@@ -32,16 +32,29 @@ async function login(p) {
   await p.locator('input[type=password]').fill('secret1')
   await p.getByRole('button', { name: /Увійти/ }).first().click()
   await p.getByRole('button', { name: 'Новий запис' }).waitFor({ timeout: 15000 })
-  await p.waitForTimeout(1500)
+  await settle(p)
 }
+// Дочекатись, поки завершаться CSS-анімації (появи вкладки, шитів) — замість фіксованих пауз
+async function settle(p) {
+  await p.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity), null, { timeout: 5000 }).catch(() => {})
+}
+// Утримання 900 мс (застосунок розблоковує перетягування/розмір через 500–700 мс) і плавний рух на (dx, dy)
+const HOLD_MS = 900
+async function drag(p, x, y, dx, dy, steps = 25) {
+  await p.mouse.move(x, y); await p.mouse.down(); await p.waitForTimeout(HOLD_MS)
+  for (let i = 1; i <= steps; i++) { await p.mouse.move(x + dx * i / steps, y + dy * i / steps); await p.waitForTimeout(30) }
+  await p.mouse.up()
+}
+// Дочекатись тексту на сторінці (або його відсутності)
+const waitText = (p, re, present = true) => p.waitForFunction(([src, fl, pr]) => new RegExp(src, fl).test(document.body.innerText) === pr, [re.source, re.flags, present], { timeout: 5000 }).catch(() => {})
 // Довгий тап по клітинці розкладу: колонка дати ds, рядок часу time
 async function longTap(p, ds, time) {
   const d = new Date(ds + 'T12:00:00')
   const head = await p.getByText(`${d.getDate()} ${MONTHS[d.getMonth()]}`, { exact: true }).first().boundingBox()
   const row = await p.getByText(time, { exact: true }).first().boundingBox()
   const x = head.x + head.width / 2, y = row.y + row.height / 2 + 14 // трохи нижче лінії години — всередині слота
-  await p.mouse.move(x, y); await p.mouse.down(); await p.waitForTimeout(900); await p.mouse.up()
-  await p.waitForTimeout(600)
+  await p.mouse.move(x, y); await p.mouse.down(); await p.waitForTimeout(HOLD_MS); await p.mouse.up()
+  await settle(p)
 }
 // Урок іншого учня (stu-2) — перешкода для перетягування/розтягування
 async function seedOther(date, time) {
@@ -75,10 +88,9 @@ const scenarios = {
     await p.getByRole('button', { name: 'Скасувати запис' }).waitFor({ timeout: 5000 })
     check(true, 'картка запису (BookingModal) відкрилась')
     await p.getByRole('button', { name: 'Скасувати запис' }).click()
-    await p.waitForTimeout(1500)
-    const b = await L.read(`bookings/${L.STUDENT}/${id}`)
+    const b = await L.waitDb(`bookings/${L.STUDENT}/${id}`, v => v?.status === 'cancelled')
     check(b && b.status === 'cancelled', 'запис скасовано адміном')
-    const slot = await L.read(`timeslots/${d}/slot1000`)
+    const slot = await L.waitDb(`timeslots/${d}/slot1000`, v => !v || v.available !== false)
     check(!slot || slot.available !== false, 'слот 10:00 звільнено')
     // Журнал: скасування з позначкою, хто скасував
     await p.getByRole('button', { name: 'Журнал' }).first().click()
@@ -89,9 +101,9 @@ const scenarios = {
     // Підфільтр «хто скасував»
     await p.getByRole('button', { name: /СКАСОВАНО/ }).click()
     const txt = async () => p.locator('body').innerText()
-    await p.getByTestId('jcancel-student').click(); await p.waitForTimeout(300)
+    await p.getByTestId('jcancel-student').click(); await waitText(p, /10:00 · 1 год · адмін/, false)
     check(/16:00 · 1 год · учень/.test(await txt()) && !/10:00 · 1 год · адмін/.test(await txt()), 'Журнал: «Учнем» — лише скасування учня, підпис «учень»')
-    await p.getByTestId('jcancel-admin').click(); await p.waitForTimeout(300)
+    await p.getByTestId('jcancel-admin').click(); await waitText(p, /16:00 · 1 год · учень/, false)
     check(/10:00/.test(await txt()) && !new RegExp(`${dd}\\.${m}\\.${y} 16:00`).test(await txt()), 'Журнал: «Адміном» — лише скасування адміна')
     noErrors(errs); await p.close()
   },
@@ -110,8 +122,7 @@ const scenarios = {
     check(true, 'у картці непідтвердженого — «Ще не підтвердив»')
     await p.screenshot({ path: 'dist-e2e/confirm-modal.png' })
     await p.getByTestId('attendance-remind').click()
-    await p.waitForTimeout(1200)
-    const tasks = Object.values((await L.read('push_tasks')) || {})
+    const tasks = Object.values((await L.waitDb('push_tasks', v => !!v)) || {})
     const t = tasks.find(x => x.kind === 'confirmReminder')
     check(!!t && t.targets.length === 1 && t.targets[0].bookingId === 'bk-wait' && t.targets[0].uid === L.STUDENT, 'нагадування поставлено лише непідтвердженому')
     noErrors(errs); await p.close()
@@ -127,13 +138,11 @@ const scenarios = {
     const r14 = await p.getByText('14:00', { exact: true }).first().boundingBox()
     const x = bb.x + bb.width / 2, y = bb.y + bb.height / 2, dy = r14.y - r10.y
     // утримання 700 мс розблоковує перетягування, далі — плавний рух на 4 години вниз
-    await p.mouse.move(x, y); await p.mouse.down(); await p.waitForTimeout(900)
-    for (let i = 1; i <= 20; i++) { await p.mouse.move(x, y + dy * i / 20); await p.waitForTimeout(30) }
-    await p.waitForTimeout(300); await p.mouse.up(); await p.waitForTimeout(2500)
-    const b = await L.read(`bookings/${L.STUDENT}/${id}`)
+    await drag(p, x, y, 0, dy)
+    const b = await L.waitDb(`bookings/${L.STUDENT}/${id}`, v => v?.time === '14:00')
     check(b && b.time === '14:00' && b.date === d && b.status === 'confirmed', 'запис перенесено на 14:00 того ж дня')
     check(!!b?.rescheduledAt, 'позначено rescheduledAt (видно в Журналі як перенос)')
-    const s10 = await L.read(`timeslots/${d}/slot1000`), s14 = await L.read(`timeslots/${d}/slot1400`)
+    const s10 = await L.waitDb(`timeslots/${d}/slot1000`, v => !v || v.available !== false), s14 = await L.waitDb(`timeslots/${d}/slot1400`, v => v?.available === false)
     check(!s10 || s10.available !== false, 'старий слот 10:00 звільнено')
     check(s14 && s14.available === false, 'новий слот 14:00 зайнято')
     noErrors(errs); await p.close()
@@ -151,16 +160,15 @@ const scenarios = {
     const r14 = await p.getByText('14:00', { exact: true }).first().boundingBox()
     const x = bb.x + bb.width / 2, y = bb.y + bb.height / 2, dx = h2.x - h1.x, dy = r14.y - r10.y
     // утримання → рух на одну колонку вправо і на 4 години вниз
-    await p.mouse.move(x, y); await p.mouse.down(); await p.waitForTimeout(900)
-    for (let i = 1; i <= 25; i++) { await p.mouse.move(x + dx * i / 25, y + dy * i / 25); await p.waitForTimeout(30) }
-    await p.waitForTimeout(300); await p.mouse.up(); await p.waitForTimeout(2500)
+    await drag(p, x, y, dx, dy)
+    await L.waitDb(`bookings/${L.STUDENT}/${id}`, v => v?.date === d2, { stable: 500 })
     const all = Object.entries((await L.read(`bookings/${L.STUDENT}`)) || {})
     const live = all.filter(([, b]) => b && b.status !== 'cancelled')
     check(live.length === 1, `один активний запис учня (є ${live.length})`)
     const [key, b] = live[0] || []
     check(b && b.date === d2 && b.time === '14:00', `запис перенесено на ${d2} 14:00`)
     check(key === id, 'той самий запис (без дубліката)')
-    const s10 = await L.read(`timeslots/${d1}/slot1000`), s14 = await L.read(`timeslots/${d2}/slot1400`)
+    const s10 = await L.waitDb(`timeslots/${d1}/slot1000`, v => !v || v.available !== false), s14 = await L.waitDb(`timeslots/${d2}/slot1400`, v => v?.available === false)
     check(!s10 || s10.available !== false, `старий слот ${d1} 10:00 звільнено`)
     check(s14 && s14.available === false, `новий слот ${d2} 14:00 зайнято`)
     noErrors(errs); await p.close()
@@ -175,10 +183,8 @@ const scenarios = {
     const hour = await hourPx(p)
     const x = bb.x + bb.width / 2, y = bb.y + bb.height / 2
     // тягнемо рівно на 14:00, де вже урок іншого учня
-    await p.mouse.move(x, y); await p.mouse.down(); await p.waitForTimeout(900)
-    for (let i = 1; i <= 25; i++) { await p.mouse.move(x, y + 4 * hour * i / 25); await p.waitForTimeout(30) }
-    await p.waitForTimeout(300); await p.mouse.up(); await p.waitForTimeout(2500)
-    const a = await L.read(`bookings/${L.STUDENT}/${id}`), b = await L.read('bookings/stu-2/bk-2')
+    await drag(p, x, y, 0, 4 * hour)
+    const a = await L.waitDb(`bookings/${L.STUDENT}/${id}`, v => !!v?.rescheduledAt, { stable: 500 }), b = await L.read('bookings/stu-2/bk-2')
     const aEnd = a.startMin + a.durMin
     check(a.date === d && aEnd <= 14 * 60, `запис зупинився перед чужим уроком (${a.time}, до ${Math.floor(aEnd / 60)}:${String(aEnd % 60).padStart(2, '0')})`)
     check(b.time === '14:00' && b.status === 'confirmed' && b.date === d, 'чужий урок о 14:00 не зачеплено')
@@ -196,14 +202,12 @@ const scenarios = {
     const hour = await hourPx(p)
     const x = h.x + h.width / 2, y = h.y + h.height / 2
     // утримання 500 мс на ручці вмикає зміну розміру; тягнемо на 3 години вниз — має впертись у 11:30
-    await p.mouse.move(x, y); await p.mouse.down(); await p.waitForTimeout(900)
-    for (let i = 1; i <= 25; i++) { await p.mouse.move(x, y + 3 * hour * i / 25); await p.waitForTimeout(30) }
-    await p.waitForTimeout(300); await p.mouse.up(); await p.waitForTimeout(2500)
-    const a = await L.read(`bookings/${L.STUDENT}/${id}`), b = await L.read('bookings/stu-2/bk-2')
+    await drag(p, x, y, 0, 3 * hour)
+    const a = await L.waitDb(`bookings/${L.STUDENT}/${id}`, v => v?.durationHours !== 1, { stable: 500 }), b = await L.read('bookings/stu-2/bk-2')
     check(a.time === '10:00' && a.durMin === 90 && a.durationHours === 1.5, `тривалість 1,5 год — до початку наступного уроку (є ${a.durMin} хв)`)
     check(a.price === 900, `ціну перераховано пропорційно (${a.price})`)
     check(b.time === '11:30' && b.status === 'confirmed', 'наступний урок не зачеплено')
-    const ts = (await L.read(`timeslots/${d}`)) || {}
+    const ts = (await L.waitDb(`timeslots/${d}`, v => ['slot1000', 'slot1030', 'slot1100'].every(k => v?.[k]?.available === false))) || {}
     check(['slot1000', 'slot1030', 'slot1100'].every(k => ts[k] && ts[k].available === false), 'слоти 10:00–11:00 зайнято')
     noErrors(errs); await p.close()
   },
@@ -237,8 +241,7 @@ const scenarios = {
     await p.getByTestId('nb-time-10:00').click()
     await p.getByTestId('nb-svc-svc1').click()
     await p.getByTestId('nb-confirm').click({ timeout: 5000 })
-    await p.waitForTimeout(1500)
-    const list = Object.values((await L.read(`bookings/${L.STUDENT}`)) || {})
+    const list = Object.values((await L.waitDb(`bookings/${L.STUDENT}`, v => !!v, { stable: 500 })) || {})
     check(list.length === 1, 'створено 1 запис учню')
     const b = list[0] || {}
     check(b.date === d && b.time === '10:00' && b.serviceId === 'svc1', `запис на ${d} 10:00, послуга svc1`)
@@ -254,8 +257,7 @@ const scenarios = {
     await login(p)
     await longTap(p, d, '14:00')
     await p.getByRole('button', { name: /Вільний слот/ }).click()
-    await p.waitForTimeout(1200)
-    const slot = await L.read(`timeslots/${d}/slot1400`)
+    const slot = await L.waitDb(`timeslots/${d}/slot1400`, v => !!v)
     check(slot && slot.available === true, 'створено вільний слот 14:00' + (slot ? '' : ' (є: ' + Object.keys((await L.read(`timeslots/${d}`)) || {}).join(',') + ')'))
     noErrors(errs); await p.close()
   },
@@ -267,13 +269,11 @@ const scenarios = {
     await login(p)
     await longTap(p, d, '14:00')
     await p.getByRole('button', { name: /Заблокувати слот/ }).click()
-    await p.waitForTimeout(1200)
-    let slot = await L.read(`timeslots/${d}/slot1400`)
+    let slot = await L.waitDb(`timeslots/${d}/slot1400`, v => v?.adminBlocked === true)
     check(slot && slot.adminBlocked === true && slot.available === false, 'слот заблоковано (adminBlocked)')
     await longTap(p, d, '14:00')
     await p.getByRole('button', { name: /Видалити слот/ }).click()
-    await p.waitForTimeout(1200)
-    slot = await L.read(`timeslots/${d}/slot1400`)
+    slot = await L.waitDb(`timeslots/${d}/slot1400`, v => !v, { stable: 800 })
     check(!slot, 'слот видалено')
     noErrors(errs); await p.close()
   },
@@ -286,22 +286,19 @@ const scenarios = {
     await p.getByRole('button', { name: /Особиста подія/ }).click()
     await p.getByPlaceholder(/Лікар/).fill('Лікар')
     await p.getByRole('button', { name: 'Зберегти' }).click({ timeout: 5000 })
-    await p.waitForTimeout(1500)
-    const list = Object.values((await L.read('bookings/personal')) || {})
+    const list = Object.values((await L.waitDb('bookings/personal', v => !!v)) || {})
     check(list.length === 1 && list[0].date === d && list[0].startMin === 840, 'особисту подію збережено на 14:00')
     // Перегляд події (PersonalEventSheet)
     const pe = p.locator('.slot-base', { hasText: 'Лікар' }).first()
     // блок анімований — клік за координатами, без очікування «стабільності»
     const bb = await pe.boundingBox()
     await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2)
-    await p.waitForTimeout(800)
     await p.getByRole('button', { name: 'Видалити подію' }).click({ timeout: 5000 })
-    await p.waitForTimeout(1200)
-    check(!(await L.read('bookings/personal')), 'подію видалено з картки перегляду')
+    // stable: «огризок» {status:'cancelled'} раніше дописувався ПІСЛЯ видалення — чекаємо, що його так і нема
+    check(!(await L.waitDb('bookings/personal', v => !v, { stable: 800 })), 'подію видалено з картки перегляду')
     // Журнал не показує особисті події (регресію «огризка» ловить перевірка БД вище)
     await p.getByRole('button', { name: 'Журнал' }).first().click()
-    await p.getByText('Всі записи').first().waitFor({ timeout: 5000 })
-    await p.waitForTimeout(800)
+    await p.getByText('Всі записи').first().waitFor({ timeout: 5000 }); await settle(p)
     check(!/Лікар/.test(await p.locator('body').innerText()), 'Журнал не показує особисту подію')
     noErrors(errs); await p.close()
   },
