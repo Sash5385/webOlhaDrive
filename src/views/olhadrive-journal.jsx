@@ -168,18 +168,18 @@ function LoginsSheet({ events, prevReadAt, onClose, theme }) {
                   background:glow(0.04),
                   border:`1px solid ${theme.BORDER}`,
                 }}>
-                  <div style={{fontSize:13,fontWeight:800,color:"#fff",width:52,textAlign:"center",flexShrink:0,fontVariantNumeric:"tabular-nums"}}>
+                  <div style={{fontSize:13,fontWeight:800,color:`rgb(${theme.INK})`,width:52,textAlign:"center",flexShrink:0,fontVariantNumeric:"tabular-nums"}}>
                     {formatTime(ev.ts)}
                   </div>
                   <div style={{flex:1,minWidth:0}}>
                     <div style={{display:"flex",alignItems:"center",gap:5}}>
-                      <span style={{fontSize:12.5,fontWeight:700,color:"#fff",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
+                      <span style={{fontSize:12.5,fontWeight:700,color:`rgb(${theme.INK})`,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
                         {ev.name || ev.phone || "Новий відвідувач"}
                       </span>
-                      {isNew && <div style={{width:5,height:5,borderRadius:"50%",flexShrink:0,background:"#fff",boxShadow:"0 0 4px #fff"}}/>}
+                      {isNew && <div style={{width:5,height:5,borderRadius:"50%",flexShrink:0,background:`rgb(${theme.INK})`,boxShadow:`0 0 4px rgb(${theme.INK})`}}/>}
                     </div>
                     {ev.name && ev.phone && (
-                      <div style={{fontSize:11.5,marginTop:2,color:"rgba(255,255,255,0.7)"}}>{ev.phone}</div>
+                      <div style={{fontSize:11.5,marginTop:2,color:`rgba(${theme.INK},0.7)`}}>{ev.phone}</div>
                     )}
                   </div>
                 </div>
@@ -497,7 +497,7 @@ export default function JournalView() {
           {/* Day header */}
           <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6,paddingLeft:2}}>
             <div style={{width:28,height:3,borderRadius:2,background:glow(0.10),flexShrink:0}}/>
-            <span style={{fontSize:13,fontWeight:800,color:"#fff",letterSpacing:1,textTransform:"uppercase",flexShrink:0}}>{group.label}</span>
+            <span style={{fontSize:13,fontWeight:800,color:`rgb(${theme.INK})`,letterSpacing:1,textTransform:"uppercase",flexShrink:0}}>{group.label}</span>
             <div style={{flex:1,height:1,background:BORDER}}/>
             <span style={{fontSize:11,color:FAINT,flexShrink:0}}>{group.evs.length} {noun(group.evs.length)}</span>
           </div>
@@ -522,7 +522,7 @@ export default function JournalView() {
                 }}
               >
                 {/* Time */}
-                <div style={{fontSize:16,fontWeight:800,color:"#fff",width:52,textAlign:"center",flexShrink:0,fontVariantNumeric:"tabular-nums"}}>
+                <div style={{fontSize:16,fontWeight:800,color:`rgb(${theme.INK})`,width:52,textAlign:"center",flexShrink:0,fontVariantNumeric:"tabular-nums"}}>
                   {formatTime(ev.ts)}
                 </div>
 
@@ -530,12 +530,12 @@ export default function JournalView() {
                 <div style={{flex:1,minWidth:0}}>
                   <div style={{display:"flex",alignItems:"center",gap:5}}>
                     <span style={{
-                      fontSize:12.5,fontWeight:isNew?800:700,color:"#fff",
+                      fontSize:12.5,fontWeight:isNew?800:700,color:`rgb(${theme.INK})`,
                       overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",
                     }}>{ev.name}</span>
-                    {isNew && <div style={{width:5,height:5,borderRadius:"50%",flexShrink:0,background:"#fff",boxShadow:"0 0 4px #fff"}}/>}
+                    {isNew && <div style={{width:5,height:5,borderRadius:"50%",flexShrink:0,background:`rgb(${theme.INK})`,boxShadow:`0 0 4px rgb(${theme.INK})`}}/>}
                   </div>
-                  <div style={{fontSize:11.5,marginTop:2,fontWeight:700,color:"rgba(255,255,255,0.8)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
+                  <div style={{fontSize:11.5,marginTop:2,fontWeight:700,color:`rgba(${theme.INK},0.8)`,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
                     {prefix} {meta.label}
                     {ev.slot && <span> · {ev.slot}</span>}
                     {byLabel && <span> · {byLabel}</span>}
@@ -543,7 +543,7 @@ export default function JournalView() {
                 </div>
 
                 {/* Chevron */}
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" strokeWidth="2.5" strokeLinecap="round" style={{flexShrink:0}}>
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke={`rgba(${theme.INK},0.6)`} strokeWidth="2.5" strokeLinecap="round" style={{flexShrink:0}}>
                   <polyline points="9 18 15 12 9 6"/>
                 </svg>
               </div>
