@@ -228,8 +228,10 @@ export function BottomNav({ active, onChange, settings, chatUnread, journalUnrea
   const [pressing, setPressing] = useState(false); // візуальний відгук (на iPhone вібрації немає)
   // Вузькі екрани (iPhone SE, 320–359px): компактніші іконки/підписи, щоб слова не обрізались
   const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.innerWidth < 360);
+  // Типові телефони 360–399px: підписи на крок дрібніші, щоб «Журнал»/«Шаблони» не обрізались
+  const [compact, setCompact] = useState(() => typeof window !== "undefined" && window.innerWidth < 400);
   useEffect(() => {
-    const on = () => setNarrow(window.innerWidth < 360);
+    const on = () => { setNarrow(window.innerWidth < 360); setCompact(window.innerWidth < 400); };
     window.addEventListener("resize", on);
     return () => window.removeEventListener("resize", on);
   }, []);
@@ -293,14 +295,14 @@ export function BottomNav({ active, onChange, settings, chatUnread, journalUnrea
 
   const tabBtn = (key, isActive, icon, label, badge, onClick) => (
     <button key={key} onClick={onClick} aria-label={label} style={{
-      flex:"1 1 0",minWidth:0,padding:narrow ? "8px 0 7px" : "8px 2px 7px",
+      flex:"1 1 0",minWidth:0,padding:compact ? "8px 0 7px" : "8px 2px 7px",
       background: isActive ? activeBg : "transparent",
       border:"none",cursor:"pointer",borderRadius:11,
       display:"flex",flexDirection:"column",alignItems:"center",gap:4,
       position:"relative",fontFamily:"inherit"
     }}>
       <div style={{position:"relative"}}>{icon}<Badge n={badge}/></div>
-      <span style={{fontSize:narrow ? 10 : 12,letterSpacing:narrow ? -0.3 : 0,fontWeight:700,color:isActive?theme.GREEN:labelInactive,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:"100%"}}>{label}</span>
+      <span style={{fontSize:narrow ? 10 : compact ? 11 : 12,letterSpacing:narrow ? -0.3 : compact ? -0.2 : 0,fontWeight:700,color:isActive?theme.GREEN:labelInactive,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:"100%"}}>{label}</span>
     </button>
   );
 
