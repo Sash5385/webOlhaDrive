@@ -152,7 +152,7 @@ const studentsWord = n => (n % 10 === 1 && n % 100 !== 11) ? "учень" : (n %
 const GENERAL_ID   = "__general__";
 
 export default function ChatsView() {
-  const { BG_DEEP, SURFACE, SURF_HI, BORDER, TEXT, DIM, FAINT, ACCENT, SO, SI, FOG } = useContext(ThemeContext);
+  const { BG_DEEP, SURFACE, SURF_HI, BORDER, TEXT, DIM, FAINT, ACCENT, SO, SI, FOG, INK } = useContext(ThemeContext);
   const { shade, ink } = useFX();
 
   const css = `
@@ -396,15 +396,15 @@ ${FOG?`
               <Ava name="Загальний" hue={270} size={36} isBroadcast/>
               <div style={{flex:1,minWidth:0}}>
                 <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:2}}>
-                  <span style={{fontSize:13,fontWeight:800,color:"#fff",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",minWidth:0}}>📢 Загальний</span>
-                  <span style={{fontSize:11,color:"rgba(255,255,255,0.75)",fontWeight:700,letterSpacing:0.3,whiteSpace:"nowrap",flexShrink:0}}>BROADCAST</span>
+                  <span style={{fontSize:13,fontWeight:800,color:`rgb(${INK})`,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",minWidth:0}}>📢 Загальний</span>
+                  <span style={{fontSize:11,color:`rgba(${INK},0.75)`,fontWeight:700,letterSpacing:0.3,whiteSpace:"nowrap",flexShrink:0}}>BROADCAST</span>
                 </div>
-                <div style={{fontSize:12,color:"rgba(255,255,255,0.8)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>Надіслати повідомлення всім учням</div>
+                <div style={{fontSize:12,color:`rgba(${INK},0.8)`,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>Надіслати повідомлення всім учням</div>
               </div>
               <div style={{flexShrink:0,textAlign:"right"}}>
-                <div style={{fontSize:11,color:"rgba(255,255,255,0.7)",fontWeight:700}}>{contacts.length} {studentsWord(contacts.length)}</div>
+                <div style={{fontSize:11,color:`rgba(${INK},0.7)`,fontWeight:700}}>{contacts.length} {studentsWord(contacts.length)}</div>
               </div>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.65)" strokeWidth="2.2" strokeLinecap="round"
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={`rgba(${INK},0.65)`} strokeWidth="2.2" strokeLinecap="round"
                 style={{flexShrink:0,transform:broadcastOpen?"rotate(180deg)":"none",transition:"transform .22s"}}>
                 <polyline points="6 9 12 15 18 9"/>
               </svg>
@@ -429,17 +429,17 @@ ${FOG?`
                 display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,flexShrink:0}}>👥</div>
               <div style={{flex:1,minWidth:0}}>
                 <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:2}}>
-                  <span style={{fontSize:13,fontWeight:800,color:"#fff",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",minWidth:0}}>👥 Загальний чат</span>
-                  <span style={{fontSize:11,color:"rgba(255,255,255,0.75)",fontWeight:700,letterSpacing:0.3,whiteSpace:"nowrap",flexShrink:0}}>ГРУПА</span>
+                  <span style={{fontSize:13,fontWeight:800,color:`rgb(${INK})`,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",minWidth:0}}>👥 Загальний чат</span>
+                  <span style={{fontSize:11,color:`rgba(${INK},0.75)`,fontWeight:700,letterSpacing:0.3,whiteSpace:"nowrap",flexShrink:0}}>ГРУПА</span>
                 </div>
-                <div style={{fontSize:12,color:"rgba(255,255,255,0.8)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>
+                <div style={{fontSize:12,color:`rgba(${INK},0.8)`,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>
                   {generalMsgs.length > 0 ? generalMsgs[generalMsgs.length-1].text : "Чат учнів між собою"}
                 </div>
               </div>
               <div style={{flexShrink:0,textAlign:"right"}}>
-                <div style={{fontSize:11,color:"rgba(255,255,255,0.7)",fontWeight:700}}>{generalMsgs.length} повід.</div>
+                <div style={{fontSize:11,color:`rgba(${INK},0.7)`,fontWeight:700}}>{generalMsgs.length} повід.</div>
               </div>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.65)" strokeWidth="2.2" strokeLinecap="round"
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={`rgba(${INK},0.65)`} strokeWidth="2.2" strokeLinecap="round"
                 style={{flexShrink:0,transform:generalOpen?"rotate(180deg)":"none",transition:"transform .22s"}}>
                 <polyline points="6 9 12 15 18 9"/>
               </svg>
@@ -481,17 +481,17 @@ ${FOG?`
                   <Ava name={c.name} hue={c.hue} size={36} online={c.online}/>
                   <div style={{flex:1,minWidth:0}}>
                     <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:2}}>
-                      <span style={{fontSize:13,fontWeight:800,color:"#fff",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.name || c.phone}</span>
+                      <span style={{fontSize:13,fontWeight:800,color:`rgb(${INK})`,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.name || c.phone}</span>
                     </div>
-                    <div style={{fontSize:12,color:"rgba(255,255,255,0.78)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
+                    <div style={{fontSize:12,color:`rgba(${INK},0.78)`,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
                       {c.lastMsg || c.phone || "Немає повідомлень"}
                     </div>
                   </div>
                   <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:4,flexShrink:0}}>
-                    <span style={{fontSize:11,color:"rgba(255,255,255,0.65)"}}>{c.lastTime}</span>
+                    <span style={{fontSize:11,color:`rgba(${INK},0.65)`}}>{c.lastTime}</span>
                     {(unreadMeta[c.id]||0) > 0
                       ? <span style={{background:ACCENT,color:"#fff",borderRadius:9,padding:"1px 6px",fontSize:11,fontWeight:800}}>{unreadMeta[c.id]}</span>
-                      : <span style={{width:8,height:8,borderRadius:4,background:"rgba(255,255,255,0.25)",display:"inline-block"}}/>
+                      : <span style={{width:8,height:8,borderRadius:4,background:`rgba(${INK},0.25)`,display:"inline-block"}}/>
                     }
                   </div>
                   <button onClick={e=>handleDelete(e,c.id)}
@@ -508,7 +508,7 @@ ${FOG?`
                       </svg>
                     )}
                   </button>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.65)" strokeWidth="2.2" strokeLinecap="round"
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={`rgba(${INK},0.65)`} strokeWidth="2.2" strokeLinecap="round"
                     style={{flexShrink:0,transform:isOpen?"rotate(180deg)":"none",transition:"transform .22s"}}>
                     <polyline points="6 9 12 15 18 9"/>
                   </svg>
