@@ -127,6 +127,33 @@ const scenarios = {
     noErrors(errs); await p.close()
   },
 
+  async 'перенесення запису на інший день'(browser) {
+    await L.seed(); const d1 = L.dayPlus(1), d2 = L.dayPlus(2); const id = await L.seedBooking(d1, '10:00'); const errs = []
+    await L.put(`timeslots/${d2}/slot1400`, { time: '14:00', available: true }) // вільний слот наступного дня
+    const p = await newPage(browser, errs)
+    await login(p)
+    const head = async ds => { const d = new Date(ds + 'T12:00:00'); return p.getByText(`${d.getDate()} ${MONTHS[d.getMonth()]}`, { exact: true }).first().boundingBox() }
+    const h1 = await head(d1), h2 = await head(d2)
+    const bb = await p.locator('.slot-base', { hasText: 'Петро' }).first().boundingBox()
+    const r10 = await p.getByText('10:00', { exact: true }).first().boundingBox()
+    const r14 = await p.getByText('14:00', { exact: true }).first().boundingBox()
+    const x = bb.x + bb.width / 2, y = bb.y + bb.height / 2, dx = h2.x - h1.x, dy = r14.y - r10.y
+    // утримання → рух на одну колонку вправо і на 4 години вниз
+    await p.mouse.move(x, y); await p.mouse.down(); await p.waitForTimeout(900)
+    for (let i = 1; i <= 25; i++) { await p.mouse.move(x + dx * i / 25, y + dy * i / 25); await p.waitForTimeout(30) }
+    await p.waitForTimeout(300); await p.mouse.up(); await p.waitForTimeout(2500)
+    const all = Object.entries((await L.read(`bookings/${L.STUDENT}`)) || {})
+    const live = all.filter(([, b]) => b && b.status !== 'cancelled')
+    check(live.length === 1, `один активний запис учня (є ${live.length})`)
+    const [key, b] = live[0] || []
+    check(b && b.date === d2 && b.time === '14:00', `запис перенесено на ${d2} 14:00`)
+    check(key === id, 'той самий запис (без дубліката)')
+    const s10 = await L.read(`timeslots/${d1}/slot1000`), s14 = await L.read(`timeslots/${d2}/slot1400`)
+    check(!s10 || s10.available !== false, `старий слот ${d1} 10:00 звільнено`)
+    check(s14 && s14.available === false, `новий слот ${d2} 14:00 зайнято`)
+    noErrors(errs); await p.close()
+  },
+
   async 'майстер нового запису (з банером встановлення)'(browser) {
     await L.seed(); const d = L.dayPlus(2); const errs = []
     const p = await newPage(browser, errs, { withBanner: true }) // регрес: банер перекривав «Далі»/«Створити»
