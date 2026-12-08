@@ -142,7 +142,7 @@ const scenarios = {
     await L.put(`timeslots/${d2}/slot1400`, { time: '14:00', available: true }) // вільний слот наступного дня
     const p = await newPage(browser, errs)
     await login(p)
-    const head = async ds => { const d = new Date(ds + 'T12:00:00'); return p.getByText(`${d.getDate()} ${MONTHS[d.getMonth()]}`, { exact: true }).first().boundingBox() }
+    const head = ds => p.getByTestId(`col-${ds}`).first().boundingBox()
     const h1 = await head(d1), h2 = await head(d2)
     const bb = await p.locator('.slot-base', { hasText: 'Петро' }).first().boundingBox()
     const r10 = await p.getByText('10:00', { exact: true }).first().boundingBox()
