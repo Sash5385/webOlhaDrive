@@ -48,6 +48,7 @@ async function drag(p, x, y, dx, dy, steps = 25) {
 const waitText = (p, re, present = true) => p.waitForFunction(([src, fl, pr]) => new RegExp(src, fl).test(document.body.innerText) === pr, [re.source, re.flags, present], { timeout: 5000 }).catch(() => {})
 // Довгий тап по клітинці розкладу: колонка дати ds, рядок часу time
 async function longTap(p, ds, time) {
+  await settle(p)
   const head = await p.getByTestId(`col-${ds}`).first().boundingBox()
   const row = await p.getByText(time, { exact: true }).first().boundingBox()
   const x = head.x + head.width / 2, y = row.y + row.height / 2 + 14 // трохи нижче лінії години — всередині слота
@@ -151,7 +152,7 @@ const scenarios = {
     await L.put(`timeslots/${d2}/slot1400`, { time: '14:00', available: true }) // вільний слот наступного дня
     const p = await newPage(browser, errs)
     await login(p)
-    const head = async ds => { const d = new Date(ds + 'T12:00:00'); return p.getByText(`${d.getDate()} ${MONTHS[d.getMonth()]}`, { exact: true }).first().boundingBox() }
+    const head = ds => p.getByTestId(`col-${ds}`).first().boundingBox()
     const h1 = await head(d1), h2 = await head(d2)
     const bb = await p.locator('.slot-base', { hasText: 'Петро' }).first().boundingBox()
     const r10 = await p.getByText('10:00', { exact: true }).first().boundingBox()
@@ -201,7 +202,7 @@ const scenarios = {
     const x = h.x + h.width / 2, y = h.y + h.height / 2
     // утримання 500 мс на ручці вмикає зміну розміру; тягнемо на 3 години вниз — має впертись у 11:30
     await drag(p, x, y, 0, 3 * hour)
-    const a = await L.waitDb(`bookings/${L.STUDENT}/${id}`, v => v?.durationHours !== 1, { stable: 500 }), b = await L.read('bookings/stu-2/bk-2')
+    const a = await L.waitDb(`bookings/${L.STUDENT}/${id}`, v => !!v?.rescheduledAt, { stable: 500 }), b = await L.read('bookings/stu-2/bk-2') // чекаємо фінальний атомарний запис (ціна+слоти) — він іде після проміжного durMin
     check(a.time === '10:00' && a.durMin === 90 && a.durationHours === 1.5, `тривалість 1,5 год — до початку наступного уроку (є ${a.durMin} хв)`)
     check(a.price === 900, `ціну перераховано пропорційно (${a.price})`)
     check(b.time === '11:30' && b.status === 'confirmed', 'наступний урок не зачеплено')
