@@ -1,6 +1,6 @@
 // Аудит верстки адмінки: усі вкладки й основні вікна × теми × ширини → shots/audit/ (скріншоти, index.html, report.json).
 // Запуск: npm run audit:ui  (збірка проти емулятора + firebase emulators:exec, як e2e).
-// Параметри: AUDIT_THEMES=fog,dark,light  AUDIT_WIDTHS=320,375,768  AUDIT_ONLY=<частина назви екрана>  AUDIT_CONTRAST=1
+// Параметри: AUDIT_THEMES=fog,dark,light  AUDIT_WIDTHS=430 (iPhone 15 Pro Max; за замовчуванням)  AUDIT_ONLY=<частина назви екрана>  AUDIT_CONTRAST=1
 // Дані — тестові (довгі імена/послуги/примітки), щоб ловити обрізання й переповнення.
 const { spawn } = require('child_process')
 const path = require('path'), fs = require('fs')
@@ -11,7 +11,7 @@ const writeReport = require('./audit-report.cjs')
 const ROOT = path.join(__dirname, '../..'), OUT = path.join(ROOT, 'shots/audit')
 const PORT = 4185, URL = `http://localhost:${PORT}`
 const THEMES = (process.env.AUDIT_THEMES || 'fog,dark,light').split(',')
-const WIDTHS = (process.env.AUDIT_WIDTHS || '320,375,768').split(',').map(Number)
+const WIDTHS = (process.env.AUDIT_WIDTHS || '430').split(',').map(Number)
 const ONLY = process.env.AUDIT_ONLY || '', CONTRAST = process.env.AUDIT_CONTRAST === '1'
 const LONG = 'Олександра Костянтинівна Вишневецька-Довгоруківська'
 const LONG_SVC = 'Підготовка до іспиту в сервісному центрі МВС (автомат)'
@@ -71,7 +71,7 @@ async function openTab(p, t) { await p.evaluate(t => localStorage.setItem('admin
     for (const theme of THEMES) {
       await seedRich(theme)
       for (const w of WIDTHS) {
-        const ctx = await browser.newContext({ viewport: { width: w, height: w >= 700 ? 1024 : 700 }, isMobile: w < 700, hasTouch: true })
+        const ctx = await browser.newContext({ viewport: { width: w, height: w === 430 ? 932 : w >= 700 ? 1024 : 700 }, isMobile: w < 700, hasTouch: true })
         const p = await ctx.newPage()
         await L.mockAuth(p)
         // initScript спрацьовує на кожен reload — стартову вкладку ставимо лише раз
