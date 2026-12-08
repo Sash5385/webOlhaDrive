@@ -2322,10 +2322,9 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
               ...(startChanged && { reminderSent: false }),
             }).catch(dbFail("admin-v5:2652"));
           } else if (fb.userId && fb.type !== "block" && fb.type !== "vip-slot") {
-            // Початок змінився — це «перенесення», слоти перебудує бекенд; інакше — тут.
-            update(ref(db, `bookings/${fb.userId}/${key}`), {
-              time: fmtTime(fb.startMin), startMin: fb.startMin, durMin: fb.durMin, durationHours: fb.durMin / 60,
-            }).catch(dbFail("admin-v5:2657"));
+            // Поля запису (час, тривалість, ЦІНА) тут НЕ пишемо: App.jsx («Move/resize → debounce») після
+            // відпускання зберігає їх одним атомарним update(). Окремий запис тут ішов раніше і на ~1 с лишав
+            // у базі нову тривалість зі старою ціною. Слоти: початок змінився — перебудує бекенд; інакше — тут.
             if (!startChanged) {
               const keep = (bookingsRef.current || [])
                 .filter(x => x.id !== fb.id && x.status !== "cancelled" && x.type !== "vip-slot" && (x.date || absDayToDateStr(x.day)) === dStr)

@@ -113,6 +113,8 @@ const scenarios = {
     await L.seedBooking(d, '14:00', 'bk-wait')
     const p = await newPage(browser, errs)
     await login(p)
+    await p.waitForFunction(() => document.querySelectorAll('.slot-base').length >= 2, null, { timeout: 8000 }).catch(() => {}) // обидва записи вже в розкладі
+    await p.getByTestId('slot-confirmed').first().waitFor({ timeout: 5000 }).catch(() => {})
     check(await p.getByTestId('slot-confirmed').count() === 1, 'позначка ✅ лише на підтвердженому записі')
     await p.screenshot({ path: 'dist-e2e/confirm-schedule.png' })
     const wait = p.locator('.slot-base', { hasText: 'Петро' }).filter({ hasNot: p.getByTestId('slot-confirmed') }).first()
@@ -202,6 +204,9 @@ const scenarios = {
     const x = h.x + h.width / 2, y = h.y + h.height / 2
     // утримання 500 мс на ручці вмикає зміну розміру; тягнемо на 3 години вниз — має впертись у 11:30
     await drag(p, x, y, 0, 3 * hour)
+    // Тривалість і ціна мають з'явитись у базі одночасно (без проміжного стану «нова тривалість + стара ціна»)
+    const first = await L.waitDb(`bookings/${L.STUDENT}/${id}`, v => v?.durMin && v.durMin !== 60, { timeout: 10000 })
+    check(first?.price === Math.round(600 * first?.durMin / 60), `ціна записана разом із тривалістю (${first?.durMin} хв → ${first?.price})`)
     const a = await L.waitDb(`bookings/${L.STUDENT}/${id}`, v => !!v?.rescheduledAt, { stable: 500 }), b = await L.read('bookings/stu-2/bk-2') // чекаємо фінальний атомарний запис (ціна+слоти) — він іде після проміжного durMin
     check(a.time === '10:00' && a.durMin === 90 && a.durationHours === 1.5, `тривалість 1,5 год — до початку наступного уроку (є ${a.durMin} хв)`)
     check(a.price === 900, `ціну перераховано пропорційно (${a.price})`)
