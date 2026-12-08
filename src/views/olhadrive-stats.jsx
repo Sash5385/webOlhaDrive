@@ -222,7 +222,7 @@ const Chip = ({label, active, onClick, color}) => {
 
 // ─── MAIN ────────────────────────────────────────────────────────
 export default function StatsView() {
-  const { BG_DEEP, SURFACE, SURF_HI, BORDER, TEXT, DIM, FAINT, ACCENT, ACC_HI, GREEN, BLUE, PURPLE, GOLD, RED, SO, SI, FOG } = useContext(ThemeContext);
+  const { BG_DEEP, SURFACE, SURF_HI, BORDER, TEXT, DIM, FAINT, ACCENT, ACC_HI, GREEN, BLUE, PURPLE, GOLD, RED, SO, SI, FOG, INK } = useContext(ThemeContext);
   const glass = FOG ? { backdropFilter:"blur(16px)", WebkitBackdropFilter:"blur(16px)" } : {};
   const lang = useContext(LangContext);
   const t = createT(lang);
@@ -525,6 +525,7 @@ export default function StatsView() {
         </Card>
 
         {/* ── KPI 3 ── */}
+        {/* Текст на кольорових плитках — rgb(INK): білий у темних темах, еспресо у світлій (раніше був білий і там) */}
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:7}}>
           {[
             {label:"Дохід",        value:fmtK(totalIncome),               color:GOLD,  trend:trendPct(cur.income,  prev.income)},
@@ -537,11 +538,11 @@ export default function StatsView() {
               border:`1px solid color-mix(in srgb,${k.color} 30%,transparent)`,
               textAlign:"center",
             }}>
-              <div style={{fontSize:FOG?11:8,color:"rgba(255,255,255,0.6)",letterSpacing:0.6,textTransform:"uppercase",fontWeight:700,marginBottom:6}}>{k.label}</div>
-              <div style={{fontSize:18,fontWeight:900,color:"#fff",letterSpacing:-0.3,lineHeight:1.05}}>{k.value}</div>
+              <div style={{fontSize:FOG?11:8,color:`rgba(${INK},0.6)`,letterSpacing:0.6,textTransform:"uppercase",fontWeight:700,marginBottom:6}}>{k.label}</div>
+              <div style={{fontSize:18,fontWeight:900,color:`rgb(${INK})`,letterSpacing:-0.3,lineHeight:1.05}}>{k.value}</div>
               {(k.extra || (k.trend != null && k.trend !== 0)) && (
                 <div style={{display:"flex",justifyContent:"center",alignItems:"center",gap:5,marginTop:5,flexWrap:"wrap"}}>
-                  {k.extra && <span style={{fontSize:FOG?11:9,color:"rgba(255,255,255,0.55)",fontWeight:700}}>{k.extra}</span>}
+                  {k.extra && <span style={{fontSize:FOG?11:9,color:`rgba(${INK},0.55)`,fontWeight:700}}>{k.extra}</span>}
                   {k.trend != null && k.trend !== 0 && (
                     <span style={{
                       fontSize:FOG?11:8, fontWeight:800, padding:FOG?"2px 7px":"1px 5px", borderRadius:FOG?99:5,
@@ -639,7 +640,7 @@ export default function StatsView() {
             background:FOG?`color-mix(in srgb,${GREEN} 18%,transparent)`:`linear-gradient(155deg,color-mix(in srgb,${GREEN} 14%,${BG_DEEP}),color-mix(in srgb,${GREEN} 3%,${BG_DEEP}))`,...glass,
             border:`1px solid color-mix(in srgb,${GREEN} 24%,transparent)`,
           }}>
-            <div style={{fontSize:FOG?11:9,color:"rgba(255,255,255,0.6)",letterSpacing:1,textTransform:"uppercase",fontWeight:700,marginBottom:7}}>Розподіл</div>
+            <div style={{fontSize:FOG?11:9,color:`rgba(${INK},0.6)`,letterSpacing:1,textTransform:"uppercase",fontWeight:700,marginBottom:7}}>Розподіл</div>
             {(() => {
               const totalRatio = totalSchool + totalPrivate;
               const schoolPct = totalRatio ? Math.round((totalSchool/totalRatio)*100) : 0;
@@ -648,9 +649,9 @@ export default function StatsView() {
                   {[[GREEN,"Автошкола",totalSchool,schoolPct],[GOLD,"Приватний",totalPrivate,100-schoolPct]].map(([c,l,v,pct])=>(
                     <div key={l} style={{display:"flex",alignItems:"center",gap:5}}>
                       <i style={{width:7,height:7,borderRadius:2,background:c,flexShrink:0}}/>
-                      <span style={{flex:1,fontSize:FOG?11:9.5,color:"rgba(255,255,255,0.7)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{l}</span>
+                      <span style={{flex:1,fontSize:FOG?11:9.5,color:`rgba(${INK},0.7)`,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{l}</span>
                       <span style={{fontSize:12,fontWeight:900,color:c}}>{v}</span>
-                      <span style={{fontSize:FOG?11:8.5,color:"rgba(255,255,255,0.5)",width:26,textAlign:"right",flexShrink:0}}>{pct}%</span>
+                      <span style={{fontSize:FOG?11:8.5,color:`rgba(${INK},0.5)`,width:26,textAlign:"right",flexShrink:0}}>{pct}%</span>
                     </div>
                   ))}
                   <div style={{display:"flex",height:6,borderRadius:4,overflow:"hidden",boxShadow:SI,marginTop:1}}>
@@ -667,14 +668,14 @@ export default function StatsView() {
             background:FOG?`color-mix(in srgb,${GOLD} 18%,transparent)`:`linear-gradient(155deg,color-mix(in srgb,${GOLD} 14%,${BG_DEEP}),color-mix(in srgb,${GOLD} 3%,${BG_DEEP}))`,...glass,
             border:`1px solid color-mix(in srgb,${GOLD} 24%,transparent)`,
           }}>
-            <div style={{fontSize:FOG?11:9,color:"rgba(255,255,255,0.6)",letterSpacing:1,textTransform:"uppercase",fontWeight:700,marginBottom:7}}>{byPeriodLabel}</div>
+            <div style={{fontSize:FOG?11:9,color:`rgba(${INK},0.6)`,letterSpacing:1,textTransform:"uppercase",fontWeight:700,marginBottom:7}}>{byPeriodLabel}</div>
             <div style={{display:"flex",flexDirection:"column",gap:4,maxHeight:140,overflowY:"auto",paddingRight:2}}>
               {data.map((d, i) => {
                 const maxI = Math.max(...data.map(x => x.income), 1);
                 const pct  = d.income / maxI;
                 return (
                   <div key={i} style={{display:"flex",alignItems:"center",gap:6}}>
-                    <span style={{fontSize:FOG?11:8.5,color:"rgba(255,255,255,0.55)",fontWeight:700,width:16,textAlign:"right",flexShrink:0}}>{d.label}</span>
+                    <span style={{fontSize:FOG?11:8.5,color:`rgba(${INK},0.55)`,fontWeight:700,width:16,textAlign:"right",flexShrink:0}}>{d.label}</span>
                     <div style={{flex:1,height:4,background:BG_DEEP,borderRadius:3,boxShadow:SI,overflow:"hidden"}}>
                       <div style={{height:"100%",width:`${pct*100}%`,borderRadius:3,background:`linear-gradient(90deg,${GOLD},${GREEN})`,transition:"width .5s ease"}}/>
                     </div>
@@ -693,7 +694,7 @@ export default function StatsView() {
             background:FOG?`color-mix(in srgb,${GOLD} 18%,transparent)`:`linear-gradient(155deg,color-mix(in srgb,${GOLD} 14%,${BG_DEEP}),color-mix(in srgb,${GOLD} 3%,${BG_DEEP}))`,...glass,
             border:`1px solid color-mix(in srgb,${GOLD} 24%,transparent)`,
           }}>
-            <div style={{fontSize:FOG?11:9,color:"rgba(255,255,255,0.6)",letterSpacing:1,textTransform:"uppercase",fontWeight:700,marginBottom:10}}>Популярні слоти</div>
+            <div style={{fontSize:FOG?11:9,color:`rgba(${INK},0.6)`,letterSpacing:1,textTransform:"uppercase",fontWeight:700,marginBottom:10}}>Популярні слоти</div>
             {popularSlots.map((s, i) => {
               const maxCount = popularSlots[0].count;
               const pct = s.count / maxCount;

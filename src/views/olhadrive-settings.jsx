@@ -281,7 +281,7 @@ function daySlotStarts(d) {
 
 function WeekScheduleEditor({ weekSchedule, updDay, setWeek, step = 5 }) {
   const PK = plaqueInk(useContext(ThemeContext));
-  const { BG_DEEP, SURF_HI, SURFACE, TEXT, DIM, FAINT, GREEN, RED, GOLD, ACCENT, SO } = useContext(ThemeContext);
+  const { BG_DEEP, SURF_HI, SURFACE, TEXT, DIM, FAINT, GREEN, RED, GOLD, ACCENT, SO, INK } = useContext(ThemeContext);
   const [sel, setSel] = useState(0);
   const day = weekSchedule[sel];
   const lS = day.lunchStart ?? 12, lE = day.lunchEnd ?? 13;
@@ -320,7 +320,7 @@ function WeekScheduleEditor({ weekSchedule, updDay, setWeek, step = 5 }) {
               boxShadow:on?`0 4px 14px color-mix(in srgb,${col} 45%,transparent)`:"none",
               transform:on?"translateY(-2px)":"none",transition:"all .15s",
             }}>
-              <span style={{fontSize:14,fontWeight:800,color:on?"#0b1a08":d.enabled?"#fff":FAINT}}>{n}</span>
+              <span style={{fontSize:14,fontWeight:800,color:on?"#0b1a08":d.enabled?`rgb(${INK})`:FAINT}}>{n}</span>{/* INK: білий у темних темах, еспресо у світлій */}
               <span style={{fontSize:11,fontWeight:700,color:on?"#0b1a08":FAINT}}>{d.enabled ? `${hrs(d)}г` : "—"}</span>
             </button>
           );
