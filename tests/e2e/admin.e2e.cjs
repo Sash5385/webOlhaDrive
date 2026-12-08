@@ -43,6 +43,18 @@ async function longTap(p, ds, time) {
   await p.mouse.move(x, y); await p.mouse.down(); await p.waitForTimeout(900); await p.mouse.up()
   await p.waitForTimeout(600)
 }
+// Урок іншого учня (stu-2) — перешкода для перетягування/розтягування
+async function seedOther(date, time) {
+  await L.put('users/stu-2', { profile: { name: 'Ганна Друга', phone: '+380670000002', studentType: 'private', createdAt: Date.now() } })
+  await L.put('bookings/stu-2/bk-2', { id: 'bk-2', date, time, durationHours: 1, price: 600, serviceId: 'svc1', serviceName: 'Урок водіння', serviceType: 'private', status: 'confirmed', studentName: 'Ганна Друга', phone: '+380670000002', createdAt: Date.now() })
+  await L.put(`timeslots/${date}/slot${time.replace(':', '')}`, { time, available: false, bookedBy: 'stu-2', bookingStart: true })
+}
+// Висота години в пікселях — за мітками 10:00 і 14:00
+async function hourPx(p) {
+  const r10 = await p.getByText('10:00', { exact: true }).first().boundingBox()
+  const r14 = await p.getByText('14:00', { exact: true }).first().boundingBox()
+  return (r14.y - r10.y) / 4
+}
 const noErrors = errs => check(errs.length === 0, 'немає помилок у консолі' + (errs.length ? ': ' + errs.join(' | ') : ''))
 
 const scenarios = {
@@ -151,6 +163,48 @@ const scenarios = {
     const s10 = await L.read(`timeslots/${d1}/slot1000`), s14 = await L.read(`timeslots/${d2}/slot1400`)
     check(!s10 || s10.available !== false, `старий слот ${d1} 10:00 звільнено`)
     check(s14 && s14.available === false, `новий слот ${d2} 14:00 зайнято`)
+    noErrors(errs); await p.close()
+  },
+
+  async 'перетягування на зайнятий час — без накладання'(browser) {
+    await L.seed(); const d = L.dayPlus(1); const id = await L.seedBooking(d, '10:00'); const errs = []
+    await seedOther(d, '14:00')
+    const p = await newPage(browser, errs)
+    await login(p)
+    const bb = await p.locator('.slot-base', { hasText: 'Петро' }).first().boundingBox()
+    const hour = await hourPx(p)
+    const x = bb.x + bb.width / 2, y = bb.y + bb.height / 2
+    // тягнемо рівно на 14:00, де вже урок іншого учня
+    await p.mouse.move(x, y); await p.mouse.down(); await p.waitForTimeout(900)
+    for (let i = 1; i <= 25; i++) { await p.mouse.move(x, y + 4 * hour * i / 25); await p.waitForTimeout(30) }
+    await p.waitForTimeout(300); await p.mouse.up(); await p.waitForTimeout(2500)
+    const a = await L.read(`bookings/${L.STUDENT}/${id}`), b = await L.read('bookings/stu-2/bk-2')
+    const aEnd = a.startMin + a.durMin
+    check(a.date === d && aEnd <= 14 * 60, `запис зупинився перед чужим уроком (${a.time}, до ${Math.floor(aEnd / 60)}:${String(aEnd % 60).padStart(2, '0')})`)
+    check(b.time === '14:00' && b.status === 'confirmed' && b.date === d, 'чужий урок о 14:00 не зачеплено')
+    const s14 = await L.read(`timeslots/${d}/slot1400`)
+    check(s14 && s14.available === false && s14.bookedBy === 'stu-2', 'слот 14:00 і далі належить іншому учню')
+    noErrors(errs); await p.close()
+  },
+
+  async 'зміна тривалості за нижній край'(browser) {
+    await L.seed(); const d = L.dayPlus(1); const id = await L.seedBooking(d, '10:00'); const errs = []
+    await seedOther(d, '11:30') // наступний урок обмежує розтягування
+    const p = await newPage(browser, errs)
+    await login(p)
+    const h = await p.locator('.slot-base', { hasText: 'Петро' }).first().locator('.slot-handle.bottom').boundingBox()
+    const hour = await hourPx(p)
+    const x = h.x + h.width / 2, y = h.y + h.height / 2
+    // утримання 500 мс на ручці вмикає зміну розміру; тягнемо на 3 години вниз — має впертись у 11:30
+    await p.mouse.move(x, y); await p.mouse.down(); await p.waitForTimeout(900)
+    for (let i = 1; i <= 25; i++) { await p.mouse.move(x, y + 3 * hour * i / 25); await p.waitForTimeout(30) }
+    await p.waitForTimeout(300); await p.mouse.up(); await p.waitForTimeout(2500)
+    const a = await L.read(`bookings/${L.STUDENT}/${id}`), b = await L.read('bookings/stu-2/bk-2')
+    check(a.time === '10:00' && a.durMin === 90 && a.durationHours === 1.5, `тривалість 1,5 год — до початку наступного уроку (є ${a.durMin} хв)`)
+    check(a.price === 900, `ціну перераховано пропорційно (${a.price})`)
+    check(b.time === '11:30' && b.status === 'confirmed', 'наступний урок не зачеплено')
+    const ts = (await L.read(`timeslots/${d}`)) || {}
+    check(['slot1000', 'slot1030', 'slot1100'].every(k => ts[k] && ts[k].available === false), 'слоти 10:00–11:00 зайнято')
     noErrors(errs); await p.close()
   },
 
