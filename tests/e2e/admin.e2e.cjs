@@ -18,10 +18,10 @@ async function waitFor(url, ms = 20000) {
   throw new Error('preview не піднявся')
 }
 // withBanner=false — без банера встановлення і підказки «+» (як у користувача, що вже їх бачив)
-async function newPage(browser, errs, { withBanner = false } = {}) {
+async function newPage(browser, errs, { withBanner = false, withHint = false } = {}) {
   const p = await browser.newPage({ ...L.devices['iPhone 15 Pro Max'] })
   await L.mockAuth(p)
-  await p.addInitScript(b => { localStorage.setItem('nav_add_hint_seen', '1'); if (!b) localStorage.setItem('pwa_install_offered', '1') }, withBanner)
+  await p.addInitScript(([b, h]) => { if (!h) localStorage.setItem('nav_add_hint_seen', '1'); if (!b) localStorage.setItem('pwa_install_offered', '1') }, [withBanner, withHint])
   p.on('pageerror', e => { if (!noise.test(e.message)) errs.push('pageerror: ' + e.message) })
   p.on('console', m => { if (m.type() === 'error' && !noise.test(m.text())) errs.push('console: ' + m.text().slice(0, 200)) })
   return p
@@ -205,6 +205,23 @@ const scenarios = {
     check(b.time === '11:30' && b.status === 'confirmed', 'наступний урок не зачеплено')
     const ts = (await L.read(`timeslots/${d}`)) || {}
     check(['slot1000', 'slot1030', 'slot1100'].every(k => ts[k] && ts[k].available === false), 'слоти 10:00–11:00 зайнято')
+    noErrors(errs); await p.close()
+  },
+
+  async 'підказка «+» один раз, попри часті оновлення'(browser) {
+    await L.seed(); const d = L.dayPlus(1); const id = await L.seedBooking(d, '10:00'); const errs = []
+    const p = await newPage(browser, errs, { withHint: true })
+    await login(p)
+    // Щосекунди змінюємо запис у БД — App перемальовується (як при живих оновленнях розкладу)
+    let n = 0; const tick = setInterval(() => { L.put(`bookings/${L.STUDENT}/${id}/adminNote`, `n${++n}`).catch(() => {}) }, 1000)
+    try {
+      const hint = p.getByText(/Утримайте/)
+      await hint.first().waitFor({ timeout: 6000 }).catch(() => {})
+      check(await hint.count() > 0, 'підказка з\'явилась')
+      await hint.first().waitFor({ state: 'detached', timeout: 15000 }).catch(() => {})
+      check(await hint.count() === 0, 'підказка сама зникла, попри оновлення розкладу')
+      check(await p.evaluate(() => localStorage.getItem('nav_add_hint_seen')) === '1', 'позначена побаченою')
+    } finally { clearInterval(tick) }
     noErrors(errs); await p.close()
   },
 

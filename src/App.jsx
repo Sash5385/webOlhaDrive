@@ -253,7 +253,9 @@ export function BottomNav({ active, onChange, settings, chatUnread, journalUnrea
       setHint(false); try { localStorage.setItem(HINT_KEY, "1"); } catch { /* ігноруємо */ }
     }, 9500);
     return () => { clearTimeout(t1); clearTimeout(t2); };
-  }, [onAddLong]);
+  // Залежність — лише наявність обробника: onAddLong у App інлайновий (нова функція щорендеру),
+  // і з [onAddLong] таймери підказки скидались при кожному оновленні розкладу
+  }, [!!onAddLong]); // eslint-disable-line react-hooks/exhaustive-deps
   const pressStart = () => {
     longFired.current = false;
     clearTimeout(pressTimer.current);

@@ -1,0 +1,22 @@
+name: Audit legacy bookings
+
+# Ручний аудит продової БД (лише читання): чи є записи застарілих типів block / vip-slot.
+on:
+  workflow_dispatch: {}
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --prefix functions
+      - name: Audit
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-sa.json
+        run: |
+          printf '%s' '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' > "$GOOGLE_APPLICATION_CREDENTIALS"
+          node scripts/audit-legacy.cjs
+          rm -f "$GOOGLE_APPLICATION_CREDENTIALS"

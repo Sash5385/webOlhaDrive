@@ -1,0 +1,16 @@
+{
+  "src/AdminAuth.jsx": 1,
+  "src/App.jsx": 4,
+  "src/mosaic.jsx": 1,
+  "src/ui.jsx": 8,
+  "src/views/BookingModal.jsx": 5,
+  "src/views/NewBookingModal.jsx": 3,
+  "src/views/olhadrive-admin-v5.jsx": 49,
+  "src/views/olhadrive-bookings.jsx": 3,
+  "src/views/olhadrive-chats.jsx": 3,
+  "src/views/olhadrive-journal.jsx": 5,
+  "src/views/olhadrive-services.jsx": 2,
+  "src/views/olhadrive-settings.jsx": 2,
+  "src/views/olhadrive-students.jsx": 2,
+  "src/views/olhadrive-templates.jsx": 1
+}
