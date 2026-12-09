@@ -89,3 +89,26 @@ jobs:
     secrets: inherit
     with:
       wait_minutes: 10
+
+  # Сповіщення в Telegram, якщо деплой не пройшов (тести, e2e або сама викладка).
+  # Секрети репозиторію: TELEGRAM_BOT_TOKEN і TELEGRAM_CHAT_ID; без них крок мовчки пропускається.
+  notify-failure:
+    needs: [tests, e2e, deploy, deploy-rules]
+    if: ${{ failure() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Telegram
+        env:
+          TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          COMMIT: ${{ github.event.head_commit.message }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$CHAT" ]; then echo "Telegram-секрети не задані — пропускаю"; exit 0; fi
+          TEXT="❌ Деплой не пройшов: ${REPO#*/}
+          $(printf '%s' "$COMMIT" | head -n1)
+          $RUN_URL"
+          code=$(curl -sS -m 20 -o /dev/null -w '%{http_code}' "https://api.telegram.org/bot${TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${CHAT}" --data-urlencode "text=${TEXT}" --data "disable_web_page_preview=true")
+          echo "Telegram: HTTP $code"
