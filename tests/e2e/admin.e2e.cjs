@@ -67,7 +67,15 @@ async function hourPx(p) {
   const r14 = await p.getByText('14:00', { exact: true }).first().boundingBox()
   return (r14.y - r10.y) / 4
 }
-const noErrors = errs => check(errs.length === 0, 'немає помилок у консолі' + (errs.length ? ': ' + errs.join(' | ') : ''))
+const consoleClean = errs => check(errs.length === 0, 'немає помилок у консолі' + (errs.length ? ': ' + errs.join(' | ') : ''))
+// Плюс автоперевірка дій (src/actionGuard.js): звичайні сценарії не дають ні «мертвих кліків», ні «Виникла помилка»
+async function noErrors(errs, p) {
+  consoleClean(errs)
+  if (!p) return
+  await p.waitForFunction(() => !window.__actionGuardPending, null, { timeout: 15000 }).catch(() => {})
+  const log = await p.evaluate(() => window.__actionGuardLog || []).catch(() => [])
+  check(log.length === 0, 'автоперевірка дій: без тривог' + (log.length ? ': ' + log.map(x => `${x.kind} ${x.text}`).join(' | ') : ''))
+}
 
 const scenarios = {
   async 'правила БД діють для адміна'() {
@@ -105,7 +113,7 @@ const scenarios = {
     check(/16:00 · 1 год · учень/.test(await txt()) && !/10:00 · 1 год · адмін/.test(await txt()), 'Журнал: «Учнем» — лише скасування учня, підпис «учень»')
     await p.getByTestId('jcancel-admin').click(); await waitText(p, /16:00 · 1 год · учень/, false)
     check(/10:00/.test(await txt()) && !new RegExp(`${dd}\\.${m}\\.${y} 16:00`).test(await txt()), 'Журнал: «Адміном» — лише скасування адміна')
-    noErrors(errs); await p.close()
+    await noErrors(errs, p); await p.close()
   },
 
   async 'підтвердження присутності: ✅ у розкладі і «Нагадати»'(browser) {
@@ -127,7 +135,7 @@ const scenarios = {
     const tasks = Object.values((await L.waitDb('push_tasks', v => !!v)) || {})
     const t = tasks.find(x => x.kind === 'confirmReminder')
     check(!!t && t.targets.length === 1 && t.targets[0].bookingId === 'bk-wait' && t.targets[0].uid === L.STUDENT, 'нагадування поставлено лише непідтвердженому')
-    noErrors(errs); await p.close()
+    await noErrors(errs, p); await p.close()
   },
 
   async 'перенесення запису перетягуванням'(browser) {
@@ -147,7 +155,7 @@ const scenarios = {
     const s10 = await L.waitDb(`timeslots/${d}/slot1000`, v => !v || v.available !== false), s14 = await L.waitDb(`timeslots/${d}/slot1400`, v => v?.available === false)
     check(!s10 || s10.available !== false, 'старий слот 10:00 звільнено')
     check(s14 && s14.available === false, 'новий слот 14:00 зайнято')
-    noErrors(errs); await p.close()
+    await noErrors(errs, p); await p.close()
   },
 
   async 'згортання одразу після перетягування: перенос зберігається негайно'(browser) {
@@ -169,7 +177,7 @@ const scenarios = {
     check(b?.time === '14:00' && b?.price === 600 && !!b?.rescheduledAt, `перенос записано одразу при згортанні (${b?.time})`)
     const s14 = await L.waitDb(`timeslots/${d}/slot1400`, v => v?.available === false, { timeout: 2000 })
     check(s14?.available === false, 'новий слот 14:00 зайнято')
-    noErrors(errs); await p.close()
+    await noErrors(errs, p); await p.close()
   },
 
   async 'перенесення запису на інший день'(browser) {
@@ -195,7 +203,7 @@ const scenarios = {
     const s10 = await L.waitDb(`timeslots/${d1}/slot1000`, v => !v || v.available !== false), s14 = await L.waitDb(`timeslots/${d2}/slot1400`, v => v?.available === false)
     check(!s10 || s10.available !== false, `старий слот ${d1} 10:00 звільнено`)
     check(s14 && s14.available === false, `новий слот ${d2} 14:00 зайнято`)
-    noErrors(errs); await p.close()
+    await noErrors(errs, p); await p.close()
   },
 
   async 'перетягування на зайнятий час — без накладання'(browser) {
@@ -214,7 +222,7 @@ const scenarios = {
     check(b.time === '14:00' && b.status === 'confirmed' && b.date === d, 'чужий урок о 14:00 не зачеплено')
     const s14 = await L.read(`timeslots/${d}/slot1400`)
     check(s14 && s14.available === false && s14.bookedBy === 'stu-2', 'слот 14:00 і далі належить іншому учню')
-    noErrors(errs); await p.close()
+    await noErrors(errs, p); await p.close()
   },
 
   async 'зміна тривалості за нижній край'(browser) {
@@ -236,7 +244,7 @@ const scenarios = {
     check(b.time === '11:30' && b.status === 'confirmed', 'наступний урок не зачеплено')
     const ts = (await L.waitDb(`timeslots/${d}`, v => ['slot1000', 'slot1030', 'slot1100'].every(k => v?.[k]?.available === false))) || {}
     check(['slot1000', 'slot1030', 'slot1100'].every(k => ts[k] && ts[k].available === false), 'слоти 10:00–11:00 зайнято')
-    noErrors(errs); await p.close()
+    await noErrors(errs, p); await p.close()
   },
 
   async 'підказка «+» один раз, попри часті оновлення'(browser) {
@@ -253,7 +261,7 @@ const scenarios = {
       check(await hint.count() === 0, 'підказка сама зникла, попри оновлення розкладу')
       check(await p.evaluate(() => localStorage.getItem('nav_add_hint_seen')) === '1', 'позначена побаченою')
     } finally { clearInterval(tick) }
-    noErrors(errs); await p.close()
+    await noErrors(errs, p); await p.close()
   },
 
   async 'майстер нового запису (з банером встановлення)'(browser) {
@@ -275,7 +283,7 @@ const scenarios = {
     check(b.status === 'confirmed' && b.createdBy === 'admin', 'статус confirmed, createdBy=admin')
     const slot = await L.read(`timeslots/${d}/slot1000`)
     check(slot && slot.available === false, 'слот 10:00 зайнято')
-    noErrors(errs); await p.close()
+    await noErrors(errs, p); await p.close()
   },
 
   async 'меню довгого тапу: вільний слот'(browser) {
@@ -286,7 +294,7 @@ const scenarios = {
     await p.getByRole('button', { name: /Вільний слот/ }).click()
     const slot = await L.waitDb(`timeslots/${d}/slot1400`, v => !!v)
     check(slot && slot.available === true, 'створено вільний слот 14:00' + (slot ? '' : ' (є: ' + Object.keys((await L.read(`timeslots/${d}`)) || {}).join(',') + ')'))
-    noErrors(errs); await p.close()
+    await noErrors(errs, p); await p.close()
   },
 
   async 'опції слота: блокування і видалення'(browser) {
@@ -302,7 +310,7 @@ const scenarios = {
     await p.getByRole('button', { name: /Видалити слот/ }).click()
     slot = await L.waitDb(`timeslots/${d}/slot1400`, v => !v, { stable: 800 })
     check(!slot, 'слот видалено')
-    noErrors(errs); await p.close()
+    await noErrors(errs, p); await p.close()
   },
 
   async 'особиста подія'(browser) {
@@ -327,7 +335,7 @@ const scenarios = {
     await p.getByRole('button', { name: 'Журнал' }).first().click()
     await p.getByText('Всі записи').first().waitFor({ timeout: 5000 }); await settle(p)
     check(!/Лікар/.test(await p.locator('body').innerText()), 'Журнал не показує особисту подію')
-    noErrors(errs); await p.close()
+    await noErrors(errs, p); await p.close()
   },
 }
 
