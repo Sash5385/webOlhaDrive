@@ -981,6 +981,7 @@ export default function App() {
     if (!adminUser) {
       Object.values(moveSaveTimers.current).forEach(clearTimeout);
       moveSaveTimers.current = {};
+      moveSaveFns.current = {};
       return;
     }
     return onValue(ref(db, "bookings"), snap => {
@@ -1020,10 +1021,28 @@ export default function App() {
 
   // Debounce map for move/resize saves (avoids Firebase write on every pointermove)
   const moveSaveTimers = React.useRef({});
+  // Останні відкладені збереження переміщення/розміру { id: doSaveMove } — щоб надіслати їх одразу,
+  // якщо застосунок згортають/закривають (інакше запис чекав ~1,5 с після жесту і міг загубитись)
+  const moveSaveFns = React.useRef({});
   // Original positions captured at drag start — used for slot restoration
   const moveOriginals = React.useRef({});
   // Tracks bookings currently being dragged/resized (set at onPointerDown, before first save timer)
   const activeDragIds = React.useRef(new Set());
+  // Застосунок згортають/закривають — відкладені збереження жестів надсилаємо негайно
+  // (жест уже перервано, тож не чекаємо звичайних ~1,5 с після відпускання пальця)
+  useEffect(() => {
+    const flush = (e) => {
+      if (e.type !== "pagehide" && document.visibilityState !== "hidden") return;
+      for (const [id, fn] of Object.entries(moveSaveFns.current)) {
+        clearTimeout(moveSaveTimers.current[id]);
+        activeDragIds.current.delete(id);
+        fn();
+      }
+    };
+    document.addEventListener("visibilitychange", flush);
+    window.addEventListener("pagehide", flush);
+    return () => { document.removeEventListener("visibilitychange", flush); window.removeEventListener("pagehide", flush); };
+  }, []);
   // Map of existing Firebase timeslot nodes: { dateStr: Set<"HH:MM"> }
   const slotExistsRef = React.useRef({});
   // Map of open slot data (including surcharge): { dateStr: { "HH:MM": { surcharge, ... } } }
@@ -1114,6 +1133,7 @@ const pendingDeletesRef = React.useRef(new Set());
           // Cancel pending drag-save so doSaveMove won't fire for a deleted booking
           clearTimeout(moveSaveTimers.current[b.id]);
           delete moveSaveTimers.current[b.id];
+          delete moveSaveFns.current[b.id];
           // Free original slot (before any drag) if booking was moved before deletion
           const orig = moveOriginals.current[b.id];
           if (orig && orig.date) freeSlots(orig.date, orig.startMin, orig.durMin);
@@ -1261,7 +1281,9 @@ const pendingDeletesRef = React.useRef(new Set());
               delete moveSaveTimers.current[b.id];
               delete moveOriginals.current[b.id];
             });
+            delete moveSaveFns.current[b.id];
           };
+          moveSaveFns.current[b.id] = doSaveMove;
           moveSaveTimers.current[b.id] = setTimeout(doSaveMove, 50);
         }
       });

@@ -82,6 +82,7 @@ const scenarios = {
     await L.put(`bookings/${L.STUDENT}/bk-st`, { id: 'bk-st', date: d, time: '16:00', durationHours: 1, status: 'cancelled', cancelledBy: 'student', cancelledAt: Date.now() - 60000, createdAt: Date.now() - 120000, studentName: 'Петро Учень', serviceId: 'svc1' })
     const p = await newPage(browser, errs)
     await login(p)
+    await p.getByText('Петро').first().waitFor({ timeout: 8000 }).catch(() => {}) // розклад підвантажує записи після входу
     check(await p.getByText('Петро').first().isVisible(), 'запис учня видно в розкладі')
     await p.getByText('Петро').first().click()
     await p.getByRole('button', { name: 'Скасувати запис' }).waitFor({ timeout: 5000 })
@@ -146,6 +147,28 @@ const scenarios = {
     const s10 = await L.waitDb(`timeslots/${d}/slot1000`, v => !v || v.available !== false), s14 = await L.waitDb(`timeslots/${d}/slot1400`, v => v?.available === false)
     check(!s10 || s10.available !== false, 'старий слот 10:00 звільнено')
     check(s14 && s14.available === false, 'новий слот 14:00 зайнято')
+    noErrors(errs); await p.close()
+  },
+
+  async 'згортання одразу після перетягування: перенос зберігається негайно'(browser) {
+    await L.seed(); const d = L.dayPlus(1); const id = await L.seedBooking(d, '10:00'); const errs = []
+    await L.put(`timeslots/${d}/slot1400`, { time: '14:00', available: true })
+    const p = await newPage(browser, errs)
+    await login(p)
+    const bb = await p.locator('.slot-base', { hasText: 'Петро' }).first().boundingBox()
+    const r10 = await p.getByText('10:00', { exact: true }).first().boundingBox()
+    const r14 = await p.getByText('14:00', { exact: true }).first().boundingBox()
+    await drag(p, bb.x + bb.width / 2, bb.y + bb.height / 2, 0, r14.y - r10.y)
+    // одразу після відпускання пальця застосунок згортають (свайп додому на iPhone)
+    await p.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    // без негайного збереження запис ішов би лише через ~1–1,5 с — і при закритті міг загубитись
+    const b = await L.waitDb(`bookings/${L.STUDENT}/${id}`, v => v?.time === '14:00', { timeout: 500 })
+    check(b?.time === '14:00' && b?.price === 600 && !!b?.rescheduledAt, `перенос записано одразу при згортанні (${b?.time})`)
+    const s14 = await L.waitDb(`timeslots/${d}/slot1400`, v => v?.available === false, { timeout: 2000 })
+    check(s14?.available === false, 'новий слот 14:00 зайнято')
     noErrors(errs); await p.close()
   },
 
