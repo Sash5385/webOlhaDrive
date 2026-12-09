@@ -33,3 +33,6 @@ jobs:
 
       - name: E2E (розклад і модалки адміна + Cloud Functions в емуляторі)
         run: npm run test:e2e
+
+      - name: Оновлення застосунку (перший візит без перезавантаження, нова версія доходить)
+        run: npm run test:sw
