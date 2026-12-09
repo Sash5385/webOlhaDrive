@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "test:unit": "node --test tests/availability.test.mjs",
+    "test:unit": "node --test tests/availability.test.mjs functions/calendarFeed.test.js",
     "test:e2e": "node tests/e2e/run.cjs",
     "test:sw": "node tests/e2e/sw-update.cjs",
     "audit:ui": "node tests/e2e/run-audit.cjs",
