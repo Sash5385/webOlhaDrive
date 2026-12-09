@@ -553,12 +553,22 @@ exports.onBookingChanged = onValueWritten(
       if (Object.keys(blockUpd).length) await db.ref("/").update(blockUpd).catch(() => {});
       // Підтвердження присутності стосувалось старого часу — скидаємо (учень підтвердить новий)
       if (after.studentConfirmed) await db.ref(`bookings/${uid}/${bookingId}/studentConfirmed`).remove().catch(() => {});
-      const oldDate = before.date || "—";
-      const oldTime = before.time || "—";
+      // Кілька переносів поспіль (адмін «не дотягнув» і поправив) до відправки пуша: «було» — з ПЕРШОГО
+      // переносу (учень знає саме той час), а якщо урок повернули на початковий час — пуш скасовуємо.
+      // Якщо попередній пуш уже пішов (запису в черзі нема) — «було» = before, як і раніше.
+      const qRef = db.ref(`rescheduleQueue/${uid}/${bookingId}`);
+      const queued = (await qRef.get().catch(() => null))?.val() || null;
+      const oldDate = queued?.fromDate || before.date || "—";
+      const oldTime = queued?.fromTime || before.time || "—";
+      if (oldDate === date && oldTime === time) {
+        console.log(`onBookingChanged: reschedule reverted uid=${uid} bookingId=${bookingId} — notif dropped`);
+        await qRef.remove().catch(() => {});
+        return;
+      }
       const body = `Новий час: ${date} о ${time} (було ${oldDate} о ${oldTime})`;
       console.log(`onBookingChanged: rescheduled uid=${uid} bookingId=${bookingId} — queuing notif`);
-      await db.ref(`rescheduleQueue/${uid}/${bookingId}`).set({
-        uid, body, sendAfter: Date.now() + 60000,
+      await qRef.set({
+        uid, body, fromDate: oldDate, fromTime: oldTime, sendAfter: Date.now() + 60000,
       }).catch(() => {});
       return;
     }

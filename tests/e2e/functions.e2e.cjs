@@ -165,6 +165,34 @@ const scenarios = {
     const p = await waitPush(/зарезервовано для вас/)
     check(p?.to === 'tok-stu3', 'пуш «🎉 Слот зарезервовано для вас!» — саме stu-3')
   },
+
+  async 'перенос адміном кілька разів поспіль: один пуш, «було» — початковий час'() {
+    await seedFn(); const d = L.dayPlus(6), q = `rescheduleQueue/${L.STUDENT}/bk-1`
+    await seedConfirmed(d, '10:00')
+    await L.put(`bookings/${L.STUDENT}/bk-1/time`, '14:00') // «не дотягнув»
+    await L.waitDb(q, v => /о 14:00/.test(v?.body || ''), { timeout: 15000 })
+    await L.put(`bookings/${L.STUDENT}/bk-1/time`, '15:00') // поправив
+    const e = await L.waitDb(q, v => /о 15:00/.test(v?.body || ''), { timeout: 15000 })
+    check(e?.body === `Новий час: ${d} о 15:00 (було ${d} о 10:00)`, `у черзі один пуш з «було» = початковий час (${e?.body})`)
+    await L.put(`${q}/sendAfter`, Date.now() - 1000) // не чекаємо хвилину
+    await runSchedule('flushRescheduleQueue')
+    const sent = (await pushes()).filter(x => /Урок перенесено/.test(x.title))
+    check(sent.length === 1 && sent[0].to === 'tok-stu1' && sent[0].body === e?.body, `учню надіслано рівно 1 пуш (є ${sent.length})`)
+    check(!(await L.read(q)), 'черга очищена після відправки')
+  },
+
+  async 'перенос адміном і повернення на початковий час: пуша немає'() {
+    await seedFn(); const d = L.dayPlus(6), q = `rescheduleQueue/${L.STUDENT}/bk-1`
+    await seedConfirmed(d, '10:00')
+    await L.put(`bookings/${L.STUDENT}/bk-1/time`, '14:00')
+    await L.waitDb(q, v => !!v?.body, { timeout: 15000 })
+    await L.put(`bookings/${L.STUDENT}/bk-1/time`, '10:00') // передумав — повернув
+    const e = await L.waitDb(q, v => !v, { timeout: 15000, stable: 1000 })
+    check(!e, 'пуш про перенос прибрано з черги')
+    if (await L.read(q)) await L.put(`${q}/sendAfter`, Date.now() - 1000) // якщо лишився — хай би пішов зараз
+    await runSchedule('flushRescheduleQueue')
+    check(!(await pushes()).some(x => /Урок перенесено/.test(x.title)), 'учню нічого не надіслано')
+  },
 }
 
 ;(async () => {
