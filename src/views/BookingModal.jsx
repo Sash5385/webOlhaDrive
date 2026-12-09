@@ -388,13 +388,13 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
                 </div>
                 <div style={{display:"flex",gap:10,marginBottom:8}}>
                   <div style={{flex:1}}>
-                    <div style={{fontSize:9,fontWeight:700,letterSpacing:1,color:"rgba(255,255,255,.7)",textTransform:"uppercase",marginBottom:5,textAlign:"center"}}>Тривалість, хв</div>
+                    <div style={{fontSize:9,fontWeight:700,letterSpacing:1,color:ink(0.7),textTransform:"uppercase",marginBottom:5,textAlign:"center"}}>Тривалість, хв</div>
                     <input type="number" min={15} max={maxDurMin} step={5} value={draftDur}
                       onChange={e=>onDurChange(e.target.value)}
                       style={{width:"100%",textAlign:"center",padding:"9px 6px",borderRadius:10,border:"1px solid rgba(255,255,255,0.18)",background:"rgba(0,0,0,0.22)",color:"#fff",fontSize:14,fontWeight:800,fontFamily:"inherit"}}/>
                   </div>
                   <div style={{flex:1}}>
-                    <div style={{fontSize:9,fontWeight:700,letterSpacing:1,color:"rgba(255,255,255,.7)",textTransform:"uppercase",marginBottom:5,textAlign:"center"}}>Ціна, ₴</div>
+                    <div style={{fontSize:9,fontWeight:700,letterSpacing:1,color:ink(0.7),textTransform:"uppercase",marginBottom:5,textAlign:"center"}}>Ціна, ₴</div>
                     <input type="number" min={0} step={50} value={draftPrice}
                       onChange={e=>setDraftPrice(e.target.value)}
                       style={{width:"100%",textAlign:"center",padding:"9px 6px",borderRadius:10,border:"1px solid rgba(255,255,255,0.18)",background:"rgba(0,0,0,0.22)",color:"#fff",fontSize:14,fontWeight:800,fontFamily:"inherit"}}/>
@@ -406,7 +406,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
                 {durConflict && (
                   <div style={{fontSize:12,color:"#ef4444",textAlign:"center",marginBottom:8,fontWeight:700}}>{durConflict}</div>
                 )}
-                <div style={{fontSize:9,color:"rgba(255,255,255,.65)",textAlign:"center",marginBottom:10}}>
+                <div style={{fontSize:9,color:ink(0.65),textAlign:"center",marginBottom:10}}>
                   Макс. тривалість зараз: {maxDurMin}хв · ціна перераховується автоматично при зміні тривалості
                 </div>
                 <div style={{display:"flex",gap:8}}>
@@ -428,9 +428,9 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
                   display:"flex",flexDirection:"column",alignItems:"center",textAlign:"center",
                   borderRight: i < 2 ? "1px solid rgba(255,255,255,0.18)" : "none",
                 }}>
-                  <div style={{fontSize:8,fontWeight:700,letterSpacing:1,color:"rgba(255,255,255,.7)",textTransform:"uppercase",marginBottom:5}}>{label}</div>
-                  <div style={{fontSize:15,fontWeight:900,color: gold ? GOLD : "#fff",lineHeight:1}}>{val}</div>
-                  <div style={{fontSize:9,color: gold ? `${GOLD}cc` : "rgba(255,255,255,.65)",marginTop:3,fontWeight:600}}>{sub}</div>
+                  <div style={{fontSize:8,fontWeight:700,letterSpacing:1,color:ink(0.7),textTransform:"uppercase",marginBottom:5}}>{label}</div>
+                  <div style={{fontSize:15,fontWeight:900,color: gold ? GOLD : ink(1),lineHeight:1}}>{val}</div>
+                  <div style={{fontSize:9,color: gold ? `${GOLD}cc` : ink(0.65),marginTop:3,fontWeight:600}}>{sub}</div>
                 </div>
               ))}
             </div>
@@ -448,8 +448,8 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
                 border:`1px solid color-mix(in srgb,${GOLD} 35%,transparent)`,
               }}>
                 <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:6}}>
-                  <div style={{fontSize:9,fontWeight:700,letterSpacing:1,color:"rgba(255,255,255,.7)",textTransform:"uppercase"}}>
-                    🏷️ Мітка {isAuto && <span style={{color:"rgba(255,255,255,.55)",textTransform:"none",letterSpacing:0}}>(авто)</span>}
+                  <div style={{fontSize:9,fontWeight:700,letterSpacing:1,color:ink(0.7),textTransform:"uppercase"}}>
+                    🏷️ Мітка {isAuto && <span style={{color:ink(0.55),textTransform:"none",letterSpacing:0}}>(авто)</span>}
                   </div>
                   <div onClick={() => setTagPickerOpen(o => !o)} style={{
                     fontSize:11,fontWeight:800,color:"#fff",cursor:"pointer",padding:"2px 8px",
@@ -505,7 +505,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
                     ))}
                   </div>
                 )}
-                <div style={{marginTop:8,fontSize:10.5,lineHeight:1.4,color:"rgba(255,255,255,.55)"}}>
+                <div style={{marginTop:8,fontSize:10.5,lineHeight:1.4,color:ink(0.55)}}>
                   Позначка на картці запису в розкладі (1-й урок, іспит, борг тощо). Перший урок ставиться автоматично, решту — вручну («Змінити»).
                 </div>
               </div>
@@ -518,7 +518,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
             background:`linear-gradient(155deg,color-mix(in srgb,${PURPLE} 40%,${BG_DEEP}) 0%,${BG_DEEP} 100%)`,
             border:`1px solid color-mix(in srgb,${PURPLE} 38%,transparent)`,
           }}>
-            <div style={{fontSize:9,fontWeight:700,letterSpacing:1,color:"rgba(255,255,255,.7)",textTransform:"uppercase",marginBottom:8}}>
+            <div style={{fontSize:9,fontWeight:700,letterSpacing:1,color:ink(0.7),textTransform:"uppercase",marginBottom:8}}>
               🚗 Маневри
             </div>
             <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8}}>
@@ -566,7 +566,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
                 );
               })}
             </div>
-            <div style={{marginTop:8,fontSize:10.5,lineHeight:1.4,color:"rgba(255,255,255,.55)"}}>
+            <div style={{marginTop:8,fontSize:10.5,lineHeight:1.4,color:ink(0.55)}}>
               Тап по маневру — відмітити, що його відпрацювали на цьому уроці. Золотий кружок — скільки разів учень відпрацював його за весь час. ✓ / ✕ — вдало чи невдало (тап — змінити).
             </div>
           </div>
@@ -578,7 +578,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
             border:`1px solid color-mix(in srgb,${GOLD} 36%,transparent)`,
           }}>
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:6}}>
-              <div style={{fontSize:9,fontWeight:700,letterSpacing:1,color:"rgba(255,255,255,.8)",textTransform:"uppercase"}}>
+              <div style={{fontSize:9,fontWeight:700,letterSpacing:1,color:ink(0.8),textTransform:"uppercase"}}>
                 🏅 Заохочення за урок
               </div>
               <div onClick={() => setBadgePickerOpen(o => !o)} style={{
@@ -613,7 +613,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
                 ))}
               </div>
             )}
-            <div style={{marginTop:8,fontSize:10.5,lineHeight:1.4,color:"rgba(255,255,255,.55)"}}>
+            <div style={{marginTop:8,fontSize:10.5,lineHeight:1.4,color:ink(0.55)}}>
               Нагорода учню за цей урок. Учень побачить її у профілі в розділі «Мої заохочення». Тап по значку — прибрати.
             </div>
           </div>
