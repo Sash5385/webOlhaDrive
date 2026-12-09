@@ -1192,6 +1192,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
   // Суцільна смуга під заголовками днів (видна лише при прокрутці вниз) і затемнення справа
   const headBandRef = useRef(null);
   const edgeFadeRef = useRef(null);
+  const edgeFadeLRef = useRef(null);
   const [pinch, setPinch] = useState(null);
   const [shineId, setShineId] = useState(null);
   const slotHoldTimerRef = useRef(null);
@@ -3103,6 +3104,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
             computeVRange(sl, cwid);
             if (headBandRef.current) headBandRef.current.style.opacity = st > 0 ? "1" : "0";
             if (edgeFadeRef.current) edgeFadeRef.current.style.opacity = sl + cwid < el.scrollWidth - 2 ? "1" : "0";
+            if (edgeFadeLRef.current) edgeFadeLRef.current.style.opacity = sl > 2 ? "1" : "0";
             const cw = calcRef.current.COL_W;
             if (cw) {
               const todayX = PAST_DAYS * (cw + 4);
@@ -4186,6 +4188,12 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
           position:"absolute", top:0, right:0, bottom:0, width:16, zIndex:13, pointerEvents:"none",
           background: isLight ? "linear-gradient(90deg, transparent, rgba(92,42,26,0.10))" : "linear-gradient(90deg, transparent, rgba(0,0,0,0.28))",
           transition:"opacity .15s",
+        }}/>
+        {/* Легке затемнення зліва — підказка, що є минулі дні */}
+        <div ref={edgeFadeLRef} style={{
+          position:"absolute", top:0, left:TIME_COL_W, bottom:0, width:16, zIndex:13, pointerEvents:"none",
+          background: isLight ? "linear-gradient(270deg, transparent, rgba(92,42,26,0.10))" : "linear-gradient(270deg, transparent, rgba(0,0,0,0.28))",
+          opacity:0, transition:"opacity .15s",
         }}/>
 
       {/* TODAY BUTTON */}
