@@ -17,13 +17,14 @@ const DAY_NAMES = ["Пн","Вт","Ср","Чт","Пт","Сб","Нд"];
 
 // ─── MODULE-LEVEL ATOMS (stable references → no remount on settings change) ───
 
-function Toggle({ on, onChange, color }) {
+function Toggle({ on, onChange, color, disabled }) {
   const { ACCENT, SURF_LO, BG_DEEP, SI } = useContext(ThemeContext);
   const { shade } = useFX();
   const c = color || ACCENT;
+  // disabled — неактивний (сірий), натискання ігнорується
   return (
-    <div onClick={()=>onChange(!on)} style={{
-      width:44,height:24,borderRadius:12,cursor:"pointer",position:"relative",
+    <div onClick={disabled ? undefined : ()=>onChange(!on)} aria-disabled={disabled || undefined} style={{
+      width:44,height:24,borderRadius:12,cursor:disabled?"default":"pointer",position:"relative",opacity:disabled?0.4:1,
       background:on?`linear-gradient(145deg,color-mix(in srgb,${c} 85%,#fff),${c})`:`linear-gradient(145deg,${SURF_LO},${BG_DEEP})`,
       boxShadow:on?`0 0 8px ${c}44`:SI,transition:"background .2s",flexShrink:0,
     }}>
@@ -733,8 +734,8 @@ select{color-scheme:${isKava?"light":"dark"}}
           <Row compact color={svColor(settings.lockPastBookings)} label="Блокувати минулі записи" hint="Заборонити редагувати, переносити й скасовувати записи, що вже минули — вони підсвічуються тьмяніше">
             <Toggle color={svColor(settings.lockPastBookings)} on={!!settings.lockPastBookings} onChange={v=>upd("lockPastBookings",v)}/>
           </Row>
-          <Row compact last color={svColor(settings.uiFog !== false)} label="Стиль «Туман»" hint={(settings.theme ?? "light") === "light" ? "Працює лише з темною темою — зараз увімкнена «Кава»" : "Скляний фон і картки в усьому застосунку (лише темна тема). Вимкніть, щоб повернути попередній вигляд"}>
-            <Toggle color={svColor(settings.uiFog !== false)} on={settings.uiFog !== false} onChange={v=>upd("uiFog",v)}/>
+          <Row compact last color={svColor(settings.uiFog !== false && (settings.theme ?? "light") !== "light")} label="Стиль «Туман»" hint={(settings.theme ?? "light") === "light" ? "Працює лише з темною темою — зараз увімкнена «Кава»" : "Скляний фон і картки в усьому застосунку (лише темна тема). Вимкніть, щоб повернути попередній вигляд"}>
+            <Toggle color={svColor(settings.uiFog !== false && (settings.theme ?? "light") !== "light")} on={settings.uiFog !== false && (settings.theme ?? "light") !== "light"} disabled={(settings.theme ?? "light") === "light"} onChange={v=>upd("uiFog",v)}/>
           </Row>
           <div style={{marginTop:4}}>
             {/* Тема: «Кава» (світла, за замовчуванням) або темна; «Туман» діє лише з темною */}
