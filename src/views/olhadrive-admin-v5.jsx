@@ -1,3 +1,4 @@
+import { RAD } from "../radius.js";
 import { useState, useRef, useEffect, useLayoutEffect, useMemo, useContext } from "react";
 import { createPortal } from "react-dom";
 import { ref, update, get, onValue, off, remove, push as fbPush } from "firebase/database";
@@ -54,7 +55,7 @@ body, html, #root { margin:0; padding:0; }
 /* ─── 3D PILLOW SLOTS (from v4, color via CSS var) ─── */
 .slot-base {
   position: relative; overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   transition: box-shadow .2s, transform .15s;
   cursor: grab; user-select: none;
   touch-action: none;
@@ -74,7 +75,7 @@ body, html, #root { margin:0; padding:0; }
   content:''; position:absolute; pointer-events:none;
   bottom: 0; left: 0; right: 0; height: 35%;
   background: linear-gradient(to bottom, transparent, rgba(0,0,0,0.18));
-  border-radius: 0 0 8px 8px;
+  border-radius: 0 0 var(--r-sm) var(--r-sm);
 }
 .slot-base:active { cursor: grabbing; }
 .slot-colored {
@@ -169,7 +170,7 @@ ${FOG ? `/* «Туман»: скляні кольорові картки зам�
 /* 3D icons (from v4) */
 .icon3d {
   display: inline-flex; align-items: center; justify-content: center;
-  border-radius: 14px;
+  border-radius: var(--r-md);
   position: relative; overflow: hidden;
   flex-shrink: 0;
   box-shadow:
@@ -187,7 +188,7 @@ ${FOG ? `/* «Туман»: скляні кольорові картки зам�
 
 /* Toggle switch */
 .toggle {
-  width: 46px; height: 26px; border-radius: 13px; cursor: pointer;
+  width: 46px; height: 26px; border-radius: var(--r-full); cursor: pointer;
   position: relative; transition: background .2s;
   background: ${SURFACE_LO};
   box-shadow: inset 2px 2px 5px rgba(0,0,0,0.4);
@@ -198,7 +199,7 @@ ${FOG ? `/* «Туман»: скляні кольорові картки зам�
 }
 .toggle-thumb {
   position: absolute; top: 3px; left: 3px;
-  width: 20px; height: 20px; border-radius: 10px;
+  width: 20px; height: 20px; border-radius: var(--r-full);
   background: linear-gradient(135deg, #fff, #ccc);
   transition: left .2s;
   box-shadow: -1px 2px 4px rgba(0,0,0,0.3), inset 1px 1px 0 rgba(255,255,255,0.6);
@@ -222,7 +223,7 @@ function Card({ children, style={}, inset=false }) {
   const SHADOW_OUT = SO, SHADOW_IN = SI;
   return (
     <div style={{
-      background: SURFACE, borderRadius:20,
+      background: SURFACE, borderRadius:RAD.lg,
       boxShadow: inset ? SHADOW_IN : SHADOW_OUT,
       border:`1px solid ${BORDER}`,
       ...style
@@ -270,7 +271,7 @@ function BroadcastModal({ initialDate, initialSlot, onClose }) {
     finally { setSending(false); }
   };
 
-  const inp = { background: `linear-gradient(135deg,${BG_DEEP},${SURF_LO})`, border: `1px solid ${BORDER}`, outline: "none", color: TEXT, fontSize: 13, padding: "9px 12px", borderRadius: 10, boxShadow: SHADOW_IN, width: "100%", boxSizing: "border-box" };
+  const inp = { background: `linear-gradient(135deg,${BG_DEEP},${SURF_LO})`, border: `1px solid ${BORDER}`, outline: "none", color: TEXT, fontSize: 13, padding: "9px 12px", borderRadius: RAD.sm, boxShadow: SHADOW_IN, width: "100%", boxSizing: "border-box" };
 
   return (
     <>
@@ -302,7 +303,7 @@ function BroadcastModal({ initialDate, initialSlot, onClose }) {
               : `_br-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`, paddingBottom:"calc(0px + env(safe-area-inset-bottom, 0px))" }}>
           <button aria-label="Закрити" onClick={_close} style={{
             position:"absolute",top:10,right:12,zIndex:5,
-            width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
+            width:26,height:26,borderRadius:RAD.sm,border:"none",cursor:"pointer",
             background:"rgba(239,68,68,0.18)",color:"#ef4444",
             display:"flex",alignItems:"center",justifyContent:"center",
             fontSize:13,fontWeight:800,lineHeight:1,
@@ -325,7 +326,7 @@ function BroadcastModal({ initialDate, initialSlot, onClose }) {
                 <div style={{ fontSize:40, marginBottom:8 }}>✅</div>
                 <div style={{ fontSize:16, fontWeight:800, color:TEXT }}>Надіслано!</div>
                 <div style={{ fontSize:12, color:DIM, marginTop:6 }}>Сповіщення отримають активні учні</div>
-                <button onClick={_close} style={{ marginTop:20, background:"rgba(192,132,252,0.15)", color:"#c084fc", border:"none", borderRadius:12, padding:"10px 28px", fontSize:13, fontWeight:700, cursor:"pointer" }}>Закрити</button>
+                <button onClick={_close} style={{ marginTop:20, background:"rgba(192,132,252,0.15)", color:"#c084fc", border:"none", borderRadius:RAD.md, padding:"10px 28px", fontSize:13, fontWeight:700, cursor:"pointer" }}>Закрити</button>
               </div>
             ) : (
               <>
@@ -348,18 +349,18 @@ function BroadcastModal({ initialDate, initialSlot, onClose }) {
                   <input value={comment} onChange={e => setComment(e.target.value)} placeholder="напр. «записуйся поки є місце»" style={{ ...inp, fontSize:12 }} maxLength={60}/>
                 </div>
                 {preview && (
-                  <div style={{ background:"rgba(192,132,252,0.07)", border:"1px solid rgba(192,132,252,0.2)", borderRadius:10, padding:"10px 12px", marginBottom:14 }}>
+                  <div style={{ background:"rgba(192,132,252,0.07)", border:"1px solid rgba(192,132,252,0.2)", borderRadius:RAD.sm, padding:"10px 12px", marginBottom:14 }}>
                     <div style={{ fontSize:10, color:DIM, marginBottom:4, fontWeight:700, letterSpacing:0.5 }}>ПРЕВ'Ю ПУШУ</div>
                     <div style={{ fontSize:12, color:TEXT, fontWeight:700 }}>🚗 Є вільний слот!</div>
                     <div style={{ fontSize:11, color:DIM, marginTop:3 }}>{preview}</div>
                   </div>
                 )}
                 {sendError && (
-                  <div style={{ fontSize:12, color:"#ef4444", background:"rgba(239,68,68,0.1)", border:"1px solid rgba(239,68,68,0.25)", borderRadius:8, padding:"8px 12px", marginBottom:10 }}>{sendError}</div>
+                  <div style={{ fontSize:12, color:"#ef4444", background:"rgba(239,68,68,0.1)", border:"1px solid rgba(239,68,68,0.25)", borderRadius:RAD.sm, padding:"8px 12px", marginBottom:10 }}>{sendError}</div>
                 )}
                 <div style={{ display:"flex", gap:8 }}>
-                  <button onClick={_close} style={{ flex:1, background:"transparent", color:DIM, border:`1px solid ${BORDER}`, borderRadius:12, padding:"11px 0", fontSize:13, cursor:"pointer" }}>Скасувати</button>
-                  <button onClick={handleSend} disabled={!canSend} style={{ flex:2, background:canSend?"rgba(192,132,252,0.18)":"rgba(192,132,252,0.06)", color:canSend?"#c084fc":DIM, border:"none", borderRadius:12, padding:"11px 0", fontSize:13, fontWeight:700, cursor:canSend?"pointer":"default", transition:"all 0.2s" }}>
+                  <button onClick={_close} style={{ flex:1, background:"transparent", color:DIM, border:`1px solid ${BORDER}`, borderRadius:RAD.md, padding:"11px 0", fontSize:13, cursor:"pointer" }}>Скасувати</button>
+                  <button onClick={handleSend} disabled={!canSend} style={{ flex:2, background:canSend?"rgba(192,132,252,0.18)":"rgba(192,132,252,0.06)", color:canSend?"#c084fc":DIM, border:"none", borderRadius:RAD.md, padding:"11px 0", fontSize:13, fontWeight:700, cursor:canSend?"pointer":"default", transition:"all 0.2s" }}>
                     {sending ? "Надсилаємо…" : "📣 Надіслати"}
                   </button>
                 </div>
@@ -522,7 +523,7 @@ function MonthCalendarSheet({ bookings, onClose, onPickDate }) {
           }}>
           <button aria-label="Закрити" onClick={close} style={{
             position:"absolute", top:10, right:12, zIndex:5,
-            width:26, height:26, borderRadius:8, border:"none", cursor:"pointer",
+            width:26, height:26, borderRadius:RAD.sm, border:"none", cursor:"pointer",
             background:"rgba(239,68,68,0.18)", color:"#ef4444",
             display:"flex", alignItems:"center", justifyContent:"center",
             fontSize:13, fontWeight:800, lineHeight:1,
@@ -532,13 +533,13 @@ function MonthCalendarSheet({ bookings, onClose, onPickDate }) {
             <div style={{width:38, height:4, borderRadius:2, background:ink(0.1), margin:"0 auto 14px"}}/>
             <div style={{display:"flex", alignItems:"center", justifyContent:"center", gap:14, marginBottom:14}}>
               <button aria-label="Попередній місяць" onClick={()=>goMonth(-1)} style={{
-                width:30, height:30, borderRadius:9, border:"none", cursor:"pointer",
+                width:30, height:30, borderRadius:RAD.sm, border:"none", cursor:"pointer",
                 background:ink(0.06), color:TEXT, fontSize:16, fontWeight:800,
                 display:"flex", alignItems:"center", justifyContent:"center",
               }}>‹</button>
               <div style={{fontSize:15, fontWeight:800, color:TEXT, textTransform:"capitalize", minWidth:150, textAlign:"center"}}>{monthLabel}</div>
               <button aria-label="Наступний місяць" onClick={()=>goMonth(1)} style={{
-                width:30, height:30, borderRadius:9, border:"none", cursor:"pointer",
+                width:30, height:30, borderRadius:RAD.sm, border:"none", cursor:"pointer",
                 background:ink(0.06), color:TEXT, fontSize:16, fontWeight:800,
                 display:"flex", alignItems:"center", justifyContent:"center",
               }}>›</button>
@@ -579,7 +580,7 @@ function MonthCalendarSheet({ bookings, onClose, onPickDate }) {
                         onPointerLeave={endHold}
                         onPointerCancel={endHold}
                         style={{
-                          width:"100%", aspectRatio:"1", borderRadius:9, border:"none", cursor:"pointer",
+                          width:"100%", aspectRatio:"1", borderRadius:RAD.sm, border:"none", cursor:"pointer",
                           background: ink(0.04),
                           boxShadow: isToday ? `inset 0 0 0 1.4px ${GOLD}` : "none",
                           display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center",
@@ -605,7 +606,7 @@ function MonthCalendarSheet({ bookings, onClose, onPickDate }) {
                           zIndex:31, width:210, maxWidth:"72vw",
                           background:`color-mix(in srgb, ${SURF_HI} 68%, transparent)`,
                           backdropFilter:"blur(10px)", WebkitBackdropFilter:"blur(10px)",
-                          borderRadius:14,
+                          borderRadius:RAD.md,
                           padding:"13px 14px", pointerEvents:"none",
                           "--glow-c": c, "--glow-soft": `color-mix(in srgb, ${c} 45%, transparent)`, "--tx": tx,
                           animation: heldClosing ? `_mc-glass-out 0.24s ease-in forwards` : `_mc-glass-in 0.4s cubic-bezier(0.25,1,0.4,1) forwards`,
@@ -722,7 +723,7 @@ function DayNotesModal({ dateStr, dayLabel, dayNum, dayMonth, note, settings, on
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
             <div style={{fontSize:14,fontWeight:800,color:TEXT}}>📝 Нотатки — {dayLabel}, {dayNum} {dayMonth}</div>
             <div onClick={_close} style={{
-              width:26,height:26,borderRadius:8,background:"rgba(239,68,68,0.18)",
+              width:26,height:26,borderRadius:RAD.sm,background:"rgba(239,68,68,0.18)",
               display:"flex",alignItems:"center",justifyContent:"center",
               cursor:"pointer",color:"#ef4444",fontSize:13,fontWeight:800,flexShrink:0,
             }}>✕</div>
@@ -740,7 +741,7 @@ function DayNotesModal({ dateStr, dayLabel, dayNum, dayMonth, note, settings, on
                   {isEditing ? (
                     <div style={{display:"flex",alignItems:"center",gap:3,flexShrink:0}}>
                       <button aria-label="Зменшити час" onClick={()=>setRow(h,{startMin:clampMin(r.startMin-60)})} style={{
-                        width:18,height:22,borderRadius:5,border:"none",cursor:"pointer",fontFamily:"inherit",
+                        width:18,height:22,borderRadius:RAD.xs,border:"none",cursor:"pointer",fontFamily:"inherit",
                         background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:DIM,fontSize:12,fontWeight:800,
                         display:"flex",alignItems:"center",justifyContent:"center",padding:0,
                       }}>−</button>
@@ -748,13 +749,13 @@ function DayNotesModal({ dateStr, dayLabel, dayNum, dayMonth, note, settings, on
                         {String(Math.floor(r.startMin/60)).padStart(2,"0")}
                       </div>
                       <button aria-label="Збільшити час" onClick={()=>setRow(h,{startMin:clampMin(r.startMin+60)})} style={{
-                        width:18,height:22,borderRadius:5,border:"none",cursor:"pointer",fontFamily:"inherit",
+                        width:18,height:22,borderRadius:RAD.xs,border:"none",cursor:"pointer",fontFamily:"inherit",
                         background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:DIM,fontSize:12,fontWeight:800,
                         display:"flex",alignItems:"center",justifyContent:"center",padding:0,
                       }}>+</button>
                       <span style={{color:FAINT,fontSize:10}}>:</span>
                       <button aria-label="Зменшити час" onClick={()=>setRow(h,{startMin:clampMin(r.startMin-1)})} style={{
-                        width:18,height:22,borderRadius:5,border:"none",cursor:"pointer",fontFamily:"inherit",
+                        width:18,height:22,borderRadius:RAD.xs,border:"none",cursor:"pointer",fontFamily:"inherit",
                         background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:DIM,fontSize:12,fontWeight:800,
                         display:"flex",alignItems:"center",justifyContent:"center",padding:0,
                       }}>−</button>
@@ -762,12 +763,12 @@ function DayNotesModal({ dateStr, dayLabel, dayNum, dayMonth, note, settings, on
                         {String(r.startMin%60).padStart(2,"0")}
                       </div>
                       <button aria-label="Збільшити час" onClick={()=>setRow(h,{startMin:clampMin(r.startMin+1)})} style={{
-                        width:18,height:22,borderRadius:5,border:"none",cursor:"pointer",fontFamily:"inherit",
+                        width:18,height:22,borderRadius:RAD.xs,border:"none",cursor:"pointer",fontFamily:"inherit",
                         background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:DIM,fontSize:12,fontWeight:800,
                         display:"flex",alignItems:"center",justifyContent:"center",padding:0,
                       }}>+</button>
                       <div onClick={()=>setEditingHour(null)} style={{
-                        width:22,height:22,borderRadius:6,background:`${GOLD}33`,color:GOLD,
+                        width:22,height:22,borderRadius:RAD.xs,background:`${GOLD}33`,color:GOLD,
                         display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",fontSize:11,fontWeight:800,flexShrink:0,marginLeft:2,
                       }}>✓</div>
                     </div>
@@ -782,10 +783,10 @@ function DayNotesModal({ dateStr, dayLabel, dayNum, dayMonth, note, settings, on
                       flex:1, minWidth:0, boxSizing:"border-box",
                       background:`linear-gradient(135deg,${BG_DEEP},${SURF_LO})`,
                       border:`1px solid ${BORDER}`, outline:"none", color:TEXT, fontSize:12,
-                      padding:"7px 9px", borderRadius:8, boxShadow:SI, fontFamily:"inherit",
+                      padding:"7px 9px", borderRadius:RAD.sm, boxShadow:SI, fontFamily:"inherit",
                     }}/>
                   <div onClick={()=>setRow(h,{notify:!r.notify})} title={r.notify?"Нагадування увімкнено":"Нагадування вимкнено"} style={{
-                    width:26, height:26, borderRadius:8, flexShrink:0, cursor:"pointer",
+                    width:26, height:26, borderRadius:RAD.sm, flexShrink:0, cursor:"pointer",
                     background: r.notify ? `${GOLD}2a` : `linear-gradient(145deg,${SURF_HI},${SURFACE})`,
                     display:"flex",alignItems:"center",justifyContent:"center",fontSize:12,
                     boxShadow: r.notify ? "none" : SO,
@@ -798,13 +799,13 @@ function DayNotesModal({ dateStr, dayLabel, dayNum, dayMonth, note, settings, on
           <div style={{display:"flex",gap:8}}>
             {hasAnyNote && (
               <button onClick={handleDelete} disabled={saving} style={{
-                flex:1, padding:"11px", borderRadius:12, border:"1px solid rgba(239,68,68,0.25)",
+                flex:1, padding:"11px", borderRadius:RAD.md, border:"1px solid rgba(239,68,68,0.25)",
                 cursor:"pointer", background:"rgba(239,68,68,0.08)", color:"#fca5a5",
                 fontSize:13, fontWeight:700, fontFamily:"inherit",
               }}>Видалити всі</button>
             )}
             <button onClick={handleSave} disabled={saving} style={{
-              flex:2, padding:"11px", borderRadius:12, border:"none", cursor:"pointer",
+              flex:2, padding:"11px", borderRadius:RAD.md, border:"none", cursor:"pointer",
               background:`linear-gradient(145deg,${GOLD}cc,${GOLD}88)`, color:"#1a1a1a",
               fontSize:13, fontWeight:800, fontFamily:"inherit", boxShadow:SO,
             }}>{saving ? "Збереження…" : "Зберегти"}</button>
@@ -937,7 +938,7 @@ function LessonRatePanel({ b, cx, cy, title, onSave, onClose }) {
     <div data-fan="1" onClick={e => { e.stopPropagation(); onClose(); }} onPointerDown={e => e.stopPropagation()}
       style={{ position:"fixed", inset:0, zIndex:10060 }}>
       <div onClick={e => e.stopPropagation()} style={{
-        position:"absolute", left, width:w, boxSizing:"border-box", padding:12, borderRadius:16, ...pos,
+        position:"absolute", left, width:w, boxSizing:"border-box", padding:12, borderRadius:RAD.md, ...pos,
         background:"rgba(28,28,40,0.97)", border:"1px solid rgba(255,255,255,0.14)", color:"#fff",
         boxShadow:"0 10px 30px rgba(0,0,0,0.55)",
       }}>
@@ -952,11 +953,11 @@ function LessonRatePanel({ b, cx, cy, title, onSave, onClose }) {
         </div>
         <textarea value={note} maxLength={500} rows={3} onChange={e => setNote(e.target.value)}
           placeholder={"Коментар до уроку"} style={{
-            width:"100%", boxSizing:"border-box", resize:"none", borderRadius:10, padding:8, fontSize:16,
+            width:"100%", boxSizing:"border-box", resize:"none", borderRadius:RAD.sm, padding:8, fontSize:16,
             background:"rgba(0,0,0,0.35)", color:"#fff", border:"1px solid rgba(255,255,255,0.14)", fontFamily:"inherit", outline:"none",
           }}/>
         <button onClick={() => onSave(stars || null, note.trim().slice(0, 500))} style={{
-          marginTop:8, width:"100%", padding:"9px 0", borderRadius:10, border:"none", cursor:"pointer",
+          marginTop:8, width:"100%", padding:"9px 0", borderRadius:RAD.sm, border:"none", cursor:"pointer",
           background:"linear-gradient(145deg,#fbbf24,#d97706)", color:"#1f1300", fontWeight:800, fontSize:13, fontFamily:"inherit",
         }}>{"Зберегти"}</button>
       </div>
@@ -2916,7 +2917,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
           <div style={{
             position:"absolute", top:6, left:"50%", transform:"translateX(-50%)", zIndex:40,
             display:"flex", alignItems:"center", gap:8, maxWidth:"calc(100% - 16px)",
-            padding:"7px 12px", borderRadius:14, whiteSpace:"nowrap",
+            padding:"7px 12px", borderRadius:RAD.md, whiteSpace:"nowrap",
             background:"linear-gradient(145deg,#60a5fa,#1d4ed8)", color:"#fff",
             fontSize:12, fontWeight:800, boxShadow:"0 4px 14px rgba(29,78,216,0.55)",
           }}>
@@ -2924,14 +2925,14 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
             <span style={{opacity:0.7}}>·</span>
             <button onClick={()=>{ setCopySource(null); copyTapRef.current = null; }} style={{
               border:"none", background:"rgba(255,255,255,0.22)", color:"#fff", cursor:"pointer",
-              fontSize:12, fontWeight:800, padding:"3px 9px", borderRadius:9, fontFamily:"inherit",
+              fontSize:12, fontWeight:800, padding:"3px 9px", borderRadius:RAD.sm, fontFamily:"inherit",
             }}>{"Скасувати"}</button>
           </div>
         )}
         {copyToast && (
           <div style={{
             position:"absolute", bottom:16, left:"50%", transform:"translateX(-50%)", zIndex:40,
-            padding:"8px 14px", borderRadius:14, whiteSpace:"nowrap", pointerEvents:"none",
+            padding:"8px 14px", borderRadius:RAD.md, whiteSpace:"nowrap", pointerEvents:"none",
             background:"linear-gradient(145deg,#f87171,#b91c1c)", color:"#fff",
             fontSize:12, fontWeight:800, boxShadow:"0 4px 14px rgba(185,28,28,0.55)",
           }}>{copyToast}</div>
@@ -2991,7 +2992,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                     flexShrink:0,
                   }}>
                   <div style={{
-                    width:48, height:32, borderRadius:11, display:"flex", alignItems:"center", justifyContent:"center",
+                    width:48, height:32, borderRadius:RAD.sm, display:"flex", alignItems:"center", justifyContent:"center",
                     background:`linear-gradient(135deg,color-mix(in srgb,${c} 42%,${BG_DEEP}) 0%,${BG_DEEP} 100%)`,
                     border:`1px solid color-mix(in srgb,${c} 35%,transparent)`,
                     transition:"background .15s",
@@ -3039,7 +3040,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                   transform:"translateY(-50%)",
                   background:"#ef4444", color:"#fff",
                   fontSize:9, fontWeight:900, lineHeight:1,
-                  borderRadius:6, padding:"3px 0", textAlign:"center",
+                  borderRadius:RAD.xs, padding:"3px 0", textAlign:"center",
                   boxShadow:"0 2px 8px rgba(239,68,68,0.5)",
                 }}>{String(Math.floor(nowMin/60)).padStart(2,"0")}:{String(nowMin%60).padStart(2,"0")}</div>
               )}
@@ -3058,7 +3059,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
             }}
           >
             <div style={{
-              width:32, height:32, borderRadius:11, display:"flex", alignItems:"center", justifyContent:"center",
+              width:32, height:32, borderRadius:RAD.sm, display:"flex", alignItems:"center", justifyContent:"center",
               background: scheduleLocked
                 ? `linear-gradient(135deg,color-mix(in srgb,${RED} 48%,${BG_DEEP}) 0%,${BG_DEEP} 100%)`
                 : `linear-gradient(135deg,color-mix(in srgb,${GREEN} 42%,${BG_DEEP}) 0%,${BG_DEEP} 100%)`,
@@ -3191,7 +3192,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                   height:HEADER_H, flexShrink:0, marginBottom:10,
                   display:"flex", flexDirection:"column", gap:1,
                   alignItems:"center", justifyContent:"center",
-                  padding:"2px 4px", borderRadius:14, cursor: isPastDay ? "default" : "pointer",
+                  padding:"2px 4px", borderRadius:RAD.md, cursor: isPastDay ? "default" : "pointer",
                   opacity: isPastDay ? 0.35 : 1, overflow:"visible",
                   // Робочі дні за розкладом — зелені, неробочі — червоні (isWorkDay,
                   // не просто субота/неділя по календарю).
@@ -3324,7 +3325,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                   maskImage:"linear-gradient(to bottom, transparent var(--hdr-cut, 0px), #000 var(--hdr-cut, 0px))",
                   WebkitMaskImage:"linear-gradient(to bottom, transparent var(--hdr-cut, 0px), #000 var(--hdr-cut, 0px))",
                   background: isLight ? `linear-gradient(135deg,${SURF_LO},${BG_DEEP})` : `linear-gradient(135deg,color-mix(in srgb,${SURF_HI} 50%,transparent),color-mix(in srgb,${SURF_LO} 50%,transparent))`,
-                  borderRadius:14, boxShadow:SHADOW_IN, cursor:"cell",
+                  borderRadius:RAD.md, boxShadow:SHADOW_IN, cursor:"cell",
                   userSelect:"none", WebkitUserSelect:"none", WebkitTouchCallout:"none",
                 }}>
 
@@ -3504,7 +3505,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                       background: bg,
                       border: `1.5px solid ${borderColor}`,
                       boxShadow: isBeingDragged || isBeingResized ? `0 4px 14px rgba(0,0,0,0.35)` : emptyShadow,
-                      borderRadius:8, cursor: isPlainFree ? "grab" : "pointer", zIndex: isBeingDragged || isBeingResized ? 6 : 1,
+                      borderRadius:RAD.sm, cursor: isPlainFree ? "grab" : "pointer", zIndex: isBeingDragged || isBeingResized ? 6 : 1,
                       display:"flex", flexDirection:"column",
                       alignItems:"center", justifyContent:"center",
                       padding:0,
@@ -3632,7 +3633,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                           cursor:"ns-resize", touchAction:"none", zIndex:7,
                         }}
                       >
-                        <div style={{width:26, height:8, borderRadius:5, background:borderColor, boxShadow:"0 2px 4px rgba(0,0,0,0.4)", pointerEvents:"none", transform:"translateY(5px)"}}/>
+                        <div style={{width:26, height:8, borderRadius:RAD.xs, background:borderColor, boxShadow:"0 2px 4px rgba(0,0,0,0.4)", pointerEvents:"none", transform:"translateY(5px)"}}/>
                       </div>
                     )}
                   </div>
@@ -3659,7 +3660,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                   height:(colLunch.end - colLunch.start)*60*PX_PER_MIN,
                   background:isLight ? `repeating-linear-gradient(135deg, transparent, transparent 6px, rgba(0,0,0,0.05) 6px, rgba(0,0,0,0.05) 12px)` : `repeating-linear-gradient(135deg, transparent, transparent 6px, rgba(255,255,255,0.04) 6px, rgba(255,255,255,0.04) 12px)`,
                   border:`2px solid #1d4ed8`,
-                  borderRadius:8, pointerEvents:"none",
+                  borderRadius:RAD.sm, pointerEvents:"none",
                   display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:3,
                 }}>
                   <svg viewBox="0 0 272.7 238.5" style={{width:Math.min(24,(colLunch.end-colLunch.start)*60*PX_PER_MIN*0.45),opacity:0.55,marginTop:6}} fill="#FFC72C">
@@ -3685,7 +3686,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                     top:topPx, height:60*PX_PER_MIN,
                     background:"rgba(247,201,72,0.10)",
                     borderLeft:"2px solid rgba(247,201,72,0.5)",
-                    borderRadius:6, pointerEvents:"none",
+                    borderRadius:RAD.xs, pointerEvents:"none",
                     display:"flex", alignItems:"center", paddingLeft:5,
                     gap:3,
                   }}>
@@ -3699,7 +3700,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                 <div style={{
                   position:"absolute", left:0, right:0,
                   top:minToPx(copyGhost.startMin)+1, height:copyGhost.durMin*PX_PER_MIN-2,
-                  zIndex:25, pointerEvents:"none", borderRadius:8,
+                  zIndex:25, pointerEvents:"none", borderRadius:RAD.sm,
                   border:`2px dashed ${copyGhost.busy ? "#f87171" : "#60a5fa"}`,
                   background: copyGhost.busy ? "rgba(248,113,113,0.25)" : "rgba(96,165,250,0.30)",
                   boxShadow:"0 4px 14px rgba(0,0,0,0.35)",
@@ -3764,7 +3765,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                     height:height-2, overflow:"visible",
                     zIndex: dragId===b.id?10:quickCancelId===b.id?20:2, // з ✕/📋 — над сусідніми картками
                     background: BG_DEEP,
-                    borderRadius: 8,
+                    borderRadius: RAD.sm,
                   }}>
                     {/* Мітка (іспит/перевірка/1-й урок/борг/повтор) — бейдж-пігулка у
                         верхньому правому куті картки, під кутом (як цінник на маркерах карт).
@@ -3788,7 +3789,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                           <div style={{
                             fontSize:tagFs, fontWeight:900, color:"#fff", lineHeight:1.3,
                             padding: showText ? `${Math.max(1, Math.round(tagFs*0.25))}px ${Math.max(5, Math.round(tagFs*0.85))}px` : "2px 3px",
-                            borderRadius:999,
+                            borderRadius:RAD.full,
                             background:`linear-gradient(135deg, color-mix(in srgb, ${tp.color} 90%, #fff), ${tp.color})`,
                             boxShadow:"0 4px 10px rgba(0,0,0,0.45)",
                             whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis",
@@ -3843,7 +3844,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                       }}
                       style={isVipSlot ? {
                         position:"relative", width:"100%", height:"100%",
-                        borderRadius:8,
+                        borderRadius:RAD.sm,
                         background:"rgba(168,85,247,0.13)",
                         border:"1.5px solid rgba(168,85,247,0.5)",
                         display:"flex", flexDirection:"column",
@@ -3851,14 +3852,14 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                         padding:"0 7px", overflow:"hidden",
                       } : isPersonal ? {
                         position:"relative", width:"100%", height:"100%",
-                        borderRadius:8,
+                        borderRadius:RAD.sm,
                         background:"rgba(45,212,191,0.13)",
                         border:"1.5px dashed rgba(45,212,191,0.45)",
                         display:"flex", alignItems:"center", justifyContent:"center",
                         overflow:"hidden",
                       } : isBlock ? {
                         position:"relative", width:"100%", height:"100%",
-                        borderRadius:8,
+                        borderRadius:RAD.sm,
                         background:`repeating-linear-gradient(45deg,${STRIPE_A},${STRIPE_A} 6px,${STRIPE_B} 6px,${STRIPE_B} 12px)`,
                         border:`1px solid ${BORDER}`,
                         boxShadow:`inset 0 1px 0 ${glow(0.04)}`,
@@ -4006,7 +4007,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                       {queueCount > 0 && !isBlock && !isVipSlot && height >= 14 && (
                         <div style={{
                           position:"absolute", bottom:3, left:3, zIndex:4,
-                          background:"rgba(0,0,0,0.55)", borderRadius:5,
+                          background:"rgba(0,0,0,0.55)", borderRadius:RAD.xs,
                           padding:"1px 4px", display:"flex", alignItems:"center", gap:2,
                           pointerEvents:"none",
                         }}>
@@ -4029,7 +4030,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                           width:0, height:0,
                           borderStyle:"solid", borderWidth:"0 0 9px 9px",
                           borderColor:"transparent transparent #f7c948 transparent",
-                          borderBottomRightRadius:8,
+                          borderBottomRightRadius:RAD.sm,
                           filter:"drop-shadow(-1px -1px 2px rgba(0,0,0,0.35))",
                           pointerEvents:"none",
                         }}/>
@@ -4161,7 +4162,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                     flexShrink:0, marginTop:4,
                     // Без backdrop-filter: blur на кожній колонці гальмував скрол — замість нього щільніший фон
                     background: `linear-gradient(155deg, color-mix(in srgb, ${SURF_HI} 94%, transparent), color-mix(in srgb, ${SURFACE} 94%, transparent))`,
-                    borderRadius:7,
+                    borderRadius:RAD.xs,
                     border:`1px solid ${BORDER}`,
                     boxShadow: SO,
                     padding:"2px 4px",
@@ -4227,7 +4228,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
         onClick={openMonthCal}
         title="Місячний календар"
         style={{
-          width:32, height:32, borderRadius:11, cursor:"pointer",
+          width:32, height:32, borderRadius:RAD.sm, cursor:"pointer",
           background:`linear-gradient(135deg,color-mix(in srgb,${BLUE} 45%,${BG_DEEP}) 0%,${BG_DEEP} 100%)`,
           border:`1px solid color-mix(in srgb,${BLUE} 35%,transparent)`,
           display:"flex", alignItems:"center", justifyContent:"center",
@@ -4265,7 +4266,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
           left: Math.max(10, Math.min(bubbleData.clientX - 10, window.innerWidth - 180)),
           width:168,
           background:`linear-gradient(135deg,${SURFACE},${BG_DEEP})`,
-          borderRadius:14, padding:"10px 12px",
+          borderRadius:RAD.md, padding:"10px 12px",
           boxShadow:`0 8px 32px ${shade(0.45)},inset 1px 1px 0 ${glow(0.08)}`,
           border:`1px solid ${BORDER}`
         }}>
@@ -4276,7 +4277,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
             </span>
           </div>
           <button onClick={()=>{setFormData(bubbleData);setBubbleData(null);}} style={{
-            width:"100%",padding:"9px 12px",borderRadius:10,border:"none",cursor:"pointer",
+            width:"100%",padding:"9px 12px",borderRadius:RAD.sm,border:"none",cursor:"pointer",
             background:`linear-gradient(165deg,#f59e0b,#d97706)`,
             color:"#fff",fontSize:12,fontWeight:800,
             boxShadow:`0 4px 12px rgba(245,158,11,0.4)`,
@@ -4287,7 +4288,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
             setPersonalEventData({ dateStr: absDayToDateStr(bubbleData.day), time: `${sh}:${sn}` });
             setBubbleData(null);
           }} style={{
-            width:"100%",padding:"9px 12px",borderRadius:10,border:"none",cursor:"pointer",
+            width:"100%",padding:"9px 12px",borderRadius:RAD.sm,border:"none",cursor:"pointer",
             background:"rgba(45,212,191,0.15)",
             color:"#2dd4bf",fontSize:12,fontWeight:800,marginTop:6,
           }}>📌 Особиста подія</button>
@@ -4303,7 +4304,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
           left: Math.max(10, Math.min(addSlotPos.clientX - 10, window.innerWidth - 180)),
           width:168,
           background:`linear-gradient(135deg,${SURFACE},${BG_DEEP})`,
-          borderRadius:14, padding:"10px 12px",
+          borderRadius:RAD.md, padding:"10px 12px",
           boxShadow:`0 8px 32px ${shade(0.65)},inset 1px 1px 0 ${glow(0.08)}`,
           border:`1px solid ${BORDER}`
         }}>
@@ -4318,7 +4319,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
             }).catch(dbFail("admin-v5:4726"));
             setAddSlotPos(null);
           }} style={{
-            width:"100%",padding:"9px 12px",borderRadius:10,border:"none",cursor:"pointer",
+            width:"100%",padding:"9px 12px",borderRadius:RAD.sm,border:"none",cursor:"pointer",
             background:`linear-gradient(165deg,rgba(99,211,120,0.9),rgba(34,197,94,0.85))`,
             color:"#fff",fontSize:12,fontWeight:800,
             boxShadow:`0 4px 12px rgba(99,211,120,0.35)`,
@@ -4505,7 +4506,7 @@ function CreateSlotSheet({ data, settings, onClose }) {
             animation: closing ? `_cs-down 0.26s ease-in forwards` : `_cs-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`, paddingBottom:"calc(0px + env(safe-area-inset-bottom, 0px))" }}>
           <button aria-label="Закрити" onClick={_close} style={{
             position:"absolute",top:10,right:12,zIndex:5,
-            width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
+            width:26,height:26,borderRadius:RAD.sm,border:"none",cursor:"pointer",
             background:"rgba(239,68,68,0.18)",color:"#ef4444",
             display:"flex",alignItems:"center",justifyContent:"center",
             fontSize:13,fontWeight:800,lineHeight:1,
@@ -4535,7 +4536,7 @@ function CreateSlotSheet({ data, settings, onClose }) {
               {fmtTime(timeItems[timeIdx]?.value ?? 0)} — {fmtTime((timeItems[timeIdx]?.value ?? 0) + durItems[durIdx].value)}
             </div>
             <button onClick={handleCreate} disabled={saving} style={{
-              width:"100%",padding:14,borderRadius:14,border:"none",cursor:"pointer",
+              width:"100%",padding:14,borderRadius:RAD.md,border:"none",cursor:"pointer",
               background:`linear-gradient(165deg,${GREEN},#16a34a)`,
               color:"#fff",fontSize:14,fontWeight:800,
               boxShadow:"0 4px 16px rgba(99,211,120,0.4),inset 1px 1px 0 rgba(255,255,255,0.25)",
@@ -4573,13 +4574,13 @@ function DrumRoll({ items, currentIdx, onChange, label, itemH=42, visible=4 }) {
   return (
     <div style={{flex:1,display:"flex",flexDirection:"column",alignItems:"stretch"}}>
       {label && <div style={{fontSize:9,color:TEXT_FAINT,letterSpacing:1.5,textTransform:"uppercase",fontWeight:700,textAlign:"center",marginBottom:5}}>{label}</div>}
-      <div style={{position:"relative",height:containerH,borderRadius:14,overflow:"hidden",
+      <div style={{position:"relative",height:containerH,borderRadius:RAD.md,overflow:"hidden",
         background:`linear-gradient(135deg,${BG_DEEP},${SURFACE_LO})`,boxShadow:SHADOW_IN}}>
         {/* Center green highlight */}
         <div style={{
           position:"absolute",zIndex:2,pointerEvents:"none",
           top:Math.floor(visible/2)*itemH, left:4, right:4, height:itemH,
-          borderRadius:10,
+          borderRadius:RAD.sm,
           background:"rgba(126,217,87,0.13)",
           border:"1.5px solid rgba(126,217,87,0.4)"
         }}/>
@@ -4684,7 +4685,7 @@ function PersonalEventModal({ data, onClose, onConfirm }) {
             animation: closing ? `_pe-down 0.26s ease-in forwards` : `_pe-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`, paddingBottom:"calc(0px + env(safe-area-inset-bottom, 0px))" }}>
           <button aria-label="Закрити" onClick={_close} style={{
             position:"absolute",top:10,right:12,zIndex:5,
-            width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
+            width:26,height:26,borderRadius:RAD.sm,border:"none",cursor:"pointer",
             background:"rgba(239,68,68,0.18)",color:"#ef4444",
             display:"flex",alignItems:"center",justifyContent:"center",
             fontSize:13,fontWeight:800,lineHeight:1,
@@ -4702,7 +4703,7 @@ function PersonalEventModal({ data, onClose, onConfirm }) {
 
           <div style={{padding:"16px 18px 32px",display:"flex",flexDirection:"column",gap:16}}>
             <div style={{display:"flex",alignItems:"flex-start",gap:8}}>
-              <div style={{width:26,height:26,borderRadius:8,flexShrink:0,marginTop:18,background:"rgba(45,212,191,0.15)",color:"#2dd4bf",display:"flex",alignItems:"center",justifyContent:"center",fontSize:12}}>✎</div>
+              <div style={{width:26,height:26,borderRadius:RAD.sm,flexShrink:0,marginTop:18,background:"rgba(45,212,191,0.15)",color:"#2dd4bf",display:"flex",alignItems:"center",justifyContent:"center",fontSize:12}}>✎</div>
               <div style={{flex:1,minWidth:0}}>
                 <div style={{fontSize:10,fontWeight:700,letterSpacing:1.2,color:FAINT,textTransform:"uppercase",marginBottom:7}}>Назва</div>
                 <input
@@ -4710,7 +4711,7 @@ function PersonalEventModal({ data, onClose, onConfirm }) {
                   onChange={e=>setTitle(e.target.value)}
                   placeholder="Наприклад: Лікар, Справи..."
                   style={{
-                    width:"100%",padding:"10px 12px",borderRadius:12,
+                    width:"100%",padding:"10px 12px",borderRadius:RAD.md,
                     background:SURF_LO,border:`1px solid ${BORDER}`,
                     color:TEXT,fontSize:14,outline:"none",boxSizing:"border-box",
                   }}
@@ -4719,7 +4720,7 @@ function PersonalEventModal({ data, onClose, onConfirm }) {
             </div>
 
             <div style={{display:"flex",alignItems:"flex-start",gap:8}}>
-              <div style={{width:26,height:26,borderRadius:8,flexShrink:0,marginTop:18,background:"rgba(45,212,191,0.15)",color:"#2dd4bf",display:"flex",alignItems:"center",justifyContent:"center",fontSize:12}}>📅</div>
+              <div style={{width:26,height:26,borderRadius:RAD.sm,flexShrink:0,marginTop:18,background:"rgba(45,212,191,0.15)",color:"#2dd4bf",display:"flex",alignItems:"center",justifyContent:"center",fontSize:12}}>📅</div>
               <div style={{flex:1,minWidth:0}}>
                 <div style={{fontSize:10,fontWeight:700,letterSpacing:1.2,color:FAINT,textTransform:"uppercase",marginBottom:7}}>Дата</div>
                 <input
@@ -4727,7 +4728,7 @@ function PersonalEventModal({ data, onClose, onConfirm }) {
                   value={peDate}
                   onChange={e=>setPeDate(e.target.value)}
                   style={{
-                    width:"100%",padding:"10px 12px",borderRadius:12,
+                    width:"100%",padding:"10px 12px",borderRadius:RAD.md,
                     background:SURF_LO,border:`1px solid ${BORDER}`,
                     color:TEXT,fontSize:13,outline:"none",boxSizing:"border-box",
                   }}
@@ -4736,14 +4737,14 @@ function PersonalEventModal({ data, onClose, onConfirm }) {
             </div>
 
             <div style={{display:"flex",alignItems:"flex-start",gap:8}}>
-              <div style={{width:26,height:26,borderRadius:8,flexShrink:0,marginTop:18,background:"rgba(45,212,191,0.15)",color:"#2dd4bf",display:"flex",alignItems:"center",justifyContent:"center",fontSize:12}}>🕐</div>
+              <div style={{width:26,height:26,borderRadius:RAD.sm,flexShrink:0,marginTop:18,background:"rgba(45,212,191,0.15)",color:"#2dd4bf",display:"flex",alignItems:"center",justifyContent:"center",fontSize:12}}>🕐</div>
               <div style={{flex:1,minWidth:0}}>
                 <div style={{fontSize:10,fontWeight:700,letterSpacing:1.2,color:FAINT,textTransform:"uppercase",marginBottom:7}}>Час</div>
                 <div style={{display:"flex",gap:6}}>
                   <select
                     value={peTime.split(":")[0] || "09"}
                     onChange={e=>setPeTime(`${e.target.value}:${peTime.split(":")[1] || "00"}`)}
-                    style={{flex:1,padding:"9px 4px",borderRadius:10,background:SURF_LO,border:`1px solid ${BORDER}`,color:TEXT,fontSize:13,outline:"none",boxSizing:"border-box"}}
+                    style={{flex:1,padding:"9px 4px",borderRadius:RAD.sm,background:SURF_LO,border:`1px solid ${BORDER}`,color:TEXT,fontSize:13,outline:"none",boxSizing:"border-box"}}
                   >
                     {Array.from({length:24},(_,h)=>String(h).padStart(2,"0")).map(h=>(
                       <option key={h} value={h}>{h}</option>
@@ -4752,7 +4753,7 @@ function PersonalEventModal({ data, onClose, onConfirm }) {
                   <select
                     value={peTime.split(":")[1] || "00"}
                     onChange={e=>setPeTime(`${peTime.split(":")[0] || "09"}:${e.target.value}`)}
-                    style={{flex:1,padding:"9px 4px",borderRadius:10,background:SURF_LO,border:`1px solid ${BORDER}`,color:TEXT,fontSize:13,outline:"none",boxSizing:"border-box"}}
+                    style={{flex:1,padding:"9px 4px",borderRadius:RAD.sm,background:SURF_LO,border:`1px solid ${BORDER}`,color:TEXT,fontSize:13,outline:"none",boxSizing:"border-box"}}
                   >
                     {["00","05","10","15","20","25","30","35","40","45","50","55"].map(m=>(
                       <option key={m} value={m}>{m}</option>
@@ -4763,14 +4764,14 @@ function PersonalEventModal({ data, onClose, onConfirm }) {
             </div>
 
             <div style={{display:"flex",alignItems:"flex-start",gap:8}}>
-              <div style={{width:26,height:26,borderRadius:8,flexShrink:0,marginTop:18,background:"rgba(45,212,191,0.15)",color:"#2dd4bf",display:"flex",alignItems:"center",justifyContent:"center",fontSize:12}}>⏱</div>
+              <div style={{width:26,height:26,borderRadius:RAD.sm,flexShrink:0,marginTop:18,background:"rgba(45,212,191,0.15)",color:"#2dd4bf",display:"flex",alignItems:"center",justifyContent:"center",fontSize:12}}>⏱</div>
               <div style={{flex:1,minWidth:0}}>
                 <div style={{fontSize:10,fontWeight:700,letterSpacing:1.2,color:FAINT,textTransform:"uppercase",marginBottom:7}}>Тривалість</div>
                 <div style={{display:"flex",gap:6}}>
                   <select
                     value={String(Math.floor(durMin/60))}
                     onChange={e=>setDurMin(Math.max(15, Number(e.target.value)*60 + (durMin%60)))}
-                    style={{flex:1,padding:"9px 4px",borderRadius:10,background:SURF_LO,border:`1px solid ${BORDER}`,color:TEXT,fontSize:13,outline:"none",boxSizing:"border-box"}}
+                    style={{flex:1,padding:"9px 4px",borderRadius:RAD.sm,background:SURF_LO,border:`1px solid ${BORDER}`,color:TEXT,fontSize:13,outline:"none",boxSizing:"border-box"}}
                   >
                     {[0,1,2,3,4,5].map(h=>(
                       <option key={h} value={h}>{h} год</option>
@@ -4779,7 +4780,7 @@ function PersonalEventModal({ data, onClose, onConfirm }) {
                   <select
                     value={String(durMin%60).padStart(2,"0")}
                     onChange={e=>setDurMin(Math.max(15, Math.floor(durMin/60)*60 + Number(e.target.value)))}
-                    style={{flex:1,padding:"9px 4px",borderRadius:10,background:SURF_LO,border:`1px solid ${BORDER}`,color:TEXT,fontSize:13,outline:"none",boxSizing:"border-box"}}
+                    style={{flex:1,padding:"9px 4px",borderRadius:RAD.sm,background:SURF_LO,border:`1px solid ${BORDER}`,color:TEXT,fontSize:13,outline:"none",boxSizing:"border-box"}}
                   >
                     {["00","15","30","45"].map(m=>(
                       <option key={m} value={m}>{m} хв</option>
@@ -4789,7 +4790,7 @@ function PersonalEventModal({ data, onClose, onConfirm }) {
                 <div style={{display:"flex",gap:4,marginTop:6}}>
                   {[1,2,3,4,5].map(h=>(
                     <button key={h} onClick={()=>setDurMin(h*60)} style={{
-                      flex:1,padding:"5px 0",borderRadius:8,border:"none",cursor:"pointer",fontSize:11,fontWeight:700,
+                      flex:1,padding:"5px 0",borderRadius:RAD.sm,border:"none",cursor:"pointer",fontSize:11,fontWeight:700,
                       background: durMin===h*60 ? "rgba(45,212,191,0.2)" : SURF_HI,
                       color: durMin===h*60 ? "#2dd4bf" : DIM,
                     }}>{h}г</button>
@@ -4806,7 +4807,7 @@ function PersonalEventModal({ data, onClose, onConfirm }) {
                 rows={2}
                 placeholder="Деталі..."
                 style={{
-                  width:"100%",padding:"10px 12px",borderRadius:12,resize:"none",
+                  width:"100%",padding:"10px 12px",borderRadius:RAD.md,resize:"none",
                   background:SURF_LO,border:`1px solid ${BORDER}`,
                   color:TEXT,fontSize:13,outline:"none",boxSizing:"border-box",fontFamily:"inherit",
                 }}
@@ -4814,14 +4815,14 @@ function PersonalEventModal({ data, onClose, onConfirm }) {
             </div>
 
             <div style={{display:"flex",alignItems:"flex-start",gap:8}}>
-              <div style={{width:26,height:26,borderRadius:8,flexShrink:0,marginTop:18,background:"rgba(45,212,191,0.15)",color:"#2dd4bf",display:"flex",alignItems:"center",justifyContent:"center",fontSize:12}}>⏰</div>
+              <div style={{width:26,height:26,borderRadius:RAD.sm,flexShrink:0,marginTop:18,background:"rgba(45,212,191,0.15)",color:"#2dd4bf",display:"flex",alignItems:"center",justifyContent:"center",fontSize:12}}>⏰</div>
               <div style={{flex:1,minWidth:0}}>
                 <div style={{fontSize:10,fontWeight:700,letterSpacing:1.2,color:FAINT,textTransform:"uppercase",marginBottom:7}}>Нагадування з будильником</div>
                 <select
                   value={reminderHours ?? ""}
                   onChange={e=>setReminderHours(e.target.value === "" ? null : Number(e.target.value))}
                   style={{
-                    width:"100%",padding:"10px 12px",borderRadius:12,
+                    width:"100%",padding:"10px 12px",borderRadius:RAD.md,
                     background:SURF_LO,border:`1px solid ${BORDER}`,
                     color:TEXT,fontSize:13,outline:"none",boxSizing:"border-box",fontFamily:"inherit",
                   }}
@@ -4858,7 +4859,7 @@ function PersonalEventModal({ data, onClose, onConfirm }) {
                 _close();
               }}
               style={{
-                width:"100%",padding:"13px",borderRadius:14,border:"none",cursor:"pointer",
+                width:"100%",padding:"13px",borderRadius:RAD.md,border:"none",cursor:"pointer",
                 background: canSave ? "linear-gradient(145deg,#2dd4bf,#14b8a6)" : ink(0.07),
                 color: canSave ? "#fff" : FAINT,
                 fontSize:14,fontWeight:800,

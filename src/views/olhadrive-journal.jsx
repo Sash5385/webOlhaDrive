@@ -1,3 +1,4 @@
+import { RAD } from "../radius.js";
 import React, { useState, useEffect, useContext } from "react";
 import { createPortal } from "react-dom";
 import { ref, onValue } from "firebase/database";
@@ -153,7 +154,7 @@ function LoginsSheet({ events, prevReadAt, onClose, theme }) {
           <div style={{width:36,height:4,borderRadius:2,background:glow(0.15),margin:"10px auto 0"}} />
           <div style={{padding:"16px 20px 14px",borderBottom:`1px solid ${theme.BORDER}`,display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}>
             <div style={{fontSize:15,fontWeight:800,color:theme.PURPLE}}>Нові входи в застосунок</div>
-            <button onClick={_close} aria-label="Закрити" style={{width:32,height:32,borderRadius:9,border:"none",background:"rgba(239,68,68,0.18)",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"#ef4444",fontSize:15,fontWeight:800,flexShrink:0,fontFamily:"inherit",padding:0}}>✕</button>
+            <button onClick={_close} aria-label="Закрити" style={{width:32,height:32,borderRadius:RAD.sm,border:"none",background:"rgba(239,68,68,0.18)",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"#ef4444",fontSize:15,fontWeight:800,flexShrink:0,fontFamily:"inherit",padding:0}}>✕</button>
           </div>
           <div style={{padding:"10px 14px 24px"}}>
             {events.length === 0 && (
@@ -164,7 +165,7 @@ function LoginsSheet({ events, prevReadAt, onClose, theme }) {
               return (
                 <div key={ev.id} style={{
                   display:"flex",alignItems:"center",gap:10,padding:"10px 12px",
-                  borderRadius:12,marginBottom:6,
+                  borderRadius:RAD.md,marginBottom:6,
                   background:glow(0.04),
                   border:`1px solid ${theme.BORDER}`,
                 }}>
@@ -265,7 +266,7 @@ function EventDetailSheet({ ev, meta, onClose, theme }) {
             borderBottom:`1px solid ${theme.BORDER}`,
           }}>
             <div style={{
-              width:42,height:42,borderRadius:13,flexShrink:0,
+              width:42,height:42,borderRadius:RAD.md,flexShrink:0,
               background:`${meta.color}22`,
               border:`1.5px solid ${meta.color}55`,
               display:"flex",alignItems:"center",justifyContent:"center",
@@ -278,7 +279,7 @@ function EventDetailSheet({ ev, meta, onClose, theme }) {
             <div
               onClick={_close}
               style={{
-                width:28,height:28,borderRadius:8,
+                width:28,height:28,borderRadius:RAD.sm,
                 background:"rgba(239,68,68,0.18)",
                 display:"flex",alignItems:"center",justifyContent:"center",
                 cursor:"pointer",color:"#ef4444",fontSize:14,fontWeight:800,userSelect:"none",flexShrink:0,
@@ -302,7 +303,7 @@ function InfoRow({ label, value, theme, valueStyle = {} }) {
   return (
     <div style={{
       background:glow(0.04),
-      borderRadius:10,
+      borderRadius:RAD.sm,
       border:`1px solid ${theme.BORDER}`,
       padding:"10px 14px",
     }}>
@@ -414,7 +415,7 @@ export default function JournalView() {
       {/* Section tabs */}
       <div style={{
         display:"flex",gap:4,marginBottom:12,
-        background:BG_DEEP,borderRadius:12,padding:4,
+        background:BG_DEEP,borderRadius:RAD.md,padding:4,
         border:`1px solid ${BORDER}`,
       }}>
         {[
@@ -422,7 +423,7 @@ export default function JournalView() {
           ["admin", "Дії адміна"],
         ].map(([id, lbl]) => (
           <button key={id} onClick={() => setSection(id)} style={{
-            flex:1,padding:"7px 10px",borderRadius:9,border:"none",
+            flex:1,padding:"7px 10px",borderRadius:RAD.sm,border:"none",
             cursor:"pointer",fontSize:12,fontWeight:700,fontFamily:"inherit",
             background: section === id ? ACCENT : "transparent",
             color: section === id ? "#fff" : DIM,
@@ -447,7 +448,7 @@ export default function JournalView() {
           return (
             <button key={id} onClick={() => setTypeFilter(active ? "all" : id)} style={{
               border: active ? `1px solid color-mix(in srgb,${color} 45%,transparent)` : "1px solid transparent",
-              cursor:"pointer",borderRadius:11,padding:"8px 6px",textAlign:"center",fontFamily:"inherit",
+              cursor:"pointer",borderRadius:RAD.sm,padding:"8px 6px",textAlign:"center",fontFamily:"inherit",
               background: active
                 ? `linear-gradient(155deg,color-mix(in srgb,${color} 40%,${BG_DEEP}) 0%,color-mix(in srgb,${color} 14%,${BG_DEEP}) 100%)`
                 : `linear-gradient(145deg,${SURF_HI},${SURFACE})`,
@@ -469,7 +470,7 @@ export default function JournalView() {
             const n  = id === "all" ? cancelEvs.length : cancelEvs.filter(e => e.by === id).length;
             return (
               <button key={id} data-testid={`jcancel-${id}`} onClick={() => setCancelBy(id)} style={{
-                flex:1, padding:"6px 8px", borderRadius:9, cursor:"pointer",
+                flex:1, padding:"6px 8px", borderRadius:RAD.sm, cursor:"pointer",
                 fontSize:12, fontWeight:700, fontFamily:"inherit",
                 border:`1px solid ${on ? `color-mix(in srgb,${theme.RED} 45%,transparent)` : BORDER}`,
                 background: on ? `color-mix(in srgb,${theme.RED} 22%,${BG_DEEP})` : "transparent",
@@ -516,7 +517,7 @@ export default function JournalView() {
                 onClick={() => setDetail(ev)}
                 style={{
                   display:"flex",alignItems:"center",gap:10,padding:"10px 12px",
-                  borderRadius:13,marginBottom:6,
+                  borderRadius:RAD.md,marginBottom:6,
                   background:`linear-gradient(155deg,color-mix(in srgb,${meta.color} 45%,${BG_DEEP}) 0%,color-mix(in srgb,${meta.color} 15%,${BG_DEEP}) 100%)`,
                   border:`1px solid color-mix(in srgb,${meta.color} 40%,transparent)`,
                 }}
@@ -560,7 +561,7 @@ export default function JournalView() {
             title="Нові входи в застосунок"
             style={{
               position:"relative",
-              width:32, height:32, borderRadius:11, cursor:"pointer",
+              width:32, height:32, borderRadius:RAD.sm, cursor:"pointer",
               background:`linear-gradient(135deg,color-mix(in srgb,${theme.PURPLE} 45%,${BG_DEEP}) 0%,${BG_DEEP} 100%)`,
               border:`1px solid color-mix(in srgb,${theme.PURPLE} 35%,transparent)`,
               display:"flex", alignItems:"center", justifyContent:"center",
@@ -570,7 +571,7 @@ export default function JournalView() {
             {loginBadge > 0 && (
               <div style={{
                 position:"absolute",top:-4,right:-4,
-                background:theme.PURPLE,color:"#fff",borderRadius:10,
+                background:theme.PURPLE,color:"#fff",borderRadius:RAD.sm,
                 padding:"1px 5px",fontSize:11,fontWeight:800,
                 boxShadow:`0 0 8px ${theme.PURPLE}88`,lineHeight:1.4,
               }}>{loginBadge}</div>
@@ -580,7 +581,7 @@ export default function JournalView() {
             onClick={openMonthCal}
             title="Місячний календар"
             style={{
-              width:32, height:32, borderRadius:11, cursor:"pointer",
+              width:32, height:32, borderRadius:RAD.sm, cursor:"pointer",
               background:`linear-gradient(135deg,color-mix(in srgb,${theme.BLUE} 45%,${BG_DEEP}) 0%,${BG_DEEP} 100%)`,
               border:`1px solid color-mix(in srgb,${theme.BLUE} 35%,transparent)`,
               display:"flex", alignItems:"center", justifyContent:"center",

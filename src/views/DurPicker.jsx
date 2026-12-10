@@ -1,3 +1,4 @@
+import { RAD } from "../radius.js";
 import { useContext } from "react";
 import { BLUE, GREEN, ThemeContext } from "../theme.js";
 
@@ -7,7 +8,7 @@ export default function DurPicker({ value, onChange, dark, min = 15, max = 480 }
   const PRESETS = [30, 45, 60, 90, 120];
   const set = (v) => onChange(Math.min(max, Math.max(min, v)));
   const pill = (active) => ({
-    flex:"1 1 auto", minWidth:44, padding:"9px 6px", borderRadius:10, border:"none", cursor:"pointer", fontFamily:"inherit",
+    flex:"1 1 auto", minWidth:44, padding:"9px 6px", borderRadius:RAD.sm, border:"none", cursor:"pointer", fontFamily:"inherit",
     textAlign:"center", fontSize:13, fontWeight:active?800:500, transition:"all .12s",
     background: active ? (dark ? GREEN : "linear-gradient(165deg,#2f6fe0,#1d4ed8)") : (dark ? "rgba(0,0,0,0.22)" : SURF_LO),
     color: active ? (dark ? "#0a0d0a" : "#fff") : (dark ? "rgba(255,255,255,.75)" : DIM),

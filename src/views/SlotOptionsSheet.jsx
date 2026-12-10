@@ -1,3 +1,4 @@
+import { RAD } from "../radius.js";
 import { GOLD, GREEN } from "../theme.js";
 import { TEXT_FAINT, fmtTime } from "./admin-shared.js";
 
@@ -44,7 +45,7 @@ export default function SlotOptionsSheet(props) {
                 : `_so-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`, paddingBottom:"calc(0px + env(safe-area-inset-bottom, 0px))" }}>
             <button aria-label="Закрити" onClick={_closeSO} style={{
               position:"absolute",top:10,right:12,zIndex:5,
-              width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
+              width:26,height:26,borderRadius:RAD.sm,border:"none",cursor:"pointer",
               background:"rgba(239,68,68,0.18)",color:"#ef4444",
               display:"flex",alignItems:"center",justifyContent:"center",
               fontSize:13,fontWeight:800,lineHeight:1,
@@ -70,7 +71,7 @@ export default function SlotOptionsSheet(props) {
                   const _isActive = _cm === _soSelMin;
                   return (
                     <button key={delta} onClick={()=>setSlotOptions(prev=>({...prev, selectedMin:_cm}))} style={{
-                      flex:1,padding:"8px 2px",borderRadius:20,cursor:"pointer",fontFamily:"inherit",
+                      flex:1,padding:"8px 2px",borderRadius:RAD.lg,cursor:"pointer",fontFamily:"inherit",
                       background: _isActive ? ink(0.14) : "transparent",
                       color: _isActive ? TEXT : TEXT_FAINT,
                       fontSize: _isActive ? 18 : 13,
@@ -96,7 +97,7 @@ export default function SlotOptionsSheet(props) {
                 setSlotOptions(null);
               }} style={{
                 width:"100%",padding:"13px 14px",border:"none",cursor:"pointer",
-                background:"rgba(245,158,11,0.09)",borderRadius:12,
+                background:"rgba(245,158,11,0.09)",borderRadius:RAD.md,
                 color:"#f59e0b",fontSize:15,fontWeight:700,
                 display:"flex",alignItems:"center",gap:10,
               }}>
@@ -108,7 +109,7 @@ export default function SlotOptionsSheet(props) {
                 setSlotOptions(null);
               }} style={{
                 width:"100%",padding:"13px 14px",border:"none",cursor:"pointer",
-                background:"rgba(45,212,191,0.09)",borderRadius:12,
+                background:"rgba(45,212,191,0.09)",borderRadius:RAD.md,
                 color:"#2dd4bf",fontSize:15,fontWeight:700,
                 display:"flex",alignItems:"center",gap:10,
               }}>
@@ -120,7 +121,7 @@ export default function SlotOptionsSheet(props) {
                 setSlotOptions(null);
               }} style={{
                 width:"100%",padding:"13px 14px",border:"none",cursor:"pointer",
-                background:"rgba(129,140,248,0.09)",borderRadius:12,
+                background:"rgba(129,140,248,0.09)",borderRadius:RAD.md,
                 color:"#818cf8",fontSize:15,fontWeight:700,
                 display:"flex",alignItems:"center",gap:10,
               }}>
@@ -129,7 +130,7 @@ export default function SlotOptionsSheet(props) {
               {/* VIP слот */}
               <button onClick={()=>applySlotOption(_so.dateStr, fmtTime(_soSelMin), "vip")} style={{
                 width:"100%",padding:"13px 14px",border:"none",cursor:"pointer",
-                background:"rgba(192,132,252,0.09)",borderRadius:12,
+                background:"rgba(192,132,252,0.09)",borderRadius:RAD.md,
                 color:"#c084fc",fontSize:15,fontWeight:700,
                 display:"flex",alignItems:"center",gap:10,
               }}>
@@ -139,7 +140,7 @@ export default function SlotOptionsSheet(props) {
               {/* Приватний слот */}
               <button onClick={()=>applySlotOption(_so.dateStr, fmtTime(_soSelMin), "private")} style={{
                 width:"100%",padding:"13px 14px",border:"none",cursor:"pointer",
-                background:"rgba(234,179,8,0.09)",borderRadius:12,
+                background:"rgba(234,179,8,0.09)",borderRadius:RAD.md,
                 color:"#eab308",fontSize:15,fontWeight:700,
                 display:"flex",alignItems:"center",gap:10,
               }}>
@@ -152,7 +153,7 @@ export default function SlotOptionsSheet(props) {
                 setFixedPriceEditing(v=>!v);
               }} style={{
                 width:"100%",padding:"13px 14px",border:"none",cursor:"pointer",
-                background:"rgba(74,222,128,0.09)",borderRadius:12,
+                background:"rgba(74,222,128,0.09)",borderRadius:RAD.md,
                 color:GREEN,fontSize:15,fontWeight:700,
                 display:"flex",alignItems:"center",gap:10,
               }}>
@@ -164,10 +165,10 @@ export default function SlotOptionsSheet(props) {
                   <input type="number" min={0} step={50} autoFocus value={fixedPriceInput}
                     onChange={e=>setFixedPriceInput(e.target.value)}
                     placeholder="Сума, ₴"
-                    style={{flex:1,padding:"10px 12px",borderRadius:10,border:`1px solid ${ink(0.12)}`,background:BG_DEEP,color:TEXT,fontSize:14,fontWeight:700,fontFamily:"inherit"}}/>
+                    style={{flex:1,padding:"10px 12px",borderRadius:RAD.sm,border:`1px solid ${ink(0.12)}`,background:BG_DEEP,color:TEXT,fontSize:14,fontWeight:700,fontFamily:"inherit"}}/>
                   {_so.slot?.fixedPrice != null && (
                     <button onClick={()=>{ applySlotOption(_so.dateStr, fmtTime(_soSelMin), "fixedPrice_remove"); setFixedPriceEditing(false); }} style={{
-                      padding:"10px 14px",borderRadius:10,border:"none",cursor:"pointer",fontFamily:"inherit",
+                      padding:"10px 14px",borderRadius:RAD.sm,border:"none",cursor:"pointer",fontFamily:"inherit",
                       background:"rgba(239,68,68,0.12)",color:"#f87171",fontSize:13,fontWeight:700,
                     }}>Скинути</button>
                   )}
@@ -177,7 +178,7 @@ export default function SlotOptionsSheet(props) {
                     applySlotOption(_so.dateStr, fmtTime(_soSelMin), { fixedPrice: n });
                     setFixedPriceEditing(false);
                   }} style={{
-                    padding:"10px 16px",borderRadius:10,border:"none",cursor:"pointer",fontFamily:"inherit",
+                    padding:"10px 16px",borderRadius:RAD.sm,border:"none",cursor:"pointer",fontFamily:"inherit",
                     background:GREEN,color:"#062910",fontSize:13,fontWeight:800,
                   }}>Застосувати</button>
                 </div>
@@ -185,7 +186,7 @@ export default function SlotOptionsSheet(props) {
               {/* Надбавка — фіксована сума з налаштувань (Settings → Надбавки) */}
               <button onClick={()=>setSurchargeEditing(v=>!v)} style={{
                 width:"100%",padding:"13px 14px",border:"none",cursor:"pointer",
-                background:"rgba(245,158,11,0.09)",borderRadius:12,
+                background:"rgba(245,158,11,0.09)",borderRadius:RAD.md,
                 color:GOLD,fontSize:15,fontWeight:700,
                 display:"flex",alignItems:"center",gap:10,
               }}>
@@ -198,7 +199,7 @@ export default function SlotOptionsSheet(props) {
                     const _isActive = _so.slot?.surcharge === amt;
                     return (
                       <button key={amt} onClick={()=>{ applySlotOption(_so.dateStr, fmtTime(_soSelMin), amt); setSurchargeEditing(false); }} style={{
-                        flex:1,padding:"9px 4px",borderRadius:20,cursor:"pointer",fontFamily:"inherit",
+                        flex:1,padding:"9px 4px",borderRadius:RAD.lg,cursor:"pointer",fontFamily:"inherit",
                         background: _isActive ? "rgba(245,158,11,0.22)" : "transparent",
                         color: _isActive ? "#f59e0b" : GOLD,
                         fontSize:14,fontWeight:700,
@@ -209,7 +210,7 @@ export default function SlotOptionsSheet(props) {
                   })}
                   {_so.slot?.surcharge != null && (
                     <button aria-label="Видалити" onClick={()=>{ applySlotOption(_so.dateStr, fmtTime(_soSelMin), "surcharge_remove"); setSurchargeEditing(false); }} style={{
-                      padding:"9px 12px",borderRadius:20,border:"none",cursor:"pointer",fontFamily:"inherit",
+                      padding:"9px 12px",borderRadius:RAD.lg,border:"none",cursor:"pointer",fontFamily:"inherit",
                       background:"rgba(239,68,68,0.12)",color:"#f87171",fontSize:13,fontWeight:700,
                     }}>×</button>
                   )}
@@ -222,7 +223,7 @@ export default function SlotOptionsSheet(props) {
               }} style={{
                 width:"100%",padding:"13px 14px",border:"none",cursor:"pointer",
                 background: _so.slot?.adminBlocked ? "rgba(34,197,94,0.09)" : "rgba(239,68,68,0.09)",
-                borderRadius:12,
+                borderRadius:RAD.md,
                 color: _so.slot?.adminBlocked ? GREEN : "#f87171",
                 fontSize:15,fontWeight:700,
                 display:"flex",alignItems:"center",gap:10,
@@ -236,7 +237,7 @@ export default function SlotOptionsSheet(props) {
                 _closeSO();
               }} style={{
                 width:"100%",padding:"13px 14px",border:"none",cursor:"pointer",
-                background:"rgba(239,68,68,0.09)",borderRadius:12,
+                background:"rgba(239,68,68,0.09)",borderRadius:RAD.md,
                 color:"#f87171",fontSize:15,fontWeight:700,
                 display:"flex",alignItems:"center",gap:10,
               }}>

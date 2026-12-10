@@ -1,3 +1,4 @@
+import { RAD } from "../radius.js";
 import { PURPLE, ThemeContext } from "../theme.js";
 import { BADGE_PRESETS, TAG_PRESETS, _DLABELS, _DLABELS_FULL, _MLABELS, colorOf, computeBookingPrice, fmtTime, getDayInfo } from "./admin-shared.js";
 import DurPicker from "./DurPicker.jsx";
@@ -32,14 +33,14 @@ function AttendanceRow({ booking, bookings = [] }) {
       setSent(kind);
     } catch (e) { dbFail("modals:confirmReminder")(e); }
   };
-  const pill = { padding:"6px 10px", borderRadius:10, border:"none", cursor:"pointer", fontFamily:"inherit", fontSize:12, fontWeight:800 };
+  const pill = { padding:"6px 10px", borderRadius:RAD.sm, border:"none", cursor:"pointer", fontFamily:"inherit", fontSize:12, fontWeight:800 };
   if (booking.studentConfirmed) return (
-    <div data-testid="attendance-ok" style={{ margin:"12px 14px 0", padding:"9px 14px", borderRadius:14, background:`${GREEN}14`, border:`1px solid ${GREEN}40`, fontSize:13, fontWeight:700, color:TEXT }}>
+    <div data-testid="attendance-ok" style={{ margin:"12px 14px 0", padding:"9px 14px", borderRadius:RAD.md, background:`${GREEN}14`, border:`1px solid ${GREEN}40`, fontSize:13, fontWeight:700, color:TEXT }}>
       ✅ Учень підтвердив присутність
     </div>
   );
   return (
-    <div data-testid="attendance-wait" style={{ margin:"12px 14px 0", padding:"9px 12px 9px 14px", borderRadius:14, background:`${GOLD}12`, border:`1px solid ${GOLD}40`, display:"flex", alignItems:"center", gap:8, flexWrap:"wrap" }}>
+    <div data-testid="attendance-wait" style={{ margin:"12px 14px 0", padding:"9px 12px 9px 14px", borderRadius:RAD.md, background:`${GOLD}12`, border:`1px solid ${GOLD}40`, display:"flex", alignItems:"center", gap:8, flexWrap:"wrap" }}>
       <div style={{ flex:"1 1 140px", fontSize:13, fontWeight:700, color:TEXT }}>⏳ Ще не підтвердив</div>
       {sent ? <div style={{ fontSize:12, fontWeight:700, color:DIM }}>✓ Нагадування надіслано</div> : <>
         <button data-testid="attendance-remind" onClick={() => remind([booking], "one")} style={{ ...pill, background:`${GOLD}2a`, color:TEXT }}>🔔 Нагадати</button>
@@ -272,7 +273,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
               : `_bm-up 0.38s cubic-bezier(0.34,1.56,0.64,1)`, paddingBottom:"calc(0px + env(safe-area-inset-bottom, 0px))" }}>
           <button aria-label="Закрити" onClick={_close} style={{
             position:"absolute",top:10,right:12,zIndex:5,
-            width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
+            width:26,height:26,borderRadius:RAD.sm,border:"none",cursor:"pointer",
             background:"rgba(239,68,68,0.18)",color:"#ef4444",
             display:"flex",alignItems:"center",justifyContent:"center",
             fontSize:13,fontWeight:800,lineHeight:1,
@@ -288,7 +289,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
             <div style={{width:36,height:4,borderRadius:2,background:`${c}66`,margin:"0 auto 12px"}}/>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
               <div style={{
-                width:40,height:40,borderRadius:12,flexShrink:0,
+                width:40,height:40,borderRadius:RAD.md,flexShrink:0,
                 background:`linear-gradient(145deg,${c},color-mix(in srgb,${c} 55%,#000))`,
                 boxShadow:`0 0 0 2px ${c}44`,
                 display:"flex",alignItems:"center",justifyContent:"center",
@@ -299,7 +300,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
                   <div style={{fontSize:15,fontWeight:800,color:TEXT,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{booking.name}</div>
                   {lessonNumber != null && (
                     <span style={{
-                      fontSize:9,fontWeight:800,padding:"2px 7px",borderRadius:99,flexShrink:0,
+                      fontSize:9,fontWeight:800,padding:"2px 7px",borderRadius:RAD.full,flexShrink:0,
                       background:`${BLUE}1f`,color:BLUE,
                     }}>🚗 {lessonNumber}-й урок</span>
                   )}
@@ -312,7 +313,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
                 display:"flex", alignItems:"center", gap:6, marginTop:8,
                 background:`${filmingConsent ? GREEN : RED}1f`,
                 border:`1px solid ${filmingConsent ? GREEN : RED}44`,
-                borderRadius:8, padding:"5px 9px",
+                borderRadius:RAD.sm, padding:"5px 9px",
               }}>
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={filmingConsent ? GREEN : RED} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>
@@ -328,29 +329,29 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
           <div style={{padding:"10px 10px 4px",display:"flex",gap:8}}>
             <button onClick={() => onAction("call", booking)} style={{
               flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:7,
-              padding:"11px",borderRadius:14,border:"none",cursor:"pointer",fontFamily:"inherit",
+              padding:"11px",borderRadius:RAD.md,border:"none",cursor:"pointer",fontFamily:"inherit",
               background:"rgba(52,211,153,0.12)",color:"#34d399",fontSize:13,fontWeight:800,
             }}>{IcoPhone} Дзвонити</button>
             {booking.status === "pending" && <button onClick={() => { onAction("confirm", booking); _close(); }} style={{
               flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:7,
-              padding:"11px",borderRadius:14,border:"none",cursor:"pointer",fontFamily:"inherit",
+              padding:"11px",borderRadius:RAD.md,border:"none",cursor:"pointer",fontFamily:"inherit",
               background:"rgba(158,224,122,0.15)",color:"#5fb83d",fontSize:13,fontWeight:800,
             }}>✓ Підтвердити</button>}
             <button onClick={() => onAction("chat", booking)} style={{
               flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:7,
-              padding:"11px",borderRadius:14,border:"none",cursor:"pointer",fontFamily:"inherit",
+              padding:"11px",borderRadius:RAD.md,border:"none",cursor:"pointer",fontFamily:"inherit",
               background:ink(0.1),color:BLUE,fontSize:13,fontWeight:800,
             }}>{IcoChat} Чат</button>
           </div>
           <div style={{padding:"0 10px 4px",display:"flex",gap:8}}>
             <button onClick={() => onViewStudent?.(booking.userId, false)} style={{
               flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:7,
-              padding:"11px",borderRadius:14,border:"none",cursor:"pointer",fontFamily:"inherit",
+              padding:"11px",borderRadius:RAD.md,border:"none",cursor:"pointer",fontFamily:"inherit",
               background:`${PURPLE}1f`,color:PURPLE,fontSize:13,fontWeight:800,
             }}>{IcoProfile} Профіль</button>
             <button onClick={() => onViewStudent?.(booking.userId, true)} style={{
               flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:7,
-              padding:"11px",borderRadius:14,border:"none",cursor:"pointer",fontFamily:"inherit",
+              padding:"11px",borderRadius:RAD.md,border:"none",cursor:"pointer",fontFamily:"inherit",
               background:`${GOLD}1f`,color:GOLD,fontSize:13,fontWeight:800,
             }}>{IcoHistory} Історія</button>
           </div>
@@ -360,7 +361,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
 
           {booking.studentNote && (
             <div style={{
-              margin:"12px 14px 0",padding:"10px 14px",borderRadius:14,
+              margin:"12px 14px 0",padding:"10px 14px",borderRadius:RAD.md,
               background:`${GOLD}14`,border:`1px solid ${GOLD}4d`,
             }}>
               <div style={{fontSize:10,fontWeight:700,letterSpacing:.5,color:GOLD,marginBottom:3}}>💬 Коментар учня</div>
@@ -368,13 +369,13 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
             </div>
           )}
           <div style={{
-            margin:"12px 14px 0",padding:"12px 14px",borderRadius:16,
+            margin:"12px 14px 0",padding:"12px 14px",borderRadius:RAD.md,
             background:`linear-gradient(155deg,color-mix(in srgb,${BLUE} 40%,${BG_DEEP}) 0%,${BG_DEEP} 100%)`,
             border:`1px solid color-mix(in srgb,${BLUE} 38%,transparent)`,
           }}>
             {!editOpen && !isPastLocked && (
               <button onClick={openEdit} style={{
-                width:"100%",padding:"10px",borderRadius:12,border:"none",cursor:"pointer",fontFamily:"inherit",
+                width:"100%",padding:"10px",borderRadius:RAD.md,border:"none",cursor:"pointer",fontFamily:"inherit",
                 background:"rgba(0,0,0,0.22)",color:"#fff",fontSize:13,fontWeight:800,
                 display:"flex",alignItems:"center",justifyContent:"center",gap:7,marginBottom:12,
               }}>✎ Редагувати ціну і час</button>
@@ -391,13 +392,13 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
                     <div style={{fontSize:9,fontWeight:700,letterSpacing:1,color:ink(0.7),textTransform:"uppercase",marginBottom:5,textAlign:"center"}}>Тривалість, хв</div>
                     <input type="number" min={15} max={maxDurMin} step={5} value={draftDur}
                       onChange={e=>onDurChange(e.target.value)}
-                      style={{width:"100%",textAlign:"center",padding:"9px 6px",borderRadius:10,border:"1px solid rgba(255,255,255,0.18)",background:"rgba(0,0,0,0.22)",color:"#fff",fontSize:14,fontWeight:800,fontFamily:"inherit"}}/>
+                      style={{width:"100%",textAlign:"center",padding:"9px 6px",borderRadius:RAD.sm,border:"1px solid rgba(255,255,255,0.18)",background:"rgba(0,0,0,0.22)",color:"#fff",fontSize:14,fontWeight:800,fontFamily:"inherit"}}/>
                   </div>
                   <div style={{flex:1}}>
                     <div style={{fontSize:9,fontWeight:700,letterSpacing:1,color:ink(0.7),textTransform:"uppercase",marginBottom:5,textAlign:"center"}}>Ціна, ₴</div>
                     <input type="number" min={0} step={50} value={draftPrice}
                       onChange={e=>setDraftPrice(e.target.value)}
-                      style={{width:"100%",textAlign:"center",padding:"9px 6px",borderRadius:10,border:"1px solid rgba(255,255,255,0.18)",background:"rgba(0,0,0,0.22)",color:"#fff",fontSize:14,fontWeight:800,fontFamily:"inherit"}}/>
+                      style={{width:"100%",textAlign:"center",padding:"9px 6px",borderRadius:RAD.sm,border:"1px solid rgba(255,255,255,0.18)",background:"rgba(0,0,0,0.22)",color:"#fff",fontSize:14,fontWeight:800,fontFamily:"inherit"}}/>
                   </div>
                 </div>
                 <div style={{marginBottom:8}}>
@@ -410,8 +411,8 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
                   Макс. тривалість зараз: {maxDurMin}хв · ціна перераховується автоматично при зміні тривалості
                 </div>
                 <div style={{display:"flex",gap:8}}>
-                  <button onClick={()=>setEditOpen(false)} style={{flex:1,padding:"9px",borderRadius:11,border:"none",cursor:"pointer",fontFamily:"inherit",background:"rgba(0,0,0,0.22)",color:"rgba(255,255,255,.75)",fontSize:12.5,fontWeight:700}}>Скасувати</button>
-                  <button onClick={saveEdit} disabled={!!durConflict} style={{flex:1,padding:"9px",borderRadius:11,border:"none",cursor:"pointer",fontFamily:"inherit",opacity:durConflict?0.45:1,background:GREEN,color:"#0a0d0a",fontSize:12.5,fontWeight:800}}>Зберегти</button>
+                  <button onClick={()=>setEditOpen(false)} style={{flex:1,padding:"9px",borderRadius:RAD.sm,border:"none",cursor:"pointer",fontFamily:"inherit",background:"rgba(0,0,0,0.22)",color:"rgba(255,255,255,.75)",fontSize:12.5,fontWeight:700}}>Скасувати</button>
+                  <button onClick={saveEdit} disabled={!!durConflict} style={{flex:1,padding:"9px",borderRadius:RAD.sm,border:"none",cursor:"pointer",fontFamily:"inherit",opacity:durConflict?0.45:1,background:GREEN,color:"#0a0d0a",fontSize:12.5,fontWeight:800}}>Зберегти</button>
                 </div>
               </div>
             )}
@@ -443,7 +444,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
             const isAuto = !booking.tagManual && !booking.tag && !!autoTag;
             return (
               <div style={{
-                margin:"12px 14px 0",padding:"12px 14px",borderRadius:16,
+                margin:"12px 14px 0",padding:"12px 14px",borderRadius:RAD.md,
                 background:`linear-gradient(155deg,color-mix(in srgb,${GOLD} 38%,${BG_DEEP}) 0%,${BG_DEEP} 100%)`,
                 border:`1px solid color-mix(in srgb,${GOLD} 35%,transparent)`,
               }}>
@@ -453,7 +454,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
                   </div>
                   <div onClick={() => setTagPickerOpen(o => !o)} style={{
                     fontSize:11,fontWeight:800,color:"#fff",cursor:"pointer",padding:"2px 8px",
-                    borderRadius:8,background:"rgba(0,0,0,0.28)",
+                    borderRadius:RAD.sm,background:"rgba(0,0,0,0.28)",
                   }}>{tagPickerOpen ? "Закрити" : (displayTag ? "Змінити" : "+ Додати")}</div>
                 </div>
                 {displayTag && !tagPickerOpen && (() => {
@@ -462,7 +463,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
                   const label = displayTag === "debt" && booking.debtAmount > 0 ? `${tp.label} ${booking.debtAmount}₴` : tp.label;
                   return (
                     <div onClick={()=>onAction("setTag",{...booking,tag:null})} title="Тап — прибрати" style={{
-                      display:"inline-flex",alignItems:"center",gap:5,padding:"5px 9px",borderRadius:20,
+                      display:"inline-flex",alignItems:"center",gap:5,padding:"5px 9px",borderRadius:RAD.lg,
                       background:"rgba(0,0,0,0.28)",border:`1px solid ${tp.color}66`,cursor:"pointer",
                     }}>
                       <span style={{fontSize:14}}>{tp.icon}</span>
@@ -479,13 +480,13 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
                       onChange={e=>setDebtInput(e.target.value)}
                       onKeyDown={e=>{ if(e.key==="Enter") onAction("setTag",{...booking,tag:"debt",debtAmount:Number(debtInput)||0}); }}
                       style={{
-                        flex:1,padding:"7px 10px",borderRadius:10,
+                        flex:1,padding:"7px 10px",borderRadius:RAD.sm,
                         border:"1px solid rgba(255,255,255,0.18)",background:"rgba(0,0,0,0.22)",color:"#fff",
                         fontSize:12,outline:"none",boxSizing:"border-box",
                       }}
                     />
                     <button onClick={()=>onAction("setTag",{...booking,tag:"debt",debtAmount:Number(debtInput)||0})} style={{
-                      padding:"7px 12px",borderRadius:10,border:"none",cursor:"pointer",fontFamily:"inherit",
+                      padding:"7px 12px",borderRadius:RAD.sm,border:"none",cursor:"pointer",fontFamily:"inherit",
                       background:"rgba(0,0,0,0.28)",color:"#fff",fontSize:12,fontWeight:800,
                     }}>Зберегти</button>
                   </div>
@@ -495,7 +496,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
                     {TAG_PRESETS.map(tp=>(
                       <button key={tp.id} onClick={()=>{ onAction("setTag",{...booking,tag: displayTag===tp.id?null:tp.id}); setTagPickerOpen(false); }} style={{
                         display:"flex",alignItems:"center",justifyContent:"center",gap:6,
-                        padding:"9px 4px",borderRadius:12,cursor:"pointer",fontFamily:"inherit",
+                        padding:"9px 4px",borderRadius:RAD.md,cursor:"pointer",fontFamily:"inherit",
                         border: displayTag===tp.id ? `1.5px solid ${tp.color}` : "1px solid rgba(255,255,255,0.15)",
                         background: displayTag===tp.id ? `${tp.color}33` : "rgba(0,0,0,0.22)",
                       }}>
@@ -514,7 +515,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
 
           {/* Маневри — фіолетова колірна картка */}
           <div data-maneuvers="1" style={{
-            margin:"12px 14px 0",padding:"12px 14px",borderRadius:16,
+            margin:"12px 14px 0",padding:"12px 14px",borderRadius:RAD.md,
             background:`linear-gradient(155deg,color-mix(in srgb,${PURPLE} 40%,${BG_DEEP}) 0%,${BG_DEEP} 100%)`,
             border:`1px solid color-mix(in srgb,${PURPLE} 38%,transparent)`,
           }}>
@@ -536,7 +537,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
                       width:"100%", fontFamily:"inherit",
                       background: active ? `linear-gradient(155deg,${PURPLE},color-mix(in srgb,${PURPLE} 55%,#000))` : "rgba(0,0,0,0.22)",
                       border:`1.5px solid ${active ? PURPLE : "rgba(255,255,255,0.15)"}`,
-                      borderRadius:12, padding:"10px 4px",
+                      borderRadius:RAD.md, padding:"10px 4px",
                       textAlign:"center", fontSize:10.5, fontWeight:700,
                       color: "#fff",
                       cursor: active ? "default" : "pointer",
@@ -573,7 +574,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
 
           {/* Медаль за урок — золота колірна картка (прив'язана до цього booking, видно учню біля завершеного запису) */}
           <div style={{
-            margin:"10px 14px 0",padding:"12px 14px",borderRadius:16,
+            margin:"10px 14px 0",padding:"12px 14px",borderRadius:RAD.md,
             background:`linear-gradient(155deg,color-mix(in srgb,${GOLD} 38%,${BG_DEEP}) 0%,${BG_DEEP} 100%)`,
             border:`1px solid color-mix(in srgb,${GOLD} 36%,transparent)`,
           }}>
@@ -583,14 +584,14 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
               </div>
               <div onClick={() => setBadgePickerOpen(o => !o)} style={{
                 fontSize:11,fontWeight:800,color:"#fff",cursor:"pointer",padding:"2px 8px",
-                borderRadius:8,background:"rgba(0,0,0,0.25)",
+                borderRadius:RAD.sm,background:"rgba(0,0,0,0.25)",
               }}>{badgePickerOpen ? "Закрити" : "+ Додати"}</div>
             </div>
             {Object.entries(allBadges).filter(([,b])=>b.bookingId===booking.id).length > 0 && (
               <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:badgePickerOpen?8:0}}>
                 {Object.entries(allBadges).filter(([,b])=>b.bookingId===booking.id).map(([bid,b])=>(
                   <div key={bid} onClick={()=>removeBookingBadge(bid)} title="Тап — прибрати" style={{
-                    display:"flex",alignItems:"center",gap:5,padding:"5px 9px",borderRadius:20,
+                    display:"flex",alignItems:"center",gap:5,padding:"5px 9px",borderRadius:RAD.lg,
                     background:"rgba(0,0,0,0.22)",border:"1px solid rgba(255,255,255,0.25)",cursor:"pointer",
                   }}>
                     <span style={{fontSize:14}}>{b.icon}</span>
@@ -604,7 +605,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
                 {BADGE_PRESETS.map((bp,i)=>(
                   <button key={i} onClick={()=>awardBookingBadge(bp.icon,bp.label)} style={{
                     display:"flex",flexDirection:"column",alignItems:"center",gap:4,
-                    padding:"9px 4px",borderRadius:12,border:"1px solid rgba(255,255,255,0.18)",cursor:"pointer",
+                    padding:"9px 4px",borderRadius:RAD.md,border:"1px solid rgba(255,255,255,0.18)",cursor:"pointer",
                     background:"rgba(0,0,0,0.22)",fontFamily:"inherit",
                   }}>
                     <span style={{fontSize:18}}>{bp.icon}</span>
@@ -627,7 +628,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
               </div>
               {queueEntries.map((e, i) => (
                 <div key={e.uid||i} style={{display:"flex",alignItems:"center",gap:8,padding:"4px 0",borderBottom: i < queueEntries.length-1 ? `1px solid ${ink(0.05)}` : "none"}}>
-                  <div style={{width:16,height:16,borderRadius:5,background:ink(0.08),display:"flex",alignItems:"center",justifyContent:"center",fontSize:8,fontWeight:800,color:GOLD,flexShrink:0}}>{i+1}</div>
+                  <div style={{width:16,height:16,borderRadius:RAD.xs,background:ink(0.08),display:"flex",alignItems:"center",justifyContent:"center",fontSize:8,fontWeight:800,color:GOLD,flexShrink:0}}>{i+1}</div>
                   <div style={{flex:1,minWidth:0}}>
                     <div style={{fontSize:12,fontWeight:700,color:TEXT,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{e.name || "—"}</div>
                     {e.phone && <div style={{fontSize:10,color:DIM}}>{e.phone}</div>}
@@ -646,7 +647,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
                         [`queue/${slotKey}/entries/${e.uid}`]: null,
                         [`userQueue/${e.uid}/${slotKey}`]: null,
                       }).catch(dbFail("admin-v5:6230"))}
-                        style={{width:22,height:22,borderRadius:7,border:"none",cursor:"pointer",flexShrink:0,
+                        style={{width:22,height:22,borderRadius:RAD.xs,border:"none",cursor:"pointer",flexShrink:0,
                           background:"rgba(239,68,68,0.15)",color:"rgba(248,113,113,0.9)",fontSize:11,fontWeight:800,
                           display:"flex",alignItems:"center",justifyContent:"center"}}>✕</button>
                     );

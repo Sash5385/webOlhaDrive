@@ -1,3 +1,4 @@
+import { RAD } from "../radius.js";
 import { useState, useRef, useEffect, useMemo, useContext } from "react";
 import PhoneField from "../PhoneField.jsx";
 import { ref, onValue, off } from "firebase/database";
@@ -118,10 +119,10 @@ export default function NewBookingModal({ data, onClose, onConfirm, settings, bo
   const dupeKey = isNewStudent ? last9(newPhone) : "";
   const dupeStudent = dupeKey.length === 9 ? students.find(x => last9(x.phone) === dupeKey) : null;
   const dupeBanner = dupeStudent && (
-    <div style={{display:"flex",alignItems:"center",gap:10,padding:"10px 13px",borderRadius:14,background:`${GOLD}14`,border:`1px solid ${GOLD}40`}}>
+    <div style={{display:"flex",alignItems:"center",gap:10,padding:"10px 13px",borderRadius:RAD.md,background:`${GOLD}14`,border:`1px solid ${GOLD}40`}}>
       <div style={{flex:1,minWidth:0,fontSize:12,color:TEXT}}>⚠️ Учень з цим номером уже є: <b>{dupeStudent.name}</b></div>
       <button onClick={()=>{ setSelStudent(dupeStudent); setPhone(dupeStudent.phone); setNewName(""); setNewPhone(""); }}
-        style={{flexShrink:0,padding:"7px 12px",borderRadius:10,border:"none",cursor:"pointer",fontFamily:"inherit",fontSize:12,fontWeight:800,background:`linear-gradient(165deg,${GOLD},#e6a800)`,color:"#1a1200"}}>Обрати</button>
+        style={{flexShrink:0,padding:"7px 12px",borderRadius:RAD.sm,border:"none",cursor:"pointer",fontFamily:"inherit",fontSize:12,fontWeight:800,background:`linear-gradient(165deg,${GOLD},#e6a800)`,color:"#1a1200"}}>Обрати</button>
     </div>
   );
   const selSvc    = activeServices.find(s=>s.id===svcId) ?? null;
@@ -266,7 +267,7 @@ export default function NewBookingModal({ data, onClose, onConfirm, settings, bo
       );
       return (
         <>
-          <div style={{display:"flex",alignItems:"center",gap:8,padding:"10px 13px",borderRadius:14,background:SURFACE_LO,border:`1.5px solid ${BORDER}`,boxShadow:SHADOW_IN}}>
+          <div style={{display:"flex",alignItems:"center",gap:8,padding:"10px 13px",borderRadius:RAD.md,background:SURFACE_LO,border:`1.5px solid ${BORDER}`,boxShadow:SHADOW_IN}}>
             <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke={TEXT_FAINT} strokeWidth="2.5" strokeLinecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
             <input ref={searchRef} type="text" inputMode={numPad ? "tel" : "text"}
               placeholder={numPad ? "Останні цифри телефону" : "Пошук за ім'ям або телефоном"} value={search} onChange={e=>setSearch(e.target.value)}
@@ -277,7 +278,7 @@ export default function NewBookingModal({ data, onClose, onConfirm, settings, bo
             <button aria-label={numPad ? "Літерна клавіатура" : "Цифрова клавіатура"} onClick={()=>{
               setNumPad(v=>!v); setSearch("");
               const el = searchRef.current; if (el) { el.blur(); setTimeout(()=>el.focus(), 30); }
-            }} style={{flexShrink:0,minWidth:36,height:28,borderRadius:9,cursor:"pointer",fontFamily:"inherit",
+            }} style={{flexShrink:0,minWidth:36,height:28,borderRadius:RAD.sm,cursor:"pointer",fontFamily:"inherit",
               border:`1px solid ${numPad ? OKC : BORDER}`,background:numPad ? `${OKC}22` : "transparent",
               color:numPad ? OKC : TEXT_DIM,fontSize:12,fontWeight:800}}>{numPad ? "АБВ" : "123"}</button>
           </div>
@@ -456,7 +457,7 @@ export default function NewBookingModal({ data, onClose, onConfirm, settings, bo
         <input type="text" placeholder="Примітка (необов'язково)" value={note} onChange={e=>setNote(e.target.value)} style={INP}/>
 
         {selSvc && (
-          <div style={{display:"flex",alignItems:"center",gap:10,padding:"10px 13px",borderRadius:14,background:`${GOLD}14`,border:`1px solid ${GOLD}30`}}>
+          <div style={{display:"flex",alignItems:"center",gap:10,padding:"10px 13px",borderRadius:RAD.md,background:`${GOLD}14`,border:`1px solid ${GOLD}30`}}>
             <span style={{fontSize:15}}>💰</span>
             <div style={{fontSize:15,fontWeight:800,color:GOLD}}>{nbPrice}₴</div>
             <div style={{fontSize:12,color:TEXT_DIM}}>· {dur} хв</div>

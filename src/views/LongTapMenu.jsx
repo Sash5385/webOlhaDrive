@@ -1,3 +1,4 @@
+import { RAD } from "../radius.js";
 import { useContext } from "react";
 import { GREEN, ThemeContext } from "../theme.js";
 import { TEXT_FAINT, fmtTime } from "./admin-shared.js";
@@ -59,7 +60,7 @@ export default function LongTapMenu(props) {
             {!_anyClose && (
               <button aria-label="Закрити" onClick={_closeLtm} style={{
                 position:"absolute",top:10,right:12,zIndex:5,
-                width:26,height:26,borderRadius:8,border:"none",cursor:"pointer",
+                width:26,height:26,borderRadius:RAD.sm,border:"none",cursor:"pointer",
                 background:"rgba(239,68,68,0.18)",color:"#ef4444",
                 display:"flex",alignItems:"center",justifyContent:"center",
                 fontSize:13,fontWeight:800,lineHeight:1,
@@ -77,7 +78,7 @@ export default function LongTapMenu(props) {
                   const _isActive = _cm === (_menu.selectedMin ?? _menu.startMin);
                   return (
                     <button key={delta} onClick={()=>setLongTapMenu(prev=>({...prev,selectedMin:_cm}))} style={{
-                      flex:1,padding:"8px 2px",borderRadius:20,cursor:"pointer",fontFamily:"inherit",
+                      flex:1,padding:"8px 2px",borderRadius:RAD.lg,cursor:"pointer",fontFamily:"inherit",
                       background: _isActive ? ink(0.14) : "transparent",
                       color: _isActive ? TEXT : TEXT_FAINT,
                       fontSize: _isActive ? 18 : 13,
@@ -105,7 +106,7 @@ export default function LongTapMenu(props) {
                   update(ref(db, `timeslots/${_menu.dateStr}/slot${_hh}${_mm}`), { available: true, time: `${_hh}:${_mm}`, lunchOverride: true }).catch(dbFail("admin-v5:4830"));
                   _closeLtm();
                 }} style={{
-                  flex:1,padding:"16px 8px",borderRadius:16,cursor:"pointer",fontFamily:"inherit",
+                  flex:1,padding:"16px 8px",borderRadius:RAD.md,cursor:"pointer",fontFamily:"inherit",
                   background:`linear-gradient(160deg,rgba(99,211,120,0.22),rgba(34,197,94,0.14))`,
                   color:GREEN,fontSize:12,fontWeight:800,
                   display:"flex",flexDirection:"column",alignItems:"center",gap:6,
@@ -119,7 +120,7 @@ export default function LongTapMenu(props) {
                 setPersonalEventData({ dateStr: _menu.dateStr, time: fmtTime(_menu.selectedMin ?? _menu.startMin) });
                 _scatterLtm();
               }} style={{
-                flex:1,padding:"16px 8px",borderRadius:16,cursor:"pointer",fontFamily:"inherit",
+                flex:1,padding:"16px 8px",borderRadius:RAD.md,cursor:"pointer",fontFamily:"inherit",
                 background:"rgba(45,212,191,0.1)",
                 color:"#2dd4bf",fontSize:12,fontWeight:800,
                 display:"flex",flexDirection:"column",alignItems:"center",gap:6,
@@ -136,7 +137,7 @@ export default function LongTapMenu(props) {
                 setFormData({ day: Math.max(0, dayOffset), startMin: _sm });
                 _scatterLtm();
               }} style={{
-                flex:1,padding:"16px 8px",borderRadius:16,cursor:"pointer",fontFamily:"inherit",
+                flex:1,padding:"16px 8px",borderRadius:RAD.md,cursor:"pointer",fontFamily:"inherit",
                 background:"rgba(99,102,241,0.1)",
                 color:"#818cf8",fontSize:12,fontWeight:800,
                 display:"flex",flexDirection:"column",alignItems:"center",gap:6,
@@ -150,7 +151,7 @@ export default function LongTapMenu(props) {
                 toggleDayBlocked(_menu.dateStr);
                 _closeLtm();
               }} style={{
-                flex:1,padding:"16px 8px",borderRadius:16,cursor:"pointer",fontFamily:"inherit",
+                flex:1,padding:"16px 8px",borderRadius:RAD.md,cursor:"pointer",fontFamily:"inherit",
                 background:"rgba(239,68,68,0.09)",
                 color:"#f87171",fontSize:12,fontWeight:800,
                 display:"flex",flexDirection:"column",alignItems:"center",gap:6,

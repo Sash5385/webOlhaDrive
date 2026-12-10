@@ -1,3 +1,4 @@
+import { RAD } from "../radius.js";
 import { useState, useEffect, useContext, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { ref, onValue, update, push, remove, get } from "firebase/database";
@@ -121,7 +122,7 @@ function StudentForm({ initial, onSave, onCancel, saveLabel="Зберегти", 
   const typeBtn = (k, icon, label, sub) => {
     const on = d.type === k;
     return (
-      <button key={k} onClick={()=>upd("type",k)} style={{flex:1,minWidth:0,padding:"12px 10px",borderRadius:12,cursor:"pointer",fontFamily:"inherit",textAlign:"left",
+      <button key={k} onClick={()=>upd("type",k)} style={{flex:1,minWidth:0,padding:"12px 10px",borderRadius:RAD.md,cursor:"pointer",fontFamily:"inherit",textAlign:"left",
         border:`1px solid ${on ? `color-mix(in srgb,${T.GREEN} 55%,transparent)` : T.BORDER}`,
         background: on ? `color-mix(in srgb,${T.GREEN} 16%,${T.BG_DEEP})` : T.BG_DEEP}}>
         <div style={{fontSize:20}}>{icon}</div>
@@ -132,7 +133,7 @@ function StudentForm({ initial, onSave, onCancel, saveLabel="Зберегти", 
   };
   const row = (k, icon, label, sub) => (
     <div onClick={()=>upd(k,!d[k])} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 0",cursor:"pointer"}}>
-      <div style={{width:32,height:32,borderRadius:9,background:"rgba(255,255,255,0.06)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:15,flexShrink:0}}>{icon}</div>
+      <div style={{width:32,height:32,borderRadius:RAD.sm,background:"rgba(255,255,255,0.06)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:15,flexShrink:0}}>{icon}</div>
       <div style={{flex:1,minWidth:0}}>
         <div style={{fontSize:13,fontWeight:700,color:T.TEXT}}>{label}</div>
         <div style={{fontSize:11,color:T.FAINT,marginTop:2}}>{sub}</div>
@@ -155,7 +156,7 @@ function StudentForm({ initial, onSave, onCancel, saveLabel="Зберегти", 
         <Field label="Ім'я та прізвище" value={d.name||""} onChange={v=>upd("name",v)} placeholder="Ім'я Прізвище"/>
         <Field label="Телефон" type="tel" inputMode="tel" value={d.phone||""} onChange={v=>upd("phone",v)} placeholder="+380…" style={{marginBottom:dupe?8:12}}/>
         {dupe && (
-          <div style={{fontSize:12,color:T.GOLD,background:`color-mix(in srgb,${T.GOLD} 12%,transparent)`,border:`1px solid color-mix(in srgb,${T.GOLD} 35%,transparent)`,borderRadius:10,padding:"8px 10px",marginBottom:12}}>
+          <div style={{fontSize:12,color:T.GOLD,background:`color-mix(in srgb,${T.GOLD} 12%,transparent)`,border:`1px solid color-mix(in srgb,${T.GOLD} 35%,transparent)`,borderRadius:RAD.sm,padding:"8px 10px",marginBottom:12}}>
             ⚠️ Учень з цим номером уже є: <b>{dupe.name}</b>
           </div>
         )}
@@ -229,8 +230,8 @@ function NewStudentWizard({ initial, onSave, onClose, students = [] }) {
         <div style={{ fontSize:14, fontWeight:800, color:on ? c : TEXT }}>{title}</div>
         <div style={{ fontSize:12, color:DIM, marginTop:2 }}>{on ? onHint : offHint}</div>
       </div>
-      <div style={{ width:40, height:22, borderRadius:11, position:"relative", flexShrink:0, background:on ? c : ink(0.1), transition:"background .2s" }}>
-        <div style={{ position:"absolute", top:2, left:on ? 20 : 2, width:18, height:18, borderRadius:9, background:"#fff", transition:"left .2s" }}/>
+      <div style={{ width:40, height:22, borderRadius:RAD.full, position:"relative", flexShrink:0, background:on ? c : ink(0.1), transition:"background .2s" }}>
+        <div style={{ position:"absolute", top:2, left:on ? 20 : 2, width:18, height:18, borderRadius:RAD.full, background:"#fff", transition:"left .2s" }}/>
       </div>
     </div>
   );
@@ -244,7 +245,7 @@ function NewStudentWizard({ initial, onSave, onClose, students = [] }) {
         <div><div style={LBL}>ТЕЛЕФОН</div>
           <input value={d.phone || ""} onChange={e => upd("phone", e.target.value)} placeholder="+380..." inputMode="tel" style={INP}/>
           {dupe && (
-            <div style={{ fontSize:12, color:"#eab308", background:"rgba(234,179,8,0.12)", border:"1px solid rgba(234,179,8,0.35)", borderRadius:10, padding:"8px 10px", marginTop:8 }}>
+            <div style={{ fontSize:12, color:"#eab308", background:"rgba(234,179,8,0.12)", border:"1px solid rgba(234,179,8,0.35)", borderRadius:RAD.sm, padding:"8px 10px", marginTop:8 }}>
               ⚠️ Учень з цим номером уже є: <b>{dupe.name}</b>
             </div>
           )}</div>
@@ -325,7 +326,7 @@ function StudentCard({ s, onSelect, settings }) {
     <div
       onClick={() => onSelect(s)}
       style={{
-        position:"relative",overflow:"hidden",borderRadius:13,cursor:"pointer",
+        position:"relative",overflow:"hidden",borderRadius:RAD.md,cursor:"pointer",
         padding:"22px 11px 21px",display:"flex",alignItems:"center",gap:9,
         background:`linear-gradient(155deg,color-mix(in srgb,${barColor} 48%,${BG_DEEP}) 0%,color-mix(in srgb,${barColor} 16%,${BG_DEEP}) 100%)`,
         border:`1px solid color-mix(in srgb,${barColor} 42%,transparent)`,
@@ -336,7 +337,7 @@ function StudentCard({ s, onSelect, settings }) {
       <div style={{position:"absolute",pointerEvents:"none",top:0,right:"6%",width:"55%",height:"45%",zIndex:1,
         background:"radial-gradient(ellipse at top right,rgba(255,255,255,0.18) 0%,transparent 65%)"}}/>
 
-      <div style={{position:"relative",zIndex:2,width:34,height:34,borderRadius:11,flexShrink:0,
+      <div style={{position:"relative",zIndex:2,width:34,height:34,borderRadius:RAD.sm,flexShrink:0,
         background:"rgba(0,0,0,0.25)",display:"flex",alignItems:"center",justifyContent:"center",
         fontSize:12,fontWeight:900,color:"#fff"}}>{ini}</div>
 
@@ -347,7 +348,7 @@ function StudentCard({ s, onSelect, settings }) {
         <div style={{fontSize:11,color:"rgba(255,255,255,0.8)",fontWeight:700,marginTop:1}}>{typeLabel}</div>
       </div>
 
-      <button onClick={e=>{e.stopPropagation();navTo("chats");}} style={{position:"relative",zIndex:2,background:"rgba(0,0,0,0.25)",border:"none",borderRadius:8,cursor:"pointer",width:26,height:26,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+      <button onClick={e=>{e.stopPropagation();navTo("chats");}} style={{position:"relative",zIndex:2,background:"rgba(0,0,0,0.25)",border:"none",borderRadius:RAD.sm,cursor:"pointer",width:26,height:26,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
         {ICONS.chat}
       </button>
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" strokeWidth="2.5" strokeLinecap="round" style={{position:"relative",zIndex:2,flexShrink:0}}>
@@ -372,7 +373,7 @@ function TrainerRuns({ runs }) {
   const mmss = t => `${Math.floor((t || 0) / 60)}:${String((t || 0) % 60).padStart(2, "0")}`;
   const fmtD = at => { const d = new Date(at || 0); const p = n => String(n).padStart(2, "0"); return `${p(d.getDate())}.${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`; };
   return (
-    <div style={{background:"rgba(255,255,255,0.04)",borderRadius:10,padding:"10px 12px",border:`1px solid ${BORDER}`}}>
+    <div style={{background:"rgba(255,255,255,0.04)",borderRadius:RAD.sm,padding:"10px 12px",border:`1px solid ${BORDER}`}}>
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:8}}>
         <div style={{fontSize:12,fontWeight:800,color:TEXT}}>🚦 3D-тренажер маршрутів</div>
         <div style={{fontSize:11,color:DIM}}>Спроб: {list.length} · складено: <span style={{color:GREEN,fontWeight:800}}>{passed}</span></div>
@@ -564,7 +565,7 @@ function StudentDetailSheet({ s, onClose, onUpdate, onDelete, onBlock, onRemoveB
             borderBottom:`1px solid ${BORDER}`,flexShrink:0,
           }}>
             <div className="icon3d" style={{
-              width:42,height:42,borderRadius:13,flexShrink:0,
+              width:42,height:42,borderRadius:RAD.md,flexShrink:0,
               background:`linear-gradient(145deg,${barColor}44,${barColor}18)`,
               fontSize:15,fontWeight:900,color:barColor,
             }}>{ini}</div>
@@ -575,7 +576,7 @@ function StudentDetailSheet({ s, onClose, onUpdate, onDelete, onBlock, onRemoveB
               <div style={{fontSize:12,color:typeColor,fontWeight:700,marginTop:2}}>{typeLabel}</div>
             </div>
             <div onClick={_close} style={{
-              width:28,height:28,borderRadius:8,background:"rgba(239,68,68,0.18)",
+              width:28,height:28,borderRadius:RAD.sm,background:"rgba(239,68,68,0.18)",
               display:"flex",alignItems:"center",justifyContent:"center",
               cursor:"pointer",color:"#ef4444",fontSize:14,fontWeight:800,userSelect:"none",flexShrink:0,
             }}>✕</div>
@@ -594,67 +595,67 @@ function StudentDetailSheet({ s, onClose, onUpdate, onDelete, onBlock, onRemoveB
                 onCancel={()=>setEditMode(false)}
               />
             ) : confirmDel ? (
-              <div style={{background:"rgba(239,68,68,0.08)",border:"1px solid rgba(239,68,68,0.25)",borderRadius:12,padding:"14px 14px",display:"flex",flexDirection:"column",gap:9}}>
+              <div style={{background:"rgba(239,68,68,0.08)",border:"1px solid rgba(239,68,68,0.25)",borderRadius:RAD.md,padding:"14px 14px",display:"flex",flexDirection:"column",gap:9}}>
                 <div style={{fontSize:13,fontWeight:800,color:"#fca5a5"}}>Видалити учня назавжди?</div>
                 <div style={{fontSize:12,color:DIM}}>Цю дію не можна скасувати.</div>
                 <div style={{display:"flex",gap:7}}>
-                  <button onClick={()=>{setPendingDelete(true);_close();}} style={{flex:1,padding:"10px",borderRadius:10,border:"none",cursor:"pointer",background:"linear-gradient(145deg,rgba(239,68,68,.5),rgba(185,28,28,.4))",color:"#fff",fontSize:13,fontWeight:700,boxShadow:SO,fontFamily:"inherit"}}>Так, видалити</button>
-                  <button onClick={()=>setConfirmDel(false)} style={{flex:1,padding:"10px",borderRadius:10,border:"none",cursor:"pointer",background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:DIM,fontSize:13,fontWeight:700,boxShadow:SO,fontFamily:"inherit"}}>Скасувати</button>
+                  <button onClick={()=>{setPendingDelete(true);_close();}} style={{flex:1,padding:"10px",borderRadius:RAD.sm,border:"none",cursor:"pointer",background:"linear-gradient(145deg,rgba(239,68,68,.5),rgba(185,28,28,.4))",color:"#fff",fontSize:13,fontWeight:700,boxShadow:SO,fontFamily:"inherit"}}>Так, видалити</button>
+                  <button onClick={()=>setConfirmDel(false)} style={{flex:1,padding:"10px",borderRadius:RAD.sm,border:"none",cursor:"pointer",background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:DIM,fontSize:13,fontWeight:700,boxShadow:SO,fontFamily:"inherit"}}>Скасувати</button>
                 </div>
               </div>
             ) : pushOpen ? (
               <div style={{display:"flex",flexDirection:"column",gap:10}}>
                 <div style={{fontSize:13,fontWeight:800,color:GOLD}}>📢 Повідомлення учню: {s.name}</div>
                 <input value={pushTitle} onChange={e=>{setPushTitle(e.target.value);setPushSent(false);}} placeholder="Заголовок"
-                  style={{background:glow(0.04),border:`1px solid ${BORDER}`,outline:"none",color:TEXT,fontSize:13,padding:"9px 12px",borderRadius:10,boxShadow:SI,width:"100%",boxSizing:"border-box",fontFamily:"inherit"}}/>
+                  style={{background:glow(0.04),border:`1px solid ${BORDER}`,outline:"none",color:TEXT,fontSize:13,padding:"9px 12px",borderRadius:RAD.sm,boxShadow:SI,width:"100%",boxSizing:"border-box",fontFamily:"inherit"}}/>
                 <textarea value={pushBody} onChange={e=>{setPushBody(e.target.value);setPushSent(false);}} placeholder="Текст сповіщення" rows={3}
-                  style={{background:glow(0.04),border:`1px solid ${BORDER}`,outline:"none",color:TEXT,fontSize:13,padding:"9px 12px",borderRadius:10,boxShadow:SI,width:"100%",boxSizing:"border-box",fontFamily:"inherit",resize:"vertical"}}/>
+                  style={{background:glow(0.04),border:`1px solid ${BORDER}`,outline:"none",color:TEXT,fontSize:13,padding:"9px 12px",borderRadius:RAD.sm,boxShadow:SI,width:"100%",boxSizing:"border-box",fontFamily:"inherit",resize:"vertical"}}/>
                 {pushError && <div style={{fontSize:12,color:"#fca5a5"}}>{pushError}</div>}
                 {pushSent && <div style={{fontSize:12,fontWeight:700,color:GREEN}}>✓ Надіслано</div>}
                 <div style={{display:"flex",gap:7}}>
                   <button disabled={!pushBody.trim()||pushSending} onClick={sendPushToStudent}
-                    style={{flex:1,padding:"10px",borderRadius:10,border:"none",cursor:(!pushBody.trim()||pushSending)?"default":"pointer",opacity:(!pushBody.trim()||pushSending)?0.5:1,background:`linear-gradient(145deg,${GOLD}cc,${GOLD}88)`,color:"#1a1a1a",fontSize:13,fontWeight:800,boxShadow:SO,fontFamily:"inherit"}}>{pushSending?"…":"Надіслати"}</button>
+                    style={{flex:1,padding:"10px",borderRadius:RAD.sm,border:"none",cursor:(!pushBody.trim()||pushSending)?"default":"pointer",opacity:(!pushBody.trim()||pushSending)?0.5:1,background:`linear-gradient(145deg,${GOLD}cc,${GOLD}88)`,color:"#1a1a1a",fontSize:13,fontWeight:800,boxShadow:SO,fontFamily:"inherit"}}>{pushSending?"…":"Надіслати"}</button>
                   <button onClick={()=>{setPushOpen(false);setPushSent(false);setPushError(null);}}
-                    style={{flex:1,padding:"10px",borderRadius:10,border:"none",cursor:"pointer",background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:DIM,fontSize:13,fontWeight:700,boxShadow:SO,fontFamily:"inherit"}}>Назад</button>
+                    style={{flex:1,padding:"10px",borderRadius:RAD.sm,border:"none",cursor:"pointer",background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:DIM,fontSize:13,fontWeight:700,boxShadow:SO,fontFamily:"inherit"}}>Назад</button>
                 </div>
               </div>
             ) : inviteOpen ? (
               <div style={{display:"flex",flexDirection:"column",gap:10}}>
                 <div style={{fontSize:13,fontWeight:800,color:GOLD}}>🔗 Запросити: {s.name}</div>
                 <div style={{fontSize:12,color:DIM,lineHeight:1.5}}>Учень переходить за посиланням, сам реєструється — знижка/фікс.ціна/нотатки з цієї картки автоматично перенесуться на його акаунт.</div>
-                <div style={{background:glow(0.04),border:`1px solid ${BORDER}`,borderRadius:10,padding:"9px 12px",fontSize:12,color:TEXT,wordBreak:"break-all"}}>{inviteLink}</div>
+                <div style={{background:glow(0.04),border:`1px solid ${BORDER}`,borderRadius:RAD.sm,padding:"9px 12px",fontSize:12,color:TEXT,wordBreak:"break-all"}}>{inviteLink}</div>
                 {inviteError && <div style={{fontSize:12,color:"#fca5a5"}}>{inviteError}</div>}
                 <div style={{display:"flex",gap:7}}>
                   <button onClick={()=>navigator.clipboard?.writeText(inviteLink).catch(()=>{})}
-                    style={{flex:1,padding:"10px",borderRadius:10,border:"none",cursor:"pointer",background:`linear-gradient(145deg,${GOLD}cc,${GOLD}88)`,color:"#1a1a1a",fontSize:13,fontWeight:800,boxShadow:SO,fontFamily:"inherit"}}>Копіювати</button>
+                    style={{flex:1,padding:"10px",borderRadius:RAD.sm,border:"none",cursor:"pointer",background:`linear-gradient(145deg,${GOLD}cc,${GOLD}88)`,color:"#1a1a1a",fontSize:13,fontWeight:800,boxShadow:SO,fontFamily:"inherit"}}>Копіювати</button>
                   <button onClick={()=>{window.open(`viber://forward?text=${encodeURIComponent(inviteLink)}`,"_blank");}}
-                    style={{flex:1,padding:"10px",borderRadius:10,border:"none",cursor:"pointer",background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:TEXT,fontSize:13,fontWeight:700,boxShadow:SO,fontFamily:"inherit"}}>Вайбер</button>
+                    style={{flex:1,padding:"10px",borderRadius:RAD.sm,border:"none",cursor:"pointer",background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:TEXT,fontSize:13,fontWeight:700,boxShadow:SO,fontFamily:"inherit"}}>Вайбер</button>
                   <button onClick={()=>{window.open(`https://t.me/share/url?url=${encodeURIComponent(inviteLink)}`,"_blank");}}
-                    style={{flex:1,padding:"10px",borderRadius:10,border:"none",cursor:"pointer",background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:TEXT,fontSize:13,fontWeight:700,boxShadow:SO,fontFamily:"inherit"}}>Телеграм</button>
+                    style={{flex:1,padding:"10px",borderRadius:RAD.sm,border:"none",cursor:"pointer",background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:TEXT,fontSize:13,fontWeight:700,boxShadow:SO,fontFamily:"inherit"}}>Телеграм</button>
                 </div>
                 <button onClick={()=>{setInviteOpen(false);setInviteError(null);}}
-                  style={{padding:"10px",borderRadius:10,border:"none",cursor:"pointer",background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:DIM,fontSize:13,fontWeight:700,boxShadow:SO,fontFamily:"inherit"}}>Назад</button>
+                  style={{padding:"10px",borderRadius:RAD.sm,border:"none",cursor:"pointer",background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:DIM,fontSize:13,fontWeight:700,boxShadow:SO,fontFamily:"inherit"}}>Назад</button>
               </div>
             ) : (
               <>
                 {/* Phone + discount */}
                 <div style={{display:"flex",gap:8}}>
-                  <div style={{flex:1,background:glow(0.04),borderRadius:10,padding:"9px 12px",border:`1px solid ${BORDER}`}}>
+                  <div style={{flex:1,background:glow(0.04),borderRadius:RAD.sm,padding:"9px 12px",border:`1px solid ${BORDER}`}}>
                     <div style={{fontSize:11,color:FAINT,letterSpacing:1,textTransform:"uppercase",marginBottom:3}}>Телефон</div>
                     <div style={{fontSize:14,fontWeight:700,color:TEXT}}>{s.phone||"—"}</div>
                   </div>
-                  <div style={{width:88,background:glow(0.04),borderRadius:10,padding:"9px 12px",border:`1px solid ${BORDER}`,textAlign:"center"}}>
+                  <div style={{width:88,background:glow(0.04),borderRadius:RAD.sm,padding:"9px 12px",border:`1px solid ${BORDER}`,textAlign:"center"}}>
                     <div style={{fontSize:11,color:FAINT,letterSpacing:1,textTransform:"uppercase",marginBottom:3}}>Знижка/год</div>
                     <div style={{fontSize:18,fontWeight:900,color:s.discount>0?GOLD:DIM}}>{s.discount||0}₴</div>
                   </div>
                 </div>
 
                 {/* Колір слота учня (діє, коли автокольори вимкнено в Налаштуваннях → Сітка) */}
-                <div style={{background:glow(0.04),borderRadius:10,padding:"10px 12px",border:`1px solid ${BORDER}`}}>
+                <div style={{background:glow(0.04),borderRadius:RAD.sm,padding:"10px 12px",border:`1px solid ${BORDER}`}}>
                   <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}>
                     <div style={{fontSize:11,color:FAINT,letterSpacing:1,textTransform:"uppercase"}}>Колір слота</div>
                     <button onClick={()=>setColorOpen(true)} style={{
-                      display:"flex",alignItems:"center",gap:8,padding:"5px 10px 5px 6px",borderRadius:20,cursor:"pointer",
+                      display:"flex",alignItems:"center",gap:8,padding:"5px 10px 5px 6px",borderRadius:RAD.lg,cursor:"pointer",
                       background:glow(0.06),border:`1px solid ${BORDER}`,color:TEXT,fontSize:12,fontWeight:700,fontFamily:"inherit",
                     }}>
                       <span style={{
@@ -676,7 +677,7 @@ function StudentDetailSheet({ s, onClose, onUpdate, onDelete, onBlock, onRemoveB
                     display:"flex",alignItems:"center",justifyContent:"center",padding:16,
                   }}>
                     <div onClick={e=>e.stopPropagation()} style={{
-                      width:"100%",maxWidth:340,padding:14,borderRadius:16,
+                      width:"100%",maxWidth:340,padding:14,borderRadius:RAD.md,
                       background:SHEET || `linear-gradient(145deg,${SURF_HI},${SURFACE})`,border:`1px solid ${BORDER}`,boxShadow:SO,
                     }}>
                       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
@@ -693,7 +694,7 @@ function StudentDetailSheet({ s, onClose, onUpdate, onDelete, onBlock, onRemoveB
                         ))}
                       </div>
                       <button onClick={()=>{onColorChange(null);setColorOpen(false);}} style={{
-                        width:"100%",marginTop:12,padding:"9px",borderRadius:10,cursor:"pointer",fontFamily:"inherit",
+                        width:"100%",marginTop:12,padding:"9px",borderRadius:RAD.sm,cursor:"pointer",fontFamily:"inherit",
                         background:"transparent",border:`1px dashed ${BORDER}`,color:DIM,fontSize:12,fontWeight:700,
                       }}>∅ Без кольору</button>
                     </div>
@@ -703,7 +704,7 @@ function StudentDetailSheet({ s, onClose, onUpdate, onDelete, onBlock, onRemoveB
 
                 {/* Individual fixed price — показуємо тільки якщо задана */}
                 {s.customPrice > 0 && (
-                  <div style={{background:"rgba(234,179,8,0.10)",border:"1px solid rgba(234,179,8,0.35)",borderRadius:10,padding:"9px 12px",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+                  <div style={{background:"rgba(234,179,8,0.10)",border:"1px solid rgba(234,179,8,0.35)",borderRadius:RAD.sm,padding:"9px 12px",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
                     <div style={{fontSize:12,fontWeight:700,color:"#eab308"}}>💰 Індивідуальна ціна</div>
                     <div style={{fontSize:14,fontWeight:900,color:"#eab308"}}>{s.customPrice}₴/год</div>
                   </div>
@@ -721,7 +722,7 @@ function StudentDetailSheet({ s, onClose, onUpdate, onDelete, onBlock, onRemoveB
                 })()}
 
                 {/* Type + progress */}
-                <div style={{background:glow(0.04),borderRadius:10,padding:"10px 12px",border:`1px solid ${BORDER}`}}>
+                <div style={{background:glow(0.04),borderRadius:RAD.sm,padding:"10px 12px",border:`1px solid ${BORDER}`}}>
                   <div style={{display:"flex",alignItems:"center",gap:7,marginBottom:s.type==="school"?9:0}}>
                     <span style={{fontSize:12,fontWeight:800,color:typeColor}}>{typeLabel}</span>
                     {s.type==="school" && <span style={{fontSize:11,color:FAINT}}>· {s.hours+(s.hoursOffset||0)}/40 год</span>}
@@ -734,7 +735,7 @@ function StudentDetailSheet({ s, onClose, onUpdate, onDelete, onBlock, onRemoveB
 
                 {/* Driving experience — заповнюється учнем в анкеті реєстрації */}
                 {s.experience && (
-                  <div style={{background:glow(0.04),borderRadius:10,padding:"9px 12px",border:`1px solid ${BORDER}`}}>
+                  <div style={{background:glow(0.04),borderRadius:RAD.sm,padding:"9px 12px",border:`1px solid ${BORDER}`}}>
                     <div style={{fontSize:11,color:FAINT,letterSpacing:1,textTransform:"uppercase",marginBottom:3}}>Досвід водіння</div>
                     <div style={{fontSize:13,fontWeight:700,color:TEXT}}>{EXPERIENCE_LABELS[s.experience]||s.experience}</div>
                   </div>
@@ -742,17 +743,17 @@ function StudentDetailSheet({ s, onClose, onUpdate, onDelete, onBlock, onRemoveB
 
                 {/* Hours offset (school only) */}
                 {s.type==="school" && (
-                  <div style={{background:glow(0.04),borderRadius:10,padding:"10px 12px",border:`1px solid ${BORDER}`}}>
+                  <div style={{background:glow(0.04),borderRadius:RAD.sm,padding:"10px 12px",border:`1px solid ${BORDER}`}}>
                     <div style={{fontSize:11,color:FAINT,letterSpacing:1,textTransform:"uppercase",marginBottom:7}}>Додати години</div>
                     <div style={{display:"flex",alignItems:"center",gap:8}}>
                       <button aria-label="Зменшити" onClick={()=>onUpdate(s.id,{hoursOffset:Math.max(0,(s.hoursOffset||0)-1)})}
-                        style={{width:32,height:32,borderRadius:9,border:"none",cursor:"pointer",flexShrink:0,background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:TEXT,fontSize:20,fontWeight:700,boxShadow:SO,display:"flex",alignItems:"center",justifyContent:"center",lineHeight:1,fontFamily:"inherit"}}>−</button>
+                        style={{width:32,height:32,borderRadius:RAD.sm,border:"none",cursor:"pointer",flexShrink:0,background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:TEXT,fontSize:20,fontWeight:700,boxShadow:SO,display:"flex",alignItems:"center",justifyContent:"center",lineHeight:1,fontFamily:"inherit"}}>−</button>
                       <div style={{flex:1,textAlign:"center"}}>
                         <span style={{fontSize:22,fontWeight:900,color:(s.hoursOffset||0)>0?GREEN:FAINT}}>{s.hoursOffset||0}</span>
                         <span style={{fontSize:12,color:FAINT,marginLeft:5}}>год</span>
                       </div>
                       <button aria-label="Збільшити" onClick={()=>onUpdate(s.id,{hoursOffset:Math.min(39,(s.hoursOffset||0)+1)})}
-                        style={{width:32,height:32,borderRadius:9,border:"none",cursor:"pointer",flexShrink:0,background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:TEXT,fontSize:20,fontWeight:700,boxShadow:SO,display:"flex",alignItems:"center",justifyContent:"center",lineHeight:1,fontFamily:"inherit"}}>+</button>
+                        style={{width:32,height:32,borderRadius:RAD.sm,border:"none",cursor:"pointer",flexShrink:0,background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,color:TEXT,fontSize:20,fontWeight:700,boxShadow:SO,display:"flex",alignItems:"center",justifyContent:"center",lineHeight:1,fontFamily:"inherit"}}>+</button>
                     </div>
                   </div>
                 )}
@@ -772,7 +773,7 @@ function StudentDetailSheet({ s, onClose, onUpdate, onDelete, onBlock, onRemoveB
 
                 {/* VIP toggle */}
                 <div onClick={()=>onUpdate(s.id,{isVip:!s.isVip})} style={{
-                  display:"flex",alignItems:"center",gap:10,cursor:"pointer",borderRadius:10,padding:"10px 13px",
+                  display:"flex",alignItems:"center",gap:10,cursor:"pointer",borderRadius:RAD.sm,padding:"10px 13px",
                   background:s.isVip?"rgba(168,85,247,0.12)":glow(0.04),
                   border:s.isVip?"1px solid rgba(168,85,247,0.35)":`1px solid ${BORDER}`,
                 }}>
@@ -781,20 +782,20 @@ function StudentDetailSheet({ s, onClose, onUpdate, onDelete, onBlock, onRemoveB
                     <div style={{fontSize:12,fontWeight:700,color:s.isVip?"#c084fc":TEXT}}>VIP учень</div>
                     <div style={{fontSize:11,color:FAINT,marginTop:2}}>{s.isVip?"Має доступ до VIP слотів":"Без доступу до VIP слотів"}</div>
                   </div>
-                  <div style={{width:36,height:20,borderRadius:10,position:"relative",background:s.isVip?"linear-gradient(145deg,#a855f7,#7c3aed)":ink(0.08),transition:"background .2s",flexShrink:0}}>
-                    <div style={{position:"absolute",top:2,left:s.isVip?18:2,width:16,height:16,borderRadius:8,background:"#fff",transition:"left .2s"}}/>
+                  <div style={{width:36,height:20,borderRadius:RAD.full,position:"relative",background:s.isVip?"linear-gradient(145deg,#a855f7,#7c3aed)":ink(0.08),transition:"background .2s",flexShrink:0}}>
+                    <div style={{position:"absolute",top:2,left:s.isVip?18:2,width:16,height:16,borderRadius:RAD.full,background:"#fff",transition:"left .2s"}}/>
                   </div>
                 </div>
 
                 {/* Filming/video consent */}
-                <div style={{display:"flex",alignItems:"center",gap:10,borderRadius:10,padding:"10px 13px",background:glow(0.04),border:`1px solid ${BORDER}`}}>
+                <div style={{display:"flex",alignItems:"center",gap:10,borderRadius:RAD.sm,padding:"10px 13px",background:glow(0.04),border:`1px solid ${BORDER}`}}>
                   <span style={{fontSize:16,lineHeight:1}}>🎬</span>
                   <div style={{flex:1}}>
                     <div style={{fontSize:12,fontWeight:700,color:TEXT}}>Згода на зйомку відео/аудіо</div>
                     <div style={{fontSize:11,color:FAINT,marginTop:2}}>Вказано учнем при реєстрації</div>
                   </div>
                   <span style={{
-                    fontSize:12,fontWeight:800,padding:"3px 9px",borderRadius:7,
+                    fontSize:12,fontWeight:800,padding:"3px 9px",borderRadius:RAD.xs,
                     color:s.filmingConsent===undefined?FAINT:(s.filmingConsent?GREEN:RED),
                     background:s.filmingConsent===undefined?glow(0.06):(s.filmingConsent?`${GREEN}1a`:`${RED}1a`),
                   }}>{s.filmingConsent===undefined?"Не вказано":(s.filmingConsent?"Так":"Ні")}</span>
@@ -807,20 +808,20 @@ function StudentDetailSheet({ s, onClose, onUpdate, onDelete, onBlock, onRemoveB
                   const st=!at?"Ні":m<7*1440?"Так":"Давно";
                   const c=st==="Так"?GREEN:st==="Давно"?GOLD:FAINT;
                   return (
-                    <div style={{display:"flex",alignItems:"center",gap:10,borderRadius:10,padding:"10px 13px",background:glow(0.04),border:`1px solid ${BORDER}`}}>
+                    <div style={{display:"flex",alignItems:"center",gap:10,borderRadius:RAD.sm,padding:"10px 13px",background:glow(0.04),border:`1px solid ${BORDER}`}}>
                       <span style={{fontSize:16,lineHeight:1}}>📅</span>
                       <div style={{flex:1}}>
                         <div style={{fontSize:12,fontWeight:700,color:TEXT}}>Уроки в календарі телефону</div>
                         <div style={{fontSize:10,color:FAINT,marginTop:2}}>{at?`Календар учня оновлювався ${ago}`:"Можна підказати: Профіль → «Синхронізувати з календарем»"}</div>
                       </div>
-                      <span style={{fontSize:11,fontWeight:800,padding:"3px 9px",borderRadius:7,color:c,background:at?`${c}1a`:glow(0.06)}}>{st}</span>
+                      <span style={{fontSize:11,fontWeight:800,padding:"3px 9px",borderRadius:RAD.xs,color:c,background:at?`${c}1a`:glow(0.06)}}>{st}</span>
                     </div>
                   );
                 })()}
 
                 {/* Маневри — статистика спроб/успіху */}
                 {Object.keys(s.maneuverCounts||{}).length > 0 && (
-                  <div style={{background:glow(0.04),borderRadius:10,padding:"10px 12px",border:`1px solid ${BORDER}`}}>
+                  <div style={{background:glow(0.04),borderRadius:RAD.sm,padding:"10px 12px",border:`1px solid ${BORDER}`}}>
                     <div style={{fontSize:11,color:FAINT,letterSpacing:1,textTransform:"uppercase",marginBottom:8}}>🚗 Маневри</div>
                     <div style={{display:"flex",flexDirection:"column",gap:6}}>
                       {Object.entries(MANEUVER_LABELS).filter(([key])=>s.maneuverCounts[key]).map(([key,label])=>{
@@ -839,7 +840,7 @@ function StudentDetailSheet({ s, onClose, onUpdate, onDelete, onBlock, onRemoveB
                 )}
 
                 {/* Медалі — видаються за конкретний урок у модалці бронювання */}
-                <div style={{background:glow(0.04),borderRadius:10,padding:"10px 12px",border:`1px solid ${BORDER}`}}>
+                <div style={{background:glow(0.04),borderRadius:RAD.sm,padding:"10px 12px",border:`1px solid ${BORDER}`}}>
                   <div style={{fontSize:11,color:FAINT,letterSpacing:1,textTransform:"uppercase",marginBottom:8}}>🏅 Заохочення</div>
                   {Object.keys(s.badges||{}).length === 0 ? (
                     <div style={{fontSize:12,color:FAINT}}>Ще немає заохочень</div>
@@ -847,7 +848,7 @@ function StudentDetailSheet({ s, onClose, onUpdate, onDelete, onBlock, onRemoveB
                     <div style={{display:"flex",flexWrap:"wrap",gap:7}}>
                       {Object.entries(s.badges).sort((a,b)=>(b[1].awardedAt||0)-(a[1].awardedAt||0)).map(([bid,b])=>(
                         <div key={bid} onClick={()=>onRemoveBadge(s.id,bid)} title="Тап — прибрати" style={{
-                          display:"flex",alignItems:"center",gap:5,padding:"5px 9px",borderRadius:20,
+                          display:"flex",alignItems:"center",gap:5,padding:"5px 9px",borderRadius:RAD.lg,
                           background:`${GOLD}18`,border:`1px solid ${GOLD}44`,cursor:"pointer",
                         }}>
                           <span style={{fontSize:14}}>{b.icon}</span>
@@ -860,12 +861,12 @@ function StudentDetailSheet({ s, onClose, onUpdate, onDelete, onBlock, onRemoveB
 
                 {/* Notes */}
                 {s.notes && (
-                  <div style={{background:glow(0.04),borderRadius:10,padding:"9px 12px",border:`1px solid ${BORDER}`,fontSize:12,color:DIM,lineHeight:1.5}}>📝 {s.notes}</div>
+                  <div style={{background:glow(0.04),borderRadius:RAD.sm,padding:"9px 12px",border:`1px solid ${BORDER}`,fontSize:12,color:DIM,lineHeight:1.5}}>📝 {s.notes}</div>
                 )}
 
                 {/* Delete */}
                 <button onClick={()=>setConfirmDel(true)} style={{
-                  width:"100%",padding:"11px",borderRadius:11,border:"1px solid rgba(239,68,68,0.25)",
+                  width:"100%",padding:"11px",borderRadius:RAD.sm,border:"1px solid rgba(239,68,68,0.25)",
                   cursor:"pointer",background:"rgba(239,68,68,0.08)",color:"#fca5a5",
                   fontSize:13,fontWeight:700,fontFamily:"inherit",marginTop:4,
                 }}>Видалити учня</button>
@@ -895,7 +896,7 @@ function StudentDetailSheet({ s, onClose, onUpdate, onDelete, onBlock, onRemoveB
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:14}}>
               <div style={{fontSize:14,fontWeight:800,color:TEXT}}>Історія занять</div>
               <div onClick={()=>setHistoryOpen(false)} style={{
-                width:26,height:26,borderRadius:8,background:"rgba(239,68,68,0.18)",
+                width:26,height:26,borderRadius:RAD.sm,background:"rgba(239,68,68,0.18)",
                 display:"flex",alignItems:"center",justifyContent:"center",
                 cursor:"pointer",color:"#ef4444",fontSize:13,fontWeight:800,flexShrink:0,
               }}>✕</div>
@@ -906,11 +907,11 @@ function StudentDetailSheet({ s, onClose, onUpdate, onDelete, onBlock, onRemoveB
             ) : (history||[]).length > 0 ? (
               <>
                 <div style={{display:"flex",gap:8,marginBottom:16}}>
-                  <div style={{flex:1,borderRadius:12,padding:"10px 8px",textAlign:"center",background:`linear-gradient(155deg,color-mix(in srgb,${GREEN} 30%,${BG_DEEP}),${BG_DEEP})`}}>
+                  <div style={{flex:1,borderRadius:RAD.md,padding:"10px 8px",textAlign:"center",background:`linear-gradient(155deg,color-mix(in srgb,${GREEN} 30%,${BG_DEEP}),${BG_DEEP})`}}>
                     <div style={{fontSize:19,fontWeight:900,color:GREEN}}>{Number.isInteger(historyStats.hours)?historyStats.hours:historyStats.hours.toFixed(1)}</div>
                     <div style={{fontSize:8.5,color:DIM,fontWeight:700,marginTop:2}}>годин пройдено</div>
                   </div>
-                  <div style={{flex:1,borderRadius:12,padding:"10px 8px",textAlign:"center",background:`linear-gradient(155deg,color-mix(in srgb,${BLUE} 30%,${BG_DEEP}),${BG_DEEP})`}}>
+                  <div style={{flex:1,borderRadius:RAD.md,padding:"10px 8px",textAlign:"center",background:`linear-gradient(155deg,color-mix(in srgb,${BLUE} 30%,${BG_DEEP}),${BG_DEEP})`}}>
                     <div style={{fontSize:19,fontWeight:900,color:BLUE}}>{historyStats.count}</div>
                     <div style={{fontSize:8.5,color:DIM,fontWeight:700,marginTop:2}}>занять відвідано</div>
                   </div>
@@ -927,7 +928,7 @@ function StudentDetailSheet({ s, onClose, onUpdate, onDelete, onBlock, onRemoveB
                         <div style={{position:"absolute",left:-20,top:2,width:11,height:11,borderRadius:"50%",background:dotColor,boxShadow:`0 0 0 3px ${BG_DEEP}`}}/>
                         <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",gap:8}}>
                           <span style={{fontSize:12,fontWeight:800,color:TEXT}}>{fmtS(b.date)}{b.time?`, ${b.time}`:""}</span>
-                          <span style={{fontSize:11.5,fontWeight:800,padding:"2px 8px",borderRadius:20,flexShrink:0,background:`${dotColor}22`,color:dotColor}}>{fmtHours(getDurMin(b))}</span>
+                          <span style={{fontSize:11.5,fontWeight:800,padding:"2px 8px",borderRadius:RAD.lg,flexShrink:0,background:`${dotColor}22`,color:dotColor}}>{fmtHours(getDurMin(b))}</span>
                         </div>
                         <div style={{fontSize:11.5,color:DIM,marginTop:2}}>{b.serviceName||b.svc||"—"} · {statusLabel}</div>
                       </div>
@@ -954,7 +955,7 @@ export default function StudentsView({ studentJump, onStudentJumpHandled, bookin
   const css = `
 @keyframes ex{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 .ex{animation:ex .16s ease both}
-.act-btn{border:none;cursor:pointer;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:9px 4px;transition:transform .1s,filter .1s;font-family:inherit}
+.act-btn{border:none;cursor:pointer;border-radius:var(--r-sm);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:9px 4px;transition:transform .1s,filter .1s;font-family:inherit}
 .act-btn:active{transform:scale(.92);filter:brightness(.8)}
 .act-btn span{font-size:9px;font-weight:700;letter-spacing:.2px}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -1118,7 +1119,7 @@ export default function StudentsView({ studentJump, onStudentJumpHandled, bookin
           <div style={{fontSize:15,fontWeight:800,color:TEXT}}>Учні</div>
         </div>
 
-        <div style={{background:BG_DEEP,borderRadius:11,boxShadow:SI,padding:"3px 11px",display:"flex",alignItems:"center",gap:7}}>
+        <div style={{background:BG_DEEP,borderRadius:RAD.sm,boxShadow:SI,padding:"3px 11px",display:"flex",alignItems:"center",gap:7}}>
           {ICONS.search}
           <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Ім'я або телефон…"
             style={{flex:1,background:"transparent",border:"none",outline:"none",color:TEXT,padding:"9px 0",fontSize:13,minWidth:0,fontFamily:"inherit"}}/>
@@ -1128,7 +1129,7 @@ export default function StudentsView({ studentJump, onStudentJumpHandled, bookin
         <div style={{display:"flex",gap:7}}>
           {[["all","Всі"],["school","Автошкола"],["private","Приватний"]].map(([k,l])=>(
             <button key={k} onClick={()=>setFilterType(k)} style={{
-              flex:1,padding:"9px 4px",borderRadius:11,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,fontFamily:"inherit",
+              flex:1,padding:"9px 4px",borderRadius:RAD.sm,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,fontFamily:"inherit",
               background:filterType===k?`linear-gradient(145deg,${ACC_HI},${ACCENT})`:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,
               color:filterType===k?"#fff":DIM,boxShadow:SO,
             }}>{l}</button>
@@ -1138,7 +1139,7 @@ export default function StudentsView({ studentJump, onStudentJumpHandled, bookin
         <div style={{display:"flex",gap:6,overflowX:"auto",paddingBottom:2}}>
           {[["name","Алфавіт"],["lastBooking","Останні записи"],["createdAt","Реєстрація"],["lessons","К-сть уроків"]].map(([k,l])=>(
             <button key={k} onClick={()=>setSortMode(k)} style={{
-              flexShrink:0,padding:"8px 12px",borderRadius:11,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,fontFamily:"inherit",whiteSpace:"nowrap",
+              flexShrink:0,padding:"8px 12px",borderRadius:RAD.sm,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,fontFamily:"inherit",whiteSpace:"nowrap",
               background:sortMode===k?`linear-gradient(145deg,${ACC_HI},${ACCENT})`:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,
               color:sortMode===k?"#fff":DIM,boxShadow:SO,
             }}>{l}</button>
@@ -1169,7 +1170,7 @@ export default function StudentsView({ studentJump, onStudentJumpHandled, bookin
           position:"fixed",right:18,bottom:104,zIndex:45,
           display:"flex",alignItems:"center",gap:6,
           background:`linear-gradient(145deg,#5b9bff,#2563eb)`,
-          border:"none",borderRadius:999,padding:"13px 18px",cursor:"pointer",
+          border:"none",borderRadius:RAD.full,padding:"13px 18px",cursor:"pointer",
           fontSize:14,fontWeight:800,color:"#fff",fontFamily:"inherit",
           boxShadow:`0 6px 20px rgba(37,99,235,0.55), 0 2px 8px rgba(0,0,0,0.4)`,
         }}>
