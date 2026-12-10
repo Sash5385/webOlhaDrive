@@ -1190,8 +1190,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
   const xVisibleRef = useRef(false);
   const xJustShownRef = useRef(false);
   const timeColRef = useRef(null);
-  // Суцільна смуга під заголовками днів (видна лише при прокрутці вниз) і затемнення справа
-  const headBandRef = useRef(null);
+  // Легке затемнення справа — підказка, що далі є ще дні
   const edgeFadeRef = useRef(null);
   const [pinch, setPinch] = useState(null);
   const [shineId, setShineId] = useState(null);
@@ -3102,7 +3101,6 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
             if (timeColRef.current)
               timeColRef.current.style.transform = `translateY(-${st}px)`;
             computeVRange(sl, cwid);
-            if (headBandRef.current) headBandRef.current.style.opacity = st > 0 ? "1" : "0";
             if (edgeFadeRef.current) edgeFadeRef.current.style.opacity = sl + cwid < el.scrollWidth - 2 ? "1" : "0";
             const cw = calcRef.current.COL_W;
             if (cw) {
@@ -3117,14 +3115,6 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
           className="schedule-scroll"
           style={{flex:1, overflowX:"auto", overflowY:"auto", touchAction:"pan-x pan-y", WebkitOverflowScrolling:"touch", userSelect:"none", WebkitUserSelect:"none", scrollbarWidth:"none", willChange:"scroll-position"}}
         >
-          {/* Смуга під заголовками днів: ховає сітку, що прокручується під напівпрозорі картки */}
-          <div style={{position:"sticky", top:0, left:0, height:0, zIndex:3, pointerEvents:"none"}}>
-            <div ref={headBandRef} style={{
-              position:"absolute", top:0, left:0, width:"100%", height:HEADER_H + 10,
-              background: isLight ? `color-mix(in srgb, ${BG} 50%, #fff)` : `color-mix(in srgb, ${BG} 96%, #fff)`,
-              opacity:0, transition:"opacity .15s",
-            }}/>
-          </div>
           <div ref={gridWrapRef} style={{display:"flex", paddingTop:2}}>
           <VirtualCols vRangeRef={vRangeRef} subRef={vRangeSubRef} colW={COL_W} nDays={N_DAYS} renderCol={(colIdx)=>{
             const day = getDayInfo(dayOffset + colIdx);
@@ -3205,7 +3195,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                   // не просто субота/неділя по календарю).
                   // Заблокований день — та сама діагональна штриховка, що й у заблокованих
                   // слотах сітки (STRIPE_A/STRIPE_B) — узгоджена мова "заблоковано" в межах UI.
-                  background: isClosedDay ? `repeating-linear-gradient(45deg,${STRIPE_A},${STRIPE_A} 5px,${STRIPE_B} 5px,${STRIPE_B} 10px)` : `linear-gradient(155deg, color-mix(in srgb, color-mix(in srgb, ${isWorkDay ? GREEN : RED} 22%, ${BG_DEEP}) 94%, transparent) 0%, color-mix(in srgb, ${BG_DEEP} 94%, transparent) 100%)`,
+                  background: isClosedDay ? `repeating-linear-gradient(45deg,${STRIPE_A},${STRIPE_A} 5px,${STRIPE_B} 5px,${STRIPE_B} 10px)` : `linear-gradient(155deg, color-mix(in srgb, color-mix(in srgb, ${isWorkDay ? GREEN : RED} 22%, ${BG_DEEP}) 94%, ${BG}) 0%, color-mix(in srgb, ${BG_DEEP} 94%, ${BG}) 100%)`,
                   boxShadow: `3px 3px 7px ${shade(0.4)}, -2px -2px 6px ${glow(0.06)}${isToday ? `, inset 0 0 0 1.5px ${GOLD}99` : isClosedDay ? `, inset 0 0 0 1.5px rgba(220,60,60,0.8)` : ""}`,
                 }}>
                 <div style={{fontSize:8.5, fontWeight:700, lineHeight:1.2,
