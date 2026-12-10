@@ -3096,6 +3096,8 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
           onWheel={onWheel}
           onScroll={e=>{
             const el = e.currentTarget;
+            // Скільки сітки зараз під заголовками днів — стільки зверху й не малюємо (маска колонок)
+            el.style.setProperty("--hdr-cut", `${el.scrollTop}px`);
             // Спершу всі читання (scrollTop/Left, clientWidth), потім запис — без примусового layout
             const st = el.scrollTop, sl = el.scrollLeft, cwid = el.clientWidth;
             if (timeColRef.current)
@@ -3318,6 +3320,9 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                 style={{
                   width:COL_W, height:gridHeight,
                   position:"relative", padding:"0 4px",
+                  // Частина колонки, що прокрутилась під заголовки днів, не малюється — у проміжках видно панель, а не сітку
+                  maskImage:"linear-gradient(to bottom, transparent var(--hdr-cut, 0px), #000 var(--hdr-cut, 0px))",
+                  WebkitMaskImage:"linear-gradient(to bottom, transparent var(--hdr-cut, 0px), #000 var(--hdr-cut, 0px))",
                   background: isLight ? `linear-gradient(135deg,${SURF_LO},${BG_DEEP})` : `linear-gradient(135deg,color-mix(in srgb,${SURF_HI} 50%,transparent),color-mix(in srgb,${SURF_LO} 50%,transparent))`,
                   borderRadius:14, boxShadow:SHADOW_IN, cursor:"cell",
                   userSelect:"none", WebkitUserSelect:"none", WebkitTouchCallout:"none",
