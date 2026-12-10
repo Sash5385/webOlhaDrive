@@ -387,7 +387,7 @@ export default function SettingsView({ settings, setSettings }) {
   const { BG_DEEP, SURF_HI, SURFACE, SURF_LO, BORDER, TEXT, DIM, FAINT, ACCENT, ACC_HI, GREEN, BLUE, PURPLE, GOLD, RED, TEAL, SO, SI } = useContext(ThemeContext);
   const lang = useContext(LangContext);
   const t = createT(lang);
-  const isKava = settings?.theme === "light";
+  const isKava = (settings?.theme ?? "light") === "light";
 
   const scrollThumb = isKava ? `rgba(92,42,26,0.2)` : `rgba(255,255,255,0.08)`;
   const css = `
@@ -733,10 +733,18 @@ select{color-scheme:${isKava?"light":"dark"}}
           <Row compact color={svColor(settings.lockPastBookings)} label="Блокувати минулі записи" hint="Заборонити редагувати, переносити й скасовувати записи, що вже минули — вони підсвічуються тьмяніше">
             <Toggle color={svColor(settings.lockPastBookings)} on={!!settings.lockPastBookings} onChange={v=>upd("lockPastBookings",v)}/>
           </Row>
-          <Row compact last color={svColor(settings.uiFog !== false)} label="Стиль «Туман»" hint="Скляний фон і картки в усьому застосунку (лише темна тема). Вимкніть, щоб повернути попередній вигляд">
+          <Row compact last color={svColor(settings.uiFog !== false)} label="Стиль «Туман»" hint={(settings.theme ?? "light") === "light" ? "Працює лише з темною темою — зараз увімкнена «Кава»" : "Скляний фон і картки в усьому застосунку (лише темна тема). Вимкніть, щоб повернути попередній вигляд"}>
             <Toggle color={svColor(settings.uiFog !== false)} on={settings.uiFog !== false} onChange={v=>upd("uiFog",v)}/>
           </Row>
           <div style={{marginTop:4}}>
+            {/* Тема: «Кава» (світла, за замовчуванням) або темна; «Туман» діє лише з темною */}
+            <RowBlock color={BLUE} label="Тема" hint="«Кава» — світла, «Темна» — темна (з неї працює «Туман»)">
+              <div style={{display:"flex",gap:6}}>
+                {[{k:"light",l:"Кава"},{k:"dark",l:"Темна"}].map(th=>(
+                  <Chip equal key={th.k} label={th.l} active={(settings.theme ?? "light")===th.k} onClick={()=>upd("theme",th.k)}/>
+                ))}
+              </div>
+            </RowBlock>
             <RowBlock color={BLUE} label="Розмір інтерфейсу" hint="Усі розділи, крім розкладу">
               <div style={{display:"flex",gap:6}}>
                 {UI_SCALES.map(sc=>(
