@@ -210,6 +210,22 @@ ${FOG ? `/* «Туман»: скляні кольорові картки зам�
 ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
 ::-webkit-scrollbar-track { background: transparent; }
 .schedule-scroll::-webkit-scrollbar { display: none; }
+/* Плавний скрол розкладу: сітку під заголовками днів обрізає сам браузер (анімація від скролу
+   на компоновщику) замість маски, яку JS перемальовував на кожен кадр. Див. SCROLL_CLIP. */
+@supports (animation-timeline: scroll()) {
+  .schedule-scroll { scroll-timeline: --sched-y block; }
+  .hdr-clip, .hdr-clip-in {
+    animation: hdr-clip-down linear both;
+    animation-duration: 1ms; animation-duration: auto;
+    animation-timeline: --sched-y;
+    animation-range: 0px 50000px;
+  }
+  /* .hdr-clip-box не дає зсунутій обгортці збільшувати висоту прокрутки */
+  .hdr-clip-box, .hdr-clip { overflow: clip; }
+  .hdr-clip-in { animation-name: hdr-clip-up; }
+}
+@keyframes hdr-clip-down { from { transform: translateY(0); } to { transform: translateY(50000px); } }
+@keyframes hdr-clip-up { from { transform: translateY(0); } to { transform: translateY(-50000px); } }
 input[type="range"] { accent-color: ${ACCENT}; }
 .tabular { font-variant-numeric: tabular-nums; }
 .drum-scroll::-webkit-scrollbar { display: none; }
@@ -963,6 +979,11 @@ function LessonRatePanel({ b, cx, cy, title, onSave, onClose }) {
       </div>
     </div>, document.body);
 }
+
+// Плавний скрол: обрізання сітки під заголовками днів робить браузер на компоновщику
+// (scroll-driven animation на .hdr-clip/.hdr-clip-in, CSS у makeGlobalCSS), без JS
+// на кожен кадр. Де не підтримується — стара маска через --hdr-cut.
+const SCROLL_CLIP = typeof CSS !== "undefined" && !!CSS.supports && CSS.supports("animation-timeline", "scroll()");
 
 function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBookings, activeDragIds, navTo, slotExistsRef, openSlotsRef, jumpTarget, setJumpTarget, onViewStudent, newBookingReq, onNewBookingHandled }) {
   const { BG, BG_DEEP, SURFACE, SURF_HI, SURF_LO, BORDER, TEXT, DIM, FAINT, BLUE, GREEN, GOLD, RED, SO, STRIPE_A, STRIPE_B, FOG } = useContext(ThemeContext);
@@ -3098,7 +3119,8 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
           onScroll={e=>{
             const el = e.currentTarget;
             // Скільки сітки зараз під заголовками днів — стільки зверху й не малюємо (маска колонок)
-            el.style.setProperty("--hdr-cut", `${el.scrollTop}px`);
+            // (лише без SCROLL_CLIP: змінна успадковується всією сіткою — перерахунок стилів на кожен кадр)
+            if (!SCROLL_CLIP) el.style.setProperty("--hdr-cut", `${el.scrollTop}px`);
             // Спершу всі читання (scrollTop/Left, clientWidth), потім запис — без примусового layout
             const st = el.scrollTop, sl = el.scrollLeft, cwid = el.clientWidth;
             if (timeColRef.current)
@@ -3244,6 +3266,9 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
               </div>
 
               {/* SLOT CONTENT */}
+              {/* Обгортки для SCROLL_CLIP: .hdr-clip-box — межі колонки (як у маски), .hdr-clip їде вниз
+                  разом зі скролом і обрізає верх, .hdr-clip-in повертає вміст на місце (сума зсувів = 0) */}
+              <div className={SCROLL_CLIP ? "hdr-clip-box" : undefined} style={{width:COL_W, height:gridHeight, flexShrink:0}}><div className={SCROLL_CLIP ? "hdr-clip" : undefined}><div className={SCROLL_CLIP ? "hdr-clip-in" : undefined}>
               <div
                 onClick={e=>{
                   // Фолбек для touch: якщо pointerdown/up не дійшли (жест браузера), вставляємо копію по click
@@ -3322,8 +3347,11 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                   width:COL_W, height:gridHeight,
                   position:"relative", padding:"0 4px",
                   // Частина колонки, що прокрутилась під заголовки днів, не малюється — у проміжках видно панель, а не сітку
-                  maskImage:"linear-gradient(to bottom, transparent var(--hdr-cut, 0px), #000 var(--hdr-cut, 0px))",
-                  WebkitMaskImage:"linear-gradient(to bottom, transparent var(--hdr-cut, 0px), #000 var(--hdr-cut, 0px))",
+                  // (лише там, де браузер не вміє SCROLL_CLIP — інакше обрізає обгортка .hdr-clip)
+                  ...(SCROLL_CLIP ? {} : {
+                    maskImage:"linear-gradient(to bottom, transparent var(--hdr-cut, 0px), #000 var(--hdr-cut, 0px))",
+                    WebkitMaskImage:"linear-gradient(to bottom, transparent var(--hdr-cut, 0px), #000 var(--hdr-cut, 0px))",
+                  }),
                   background: isLight ? `linear-gradient(135deg,${SURF_LO},${BG_DEEP})` : `linear-gradient(135deg,color-mix(in srgb,${SURF_HI} 50%,transparent),color-mix(in srgb,${SURF_LO} 50%,transparent))`,
                   borderRadius:RAD.md, boxShadow:SHADOW_IN, cursor:"cell",
                   userSelect:"none", WebkitUserSelect:"none", WebkitTouchCallout:"none",
@@ -4137,7 +4165,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                   </div>
                 );
               })}
-              </div>
+              </div></div></div></div>
 
               {/* Daily income sum — sticky bottom, moves with column natively (no scroll lag) */}
               {(() => {
