@@ -1303,6 +1303,12 @@ const pendingDeletesRef = React.useRef(new Set());
   const fogOn = settings.uiFog !== false && settings.theme !== "light";
   const theme = fogOn ? FOG_STYLE.theme : getTheme(settings.theme);
   const css = makeCSS(theme);
+  // Колір системних панелей (theme-color) — під низ фону поточної теми, замість майже чорного
+  const sysBarColor = settings.theme === "light" ? "#cbaf8d" : fogOn ? "#151926" : "#131a1a";
+  useEffect(() => {
+    const m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute("content", sysBarColor);
+  }, [sysBarColor]);
 
   if (adminUser === undefined) return null;
   if (adminUser === null) return <LoginScreen/>;
