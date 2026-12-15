@@ -27,7 +27,7 @@ const resyncDurSlots = async (dateStr, startMin, oldDur, newDur, keepRanges = []
   await blockSlotRange(dateStr, startMin, newDur, { bookingStart: true });
 };
 
-import { ACCENT, GREEN, GOLD, ThemeContext } from "../theme.js";
+import { ACCENT, GREEN, GOLD, ThemeContext, neu } from "../theme.js";
 import { useFX, useBackClose } from "../ui.jsx";
 import BookingModal from "./BookingModal.jsx";
 import SlotOptionsSheet from "./SlotOptionsSheet.jsx";
@@ -986,7 +986,7 @@ function LessonRatePanel({ b, cx, cy, title, onSave, onClose }) {
 const SCROLL_CLIP = typeof CSS !== "undefined" && !!CSS.supports && CSS.supports("animation-timeline", "scroll()");
 
 function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBookings, activeDragIds, navTo, slotExistsRef, openSlotsRef, jumpTarget, setJumpTarget, onViewStudent, newBookingReq, onNewBookingHandled }) {
-  const { BG, BG_DEEP, SURFACE, SURF_HI, SURF_LO, BORDER, TEXT, DIM, FAINT, BLUE, GREEN, GOLD, RED, SO, STRIPE_A, STRIPE_B, FOG } = useContext(ThemeContext);
+  const { BG, BG_DEEP, SURFACE, SURF_HI, SURF_LO, BORDER, TEXT, DIM, FAINT, BLUE, GREEN, GOLD, RED, SO, STRIPE_A, STRIPE_B, FOG, GLOW, SHADE } = useContext(ThemeContext);
   const isLight = !FOG && BG !== "#1c1d21";
   const { glow, shade, ink } = useFX();
   const GRID_H  = isLight ? "rgba(0,0,0,0.09)"   : "rgba(255,255,255,0.07)";
@@ -3088,7 +3088,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
               const slotsOn = hasAnyGeneratedSlots();
               const c = slotsOn ? RED : GREEN;
               return (
-                <button
+                <button className="neu-host"
                   onClick={()=>{
                     if (keyLockRef.current) return;
                     keyLockRef.current = true;
@@ -3107,8 +3107,8 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                     width:48, height:32, borderRadius:RAD.sm, display:"flex", alignItems:"center", justifyContent:"center",
                     background:`linear-gradient(135deg,color-mix(in srgb,${c} 42%,${BG_DEEP}) 0%,${BG_DEEP} 100%)`,
                     border:`1px solid color-mix(in srgb,${c} 35%,transparent)`,
-                    transition:"background .15s",
-                  }}>
+                    transition:"background .15s", ...neu({GLOW,SHADE}),
+                  }} className="neu">
                     {isGeneratingAll
                       ? <div style={{width:14,height:14,borderRadius:"50%",border:`2px solid color-mix(in srgb,${c} 30%,transparent)`,borderTopColor:c,animation:"spin .7s linear infinite"}}/>
                       : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -3178,8 +3178,8 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
               border: scheduleLocked
                 ? `1px solid color-mix(in srgb,${RED} 40%,transparent)`
                 : `1px solid color-mix(in srgb,${GREEN} 35%,transparent)`,
-              transition:"background .15s",
-            }}>
+              transition:"background .15s", ...neu({GLOW,SHADE}),
+            }} className="neu">
               {scheduleLocked ? (
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
                   style={{filter:"drop-shadow(0 0 4px rgba(239,68,68,0.6))"}}>
@@ -3348,7 +3348,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                 </div>
                 {!isPastDay && !isClosedDay && !isLoadingCol && (
                   <div style={{
-                    position:"absolute", top:2, right:2, width:14, height:14, borderRadius:"50%",
+                    position:"absolute", top:4, right:4, width:14, height:14, borderRadius:"50%",
                     background: isOpenCol ? `linear-gradient(155deg,#a6e888,${GREEN})` : `linear-gradient(145deg,${SURF_HI},${SURFACE})`,
                     boxShadow:"0 1px 3px rgba(0,0,0,0.5)",
                     display:"flex", alignItems:"center", justifyContent:"center",
@@ -3365,7 +3365,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                 )}
                 {dayNotes[dateStrCol] && (
                   <div className="note-icon-glow" style={{
-                    position:"absolute", top:2, left:2, width:14, height:14, borderRadius:"50%",
+                    position:"absolute", top:4, left:4, width:14, height:14, borderRadius:"50%",
                     background:`linear-gradient(155deg,#ffe28a,${GOLD})`,
                     boxShadow:"0 1px 3px rgba(0,0,0,0.5)",
                     display:"flex", alignItems:"center", justifyContent:"center",
@@ -4413,9 +4413,10 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
             display:"flex",
             alignItems:"center",
             justifyContent:"center",
-            boxShadow:"0 2px 10px rgba(0,0,0,0.3)",
+            ...neu({GLOW,SHADE}, "0 2px 10px rgba(0,0,0,0.3)"),
             touchAction:"none",
           }}
+          className="neu"
         >
           {todayDir==="left" && <svg width="14" height="14" viewBox="0 0 10 10"><path d="M7 1L3 5l4 4" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none"/></svg>}
           {todayDir==="right" && <svg width="14" height="14" viewBox="0 0 10 10"><path d="M3 1l4 4-4 4" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none"/></svg>}
@@ -4436,8 +4437,8 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
           background:`linear-gradient(135deg,color-mix(in srgb,${BLUE} 45%,${BG_DEEP}) 0%,${BG_DEEP} 100%)`,
           border:`1px solid color-mix(in srgb,${BLUE} 35%,transparent)`,
           display:"flex", alignItems:"center", justifyContent:"center",
-          transition:"background .15s", flexShrink:0,
-        }}>
+          transition:"background .15s", flexShrink:0, ...neu({GLOW,SHADE}),
+        }} className="neu">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>
       </button>
       </div>

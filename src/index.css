@@ -147,3 +147,7 @@ code {
   animation: spin .7s linear infinite;
   flex-shrink: 0;
 }
+
+/* Неоморфні кнопки (neu() у theme.js): при натисканні «втискаються» */
+.neu { transition: transform .12s, box-shadow .12s, background .15s; }
+.neu:active, .neu-host:active > .neu { transform: translateY(1px) scale(.97); box-shadow: var(--neu-in) !important; }

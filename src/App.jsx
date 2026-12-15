@@ -8,7 +8,7 @@ import { ref, onValue, update, remove, get } from "firebase/database";
 import { db, registerAdminFCM, onAdminForegroundMessage } from "./firebase";
 import { useAdminAuth, LoginScreen } from "./AdminAuth";
 import { setGlobalLang, createT } from "./lang";
-import { ThemeContext, getTheme } from "./theme.js";
+import { ThemeContext, getTheme, neu } from "./theme.js";
 import { SettingsGroupBar, SettingsGroupProvider } from "./settingsBar.jsx";
 import { FOG_STYLE } from "./uiStyles";
 import { useBackClose } from "./ui";
@@ -478,8 +478,8 @@ export function TopBar({ tab, settings, setSettings }) {
                 ...btnBase,
                 background:settings.autoHourHeight?`linear-gradient(165deg,#5b9bff,#2563eb)`:btnInactive,
                 color:settings.autoHourHeight?"#fff":btnInactiveColor,
-                boxShadow:settings.autoHourHeight?`0 3px 8px rgba(91,155,255,0.5)`:"none",
-              }}>
+                ...neu(theme, settings.autoHourHeight?`0 3px 8px rgba(91,155,255,0.5)`:null),
+              }} className="neu">
                 <span style={{fontSize:12,fontWeight:800}}>Авто</span>
                 <span style={{fontSize:8,fontWeight:600,opacity:0.8}}>годин</span>
               </button>
@@ -492,8 +492,8 @@ export function TopBar({ tab, settings, setSettings }) {
                     ...btnBase,
                     background:active?`linear-gradient(165deg,#5b9bff,#2563eb)`:btnInactive,
                     color:active?"#fff":btnInactiveColor,
-                    boxShadow:active?`0 3px 8px rgba(91,155,255,0.5)`:"none",
-                  }}>
+                    ...neu(theme, active?`0 3px 8px rgba(91,155,255,0.5)`:null),
+                  }} className="neu">
                     <span style={{fontSize:15,fontWeight:800}}>{n}</span>
                     <span style={{fontSize:8,fontWeight:600,opacity:0.8}}>годин</span>
                   </button>
@@ -513,8 +513,8 @@ export function TopBar({ tab, settings, setSettings }) {
                     ...btnBase,
                     background:active?`linear-gradient(165deg,${theme.GOLD},#e6a800)`:btnInactive,
                     color:active?"#1a1200":btnInactiveColor,
-                    boxShadow:active?`0 3px 8px ${theme.GOLD}55`:"none",
-                  }}>
+                    ...neu(theme, active?`0 3px 8px ${theme.GOLD}55`:null),
+                  }} className="neu">
                     <span style={{fontSize:15,fontWeight:800}}>{n}</span>
                     <span style={{fontSize:8,fontWeight:600,opacity:0.8}}>діб</span>
                   </button>
