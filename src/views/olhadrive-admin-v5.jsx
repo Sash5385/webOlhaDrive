@@ -2109,6 +2109,40 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
 
   // Listeners always attached — dragRef gives instant access without useEffect re-fire
   useEffect(() => {
+    // Автоскрол сітки, коли урок перетягують до краю (вгору/вниз/вліво/вправо).
+    // Після кроку скролу повторно викликаємо onMove з останньою позицією пальця,
+    // щоб урок "доїхав" за сіткою навіть без руху пальця.
+    let autoRaf = 0, autoLastT = 0, autoRemX = 0;
+    const autoPt = { x: 0, y: 0 };
+    const autoTick = (now) => {
+      autoRaf = 0;
+      if (!dragRef.current) { autoLastT = 0; autoRemX = 0; return; }
+      const dt = autoLastT ? Math.min(50, now - autoLastT) : 16;
+      autoLastT = now;
+      const g = gridRef.current;
+      if (g) {
+        const r = g.getBoundingClientRect();
+        const Z = 60, MAX = 14; // зона біля краю (px) і макс. швидкість (px/кадр)
+        const sp = (d) => Math.min(MAX, Math.max(1, Math.round(((Z - Math.max(0, d)) / Z) * MAX)));
+        const topEdge = r.top + HEADER_H, leftEdge = r.left + TIME_COL_W;
+        let dx = 0, dy = 0;
+        if (autoPt.y < topEdge + Z) dy = -sp(autoPt.y - topEdge);
+        else if (autoPt.y > r.bottom - Z) dy = sp(r.bottom - autoPt.y);
+        // Горизонталь: від 1 дня/с на межі зони до 4 днів/с біля самого краю (за часом, не за кадрами)
+        const right = Math.min(r.right, window.innerWidth);
+        const daysPerSec = (d) => 1 + 3 * Math.min(1, Math.max(0, (Z - d) / Z));
+        const dayPx = (calcRef.current.COL_W + 4) * dt / 1000;
+        if (autoPt.x < leftEdge + Z) dx = -dayPx * daysPerSec(autoPt.x - leftEdge);
+        else if (autoPt.x > right - Z) dx = dayPx * daysPerSec(right - autoPt.x);
+        if (dx) { autoRemX += dx; dx = Math.trunc(autoRemX); autoRemX -= dx; } else autoRemX = 0;
+        if (dx || dy) {
+          const bt = g.scrollTop, bl = g.scrollLeft;
+          g.scrollTop = bt + dy; g.scrollLeft = bl + dx;
+          if (g.scrollTop !== bt || g.scrollLeft !== bl) onMove({ clientX: autoPt.x, clientY: autoPt.y });
+        }
+      }
+      autoRaf = requestAnimationFrame(autoTick);
+    };
     const onMove = (e) => {
       if (swipeRef.current) {
         // Швидкість пальця (px/ms, згладжена) — щоб на pointerup "докрутити" сітку
@@ -2246,7 +2280,11 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
       const drag = dragRef.current;
       const { PX_PER_MIN, snapMin, workStart, workEnd, COL_W, dayOffset, N_DAYS } = calcRef.current;
       const snap = (m) => Math.round(m / snapMin) * snapMin;
-      const dy = e.clientY - drag.startClientY;
+      // Вертикальний зсув враховує скрол сітки з початку перетягування (автоскрол біля краю)
+      if (drag.sT == null) drag.sT = gridRef.current?.scrollTop ?? 0;
+      autoPt.x = e.clientX; autoPt.y = e.clientY;
+      if (!autoRaf) autoRaf = requestAnimationFrame(autoTick);
+      const dy = e.clientY - drag.startClientY + ((gridRef.current?.scrollTop ?? 0) - drag.sT);
       const dxRaw = e.clientX - drag.startClientX;
       const deltaMin = dy / PX_PER_MIN;
       const setBookingsFn = setBookingsRef.current || setBookings;
@@ -2464,6 +2502,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
       window.removeEventListener("pointercancel", onUp);
       window.removeEventListener("resize", onResize);
       clearTimeout(holdTimerRef.current);
+      if (autoRaf) cancelAnimationFrame(autoRaf);
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
