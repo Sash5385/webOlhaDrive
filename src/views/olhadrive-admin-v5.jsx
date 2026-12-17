@@ -2021,28 +2021,38 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
       x.status !== "cancelled" && x.type !== "vip-slot" && x.startMin != null && x.durMin &&
       (x.date || absDayToDateStr(x.day)) === dateStr && hit(x));
   };
-  // Створення копії: той самий шлях, що й новий запис адміна (bookings/{uid}/{id} + блокування слотів)
+  // Створення копії: той самий шлях, що й новий запис адміна (bookings/{uid}/{id} + блокування слотів).
+  // Об'єднана картка (кілька уроків підряд) копіюється цілою групою: кожен урок окремим записом
+  // з тією самою тривалістю, послугою і зсувом від початку картки.
   const pasteCopy = (src, dateStr, startMin) => {
     if (!src || !src.userId || !dateStr || startMin == null || !src.durMin) return false;
     const { workStart, workEnd } = calcRef.current;
-    const durMin = src.durMin;
+    const durMin = src.durMin; // для об'єднаної картки — сумарна тривалість
+    const ids = src._mergedIds?.length ? [src.id, ...src._mergedIds] : null;
+    const segs = ids ? ids.map(id => (bookingsRef.current || []).find(x => x.id === id)).filter(Boolean) : [src];
+    if (ids && segs.length !== ids.length) { showCopyToast("Не вдалося скопіювати"); return false; }
+    const base = Math.min(...segs.map(x => x.startMin));
     if (startMin < workStart * 60 || startMin + durMin > workEnd * 60) { showCopyToast("Поза робочим часом"); return false; }
     if (copyIsBusy(dateStr, startMin, durMin)) { navigator.vibrate?.([20, 30, 20]); showCopyToast("Час зайнятий"); return false; }
-    const id = `b-${Date.now()}`;
-    const fbData = {
-      id, date: dateStr, time: fmtTime(startMin),
-      startMin, durMin, durationHours: durMin / 60,
-      studentName: src.name, name: src.name, phone: src.phone || "",
-      ...(src.serviceId && { serviceId: src.serviceId }),
-      serviceType: src.type, type: src.type,
-      status: "confirmed", hours: 0,
-      createdAt: Date.now(), createdBy: "admin",
-    };
-    guardAction("копія запису", update(ref(db, `bookings/${src.userId}/${id}`), fbData)).catch(dbFail("admin-v5:2339"));
-    blockSlotRange(dateStr, startMin, durMin, { bookingStart: true }).catch(dbFail("admin-v5:2340"));
-    copyRecentRef.current.push({ dateStr, startMin, durMin, t: Date.now() });
+    const now = Date.now();
+    segs.forEach((seg, i) => {
+      const id = segs.length > 1 ? `b-${now}-${i}` : `b-${now}`;
+      const sMin = startMin + (seg.startMin - base), dMin = seg.durMin;
+      const fbData = {
+        id, date: dateStr, time: fmtTime(sMin),
+        startMin: sMin, durMin: dMin, durationHours: dMin / 60,
+        studentName: src.name, name: src.name, phone: src.phone || "",
+        ...(seg.serviceId && { serviceId: seg.serviceId }),
+        serviceType: seg.type, type: seg.type,
+        status: "confirmed", hours: 0,
+        createdAt: now, createdBy: "admin",
+      };
+      guardAction("копія запису", update(ref(db, `bookings/${src.userId}/${id}`), fbData)).catch(dbFail("admin-v5:2339"));
+      blockSlotRange(dateStr, sMin, dMin, { bookingStart: true }).catch(dbFail("admin-v5:2340"));
+    });
+    copyRecentRef.current.push({ dateStr, startMin, durMin, t: now });
     navigator.vibrate?.(40);
-    copyPastedAtRef.current = Date.now();
+    copyPastedAtRef.current = now;
     return true;
   };
   // Цільовий день/час за позицією пальця — та сама математика, що й у drag запису
@@ -4287,7 +4297,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                     </div>
 
                     {/* ── Значок копіювання: тап = режим вставки, затиснути й тягнути = «привид» копії ── */}
-                    {quickCancelId===b.id && !isBlock && !isVipSlot && !isPersonal && b.userId && !b._mergedIds && (
+                    {quickCancelId===b.id && !isBlock && !isVipSlot && !isPersonal && b.userId && (
                       <div
                         onPointerDown={e=>{
                           e.stopPropagation();
@@ -4312,7 +4322,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
 
                     {/* ── Нижні кружки-віяла: праве 💬 (зв'язок), ліве ⭐ (урок) ──
                         Також для об'єднаних карток (кілька уроків підряд) і учнів без акаунта, якщо є телефон;
-                        дії стосуються першого уроку картки. Копіювання (📋) — як і раніше, лише для одиночного уроку. */}
+                        дії стосуються першого уроку картки. Копіювання (📋) — теж, цілою групою. */}
                     {quickCancelId===b.id && !isBlock && !isVipSlot && !isPersonal && (b.userId || phoneDigits(b.phone)) && [
                       { side:"r", pos:{ bottom:-11, right:-11 }, bg:"linear-gradient(145deg,#4ade80,#15803d)", sh:"#15803d99", icon:"💬" },
                       { side:"l", pos:{ bottom:-11, left:-11 },  bg:"linear-gradient(145deg,#fbbf24,#b45309)", sh:"#b4530999", icon:"⭐" },

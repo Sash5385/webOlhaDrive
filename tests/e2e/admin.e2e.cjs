@@ -138,6 +138,26 @@ const scenarios = {
     await noErrors(errs, p); await p.close()
   },
 
+  async 'копіювання об\'єднаної картки (кілька уроків підряд)'(browser) {
+    await L.seed(); const d = L.dayPlus(1), d2 = L.dayPlus(2)
+    await L.seedBooking(d, '10:00', 'bk-a'); await L.seedBooking(d, '11:00', 'bk-b'); const errs = []
+    const p = await newPage(browser, errs)
+    await login(p)
+    const bb = await p.locator('.slot-base', { hasText: 'Петро' }).first().boundingBox()
+    // утримання — з'являються кнопки дій, 📋 у лівому верхньому куті картки
+    await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.mouse.down(); await p.waitForTimeout(900); await p.mouse.up(); await p.waitForTimeout(300)
+    const col2 = await p.getByTestId(`col-${d2}`).first().boundingBox()
+    const cx = bb.x + 4, cy = bb.y + 4, tx = col2.x + col2.width / 2
+    await p.mouse.move(cx, cy); await p.mouse.down()
+    for (let i = 1; i <= 12; i++) { await p.mouse.move(cx + (tx - cx) * i / 12, cy); await p.waitForTimeout(30) }
+    await p.mouse.up()
+    const all = await L.waitDb(`bookings/${L.STUDENT}`, v => v && Object.values(v).filter(x => x.date === d2).length >= 2)
+    const copies = Object.values(all || {}).filter(x => x.date === d2).sort((a, b) => a.startMin - b.startMin)
+    check(copies.length === 2, `скопійовано обидва уроки на ${d2} (${copies.length})`)
+    check(copies[0]?.time === '10:00' && copies[1]?.time === '11:00', 'час копій 10:00 і 11:00: ' + copies.map(x => x.time).join(','))
+    await noErrors(errs, p); await p.close()
+  },
+
   async 'підтвердження присутності: ✅ у розкладі і «Нагадати»'(browser) {
     await L.seed(); const d = L.dayPlus(1); const errs = []
     await L.seedBooking(d, '10:00', 'bk-ok'); await L.put(`bookings/${L.STUDENT}/bk-ok/studentConfirmed`, true)
