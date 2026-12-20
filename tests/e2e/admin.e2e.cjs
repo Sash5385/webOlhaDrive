@@ -159,10 +159,35 @@ const scenarios = {
     const after = await sl()
     console.log(`    scrollLeft ${before} → ${after}`)
     check(after > before + 30, 'з копією біля правого краю сітка прокручується вправо')
+    // Назад до лівого краю: сітка повертається, але не далі за сьогодні (раніше відлітала в минуле)
+    for (let i = 1; i <= 15; i++) { await p.mouse.move(vw - 15 - (vw - 15 - 70) * i / 15, y + 40); await p.waitForTimeout(30) }
+    await p.waitForTimeout(3000)
+    const back = await sl()
+    console.log(`    назад: scrollLeft → ${back}`)
+    check(back < after && back >= before - 2, 'назад автоскрол зупиняється на сьогодні, а не летить у минуле')
+    for (let i = 1; i <= 15; i++) { await p.mouse.move(70 + (vw - 15 - 70) * i / 15, y + 40); await p.waitForTimeout(30) }
+    await p.waitForTimeout(1500)
     await p.mouse.up()
     const all = await L.waitDb(`bookings/${L.STUDENT}`, v => v && Object.values(v).some(x => x.date > d && x.status !== 'cancelled'))
     const far = Object.values(all || {}).filter(x => x.date > d && x.status !== 'cancelled')
     check(far.length === 1, `копію вставлено на дальший день (${far.map(b => b.date + ' ' + b.time).join(', ') || 'немає'})`)
+    await noErrors(errs, p); await p.close()
+  },
+
+  async 'кнопка «Сьогодні» повертає з першого натискання'(browser) {
+    await L.seed(); const errs = []
+    const p = await newPage(browser, errs)
+    await login(p)
+    const g = 'const g = [...document.querySelectorAll("div")].find(e => e.scrollWidth > e.clientWidth + 20 && getComputedStyle(e).overflowX !== "hidden" && getComputedStyle(e).overflowX !== "visible");'
+    const sl = () => p.evaluate(`(() => { ${g} return g ? Math.round(g.scrollLeft) : -1 })()`)
+    const today = await sl()
+    await p.evaluate(`(() => { ${g} g.scrollLeft += 4000 })()`)
+    await p.waitForTimeout(500)
+    await p.locator('button[title="Сьогодні"]').click()
+    await p.waitForTimeout(900)
+    const now = await sl()
+    console.log(`    ${today} → +4000 → ${now}`)
+    check(Math.abs(now - today) <= 2, 'одне натискання «Сьогодні» повертає на сьогодні')
     await noErrors(errs, p); await p.close()
   },
 

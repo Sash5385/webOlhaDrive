@@ -1677,6 +1677,37 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
   }, [settings.daysShown]);
 
   useLayoutEffect(() => { computeVRange(); }, []);
+
+  // Кнопка «Сьогодні». Раніше — scrollTo({behavior:"smooth"}): на телефоні його гасила
+  // інерція попереднього свайпу (нативна або наша JS-інерція по картках), і кнопка
+  // спрацьовувала не з першого разу; здалеку плавний скрол ще й тягнувся через десятки днів.
+  // Тепер: зупиняємо інерцію, з далекої відстані стрибаємо майже до сьогодні,
+  // останні дні доїжджаємо власною анімацією (scrollLeft на кожен кадр).
+  const todayAnimRef = useRef(0);
+  const scrollToToday = () => {
+    const el = gridRef.current;
+    const cw = calcRef.current.COL_W;
+    if (!el || !cw) return;
+    if (momentumRef.current) { cancelAnimationFrame(momentumRef.current); momentumRef.current = null; }
+    if (todayAnimRef.current) cancelAnimationFrame(todayAnimRef.current);
+    pendingScrollRef.current = null;
+    swipeRef.current = null;
+    const target = PAST_DAYS * (cw + 4);
+    // overflow:hidden на кадр — єдиний надійний спосіб зупинити нативну інерцію в iOS Safari
+    el.style.overflowX = "hidden";
+    todayAnimRef.current = requestAnimationFrame(() => {
+      el.style.overflowX = "auto";
+      const near = 3 * (cw + 4);
+      if (Math.abs(el.scrollLeft - target) > near) el.scrollLeft = target + Math.sign(el.scrollLeft - target) * near;
+      const from = el.scrollLeft, t0 = performance.now(), DUR = 260;
+      const step = (t) => {
+        const k = Math.min(1, (t - t0) / DUR);
+        el.scrollLeft = from + (target - from) * (1 - Math.pow(1 - k, 3));
+        todayAnimRef.current = k < 1 ? requestAnimationFrame(step) : 0;
+      };
+      todayAnimRef.current = requestAnimationFrame(step);
+    });
+  };
   const [bubbleData, setBubbleData] = useState(null);
   const [addSlotPos, setAddSlotPos] = useState(null); // { dateStr, startMin, clientX, clientY }
   const [formData, setFormData] = useState(null);
@@ -2165,6 +2196,13 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
         if (autoPt.x < leftEdge + Z && movedX < -20) dx = -dayPx * daysPerSec(autoPt.x - leftEdge);
         else if (autoPt.x > right - Z && movedX > 20) dx = dayPx * daysPerSec(right - autoPt.x);
         if (dx) { autoRemX += dx; dx = Math.trunc(autoRemX); autoRemX -= dx; } else autoRemX = 0;
+        // Назад — не далі за сьогодні: у минулі дні запис/копію не покласти, а сітка
+        // відлітала на дні й місяці назад, і «привид» зникав з екрана
+        if (dx < 0) {
+          const minLeft = -calcRef.current.dayOffset * (calcRef.current.COL_W + 4);
+          dx = Math.min(0, Math.max(dx, minLeft - g.scrollLeft));
+          if (!dx) autoRemX = 0;
+        }
         if (dx || dy) {
           const bt = g.scrollTop, bl = g.scrollLeft;
           g.scrollTop = bt + dy; g.scrollLeft = bl + dx;
@@ -3296,6 +3334,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
           ref={gridRef}
           onPointerDownCapture={e=>{
             if (momentumRef.current) { cancelAnimationFrame(momentumRef.current); momentumRef.current = null; }
+            if (todayAnimRef.current) { cancelAnimationFrame(todayAnimRef.current); todayAnimRef.current = 0; }
             swipeRef.current={startX:e.clientX,startY:e.clientY,endX:e.clientX,endY:e.clientY,startTime:Date.now()};
           }}
           onTouchStart={onTouchStart}
@@ -4468,11 +4507,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
       {/* TODAY BUTTON */}
       {todayDir && (
         <button
-          onClick={()=>{
-            const el = gridRef.current;
-            const cw = calcRef.current.COL_W;
-            if (el && cw) el.scrollTo({ left: PAST_DAYS * (cw + 4), behavior:"smooth" });
-          }}
+          onClick={scrollToToday}
           title="Сьогодні"
           style={{
             position:"absolute",
