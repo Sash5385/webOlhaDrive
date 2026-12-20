@@ -53,6 +53,68 @@ function AttendanceRow({ booking, bookings = [] }) {
 }
 
 
+// «Запізнююсь» — інструктор одним натиском пише учню в чат «Запізнююсь на N хв».
+// Пуш учню шле наявна функція onInstructorMessage (chats/{uid}, from:"admin").
+// Показується лише для учня з акаунтом і уроку сьогодні, що ще не закінчився.
+const LATE_MINUTES = [5, 10, 15, 20];
+// Запис повідомлення в чат учня (поза рендером — тут можна Date.now)
+async function sendLateMessage(uid, min, hhmm) {
+  const text = `⏱ Запізнююсь на ${min} хв на урок о ${hhmm}. Вибачте!`;
+  const ts = Date.now();
+  const time = new Date(ts).toLocaleTimeString("uk", { hour: "2-digit", minute: "2-digit" });
+  await fbPush(ref(db, `chats/${uid}`), { from: "admin", text, time, ts, lateMin: min });
+  await update(ref(db, `chatMeta/${uid}`), { unreadForStudent: increment(1), lastMsg: text, lastTs: ts });
+}
+// key={booking.id} у місці виклику — стан скидається при відкритті іншого запису
+function LateNotifyRow({ booking }) {
+  const { TEXT, DIM, GLOW, GREEN, GOLD } = useContext(ThemeContext);
+  const [sentMin, setSentMin] = useState(null);
+  const [sending, setSending] = useState(false);
+  const [nowMs] = useState(() => Date.now());
+  if (!booking?.userId) return null;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+  const dateStr = booking.date || (typeof booking.day === "number" ? (() => {
+    const d = new Date(today); d.setDate(d.getDate() + booking.day);
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  })() : null);
+  if (dateStr !== todayStr) return null;
+  const endMs = today.getTime() + ((booking.startMin || 0) + (booking.durMin || 60)) * 60000;
+  if (endMs <= nowMs) return null;
+  const hh = String(Math.floor((booking.startMin || 0) / 60)).padStart(2, "0");
+  const mm = String((booking.startMin || 0) % 60).padStart(2, "0");
+  const send = async (min) => {
+    if (sending) return;
+    setSending(true);
+    try {
+      await sendLateMessage(booking.userId, min, `${hh}:${mm}`);
+      setSentMin(min);
+    } catch (e) {
+      dbFail("modals:late")(e);
+    } finally {
+      setSending(false);
+    }
+  };
+  return (
+    <div data-testid="late-row" style={{ padding: "8px 10px 0" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+        <span style={{ fontSize: 12, fontWeight: 800, color: TEXT, marginRight: 2 }}>⏱ Запізнююсь</span>
+        {LATE_MINUTES.map(min => (
+          <button key={min} data-testid={`late-${min}`} disabled={sending} onClick={() => send(min)} style={{
+            padding: "7px 11px", borderRadius: RAD.sm, border: "none", cursor: sending ? "default" : "pointer",
+            fontFamily: "inherit", fontSize: 12, fontWeight: 800,
+            background: sentMin === min ? `${GREEN}2e` : `rgba(${GLOW},0.1)`,
+            color: sentMin === min ? GREEN : GOLD,
+          }}>{min} хв</button>
+        ))}
+      </div>
+      {sentMin != null && (
+        <div style={{ fontSize: 11, color: DIM, marginTop: 5 }}>Учню надіслано: запізнююсь на {sentMin} хв</div>
+      )}
+    </div>
+  );
+}
+
 export default function BookingModal({ booking, onClose, onAction, settings, bookings, onViewStudent, mergeInfo, autoTag }) {
   useBackClose(!!booking, onClose); // «Назад» закриває вікно
   const { BG_DEEP, TEXT, DIM, FAINT, GREEN, BLUE, GOLD, RED } = useContext(ThemeContext);
@@ -357,6 +419,8 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
           </div>
 
           {/* Ціна/час — синя колірна картка (редагувати + дата/час/ціна разом) */}
+          {!isPastLocked && <LateNotifyRow key={booking.id} booking={booking}/>}
+
           <AttendanceRow booking={booking} bookings={bookings}/>
 
           {booking.studentNote && (

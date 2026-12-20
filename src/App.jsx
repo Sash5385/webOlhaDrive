@@ -899,6 +899,9 @@ export default function App() {
         slotFreedPushEnabled: settings.slotFreedPushEnabled ?? true,
         lockPastBookings: settings.lockPastBookings ?? false,
         uiFog:           settings.uiFog           ?? true,
+        // Відгук у Google: посилання інструктора і після скількох проведених уроків показувати учню
+        googleReviewUrl:   settings.googleReviewUrl   ?? "",
+        googleReviewAfter: settings.googleReviewAfter ?? 5,
       }).catch(dbFail("App:843"));
     }, 800);
   }, [settings, adminUser, settingsLoaded]);

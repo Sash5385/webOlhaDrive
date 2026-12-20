@@ -2,6 +2,8 @@ import { RAD } from "../radius.js";
 import { useState, useRef, useEffect, useLayoutEffect, useMemo, useContext } from "react";
 import { createPortal } from "react-dom";
 import { ref, update, get, onValue, off, remove, push as fbPush } from "firebase/database";
+import { useWeekWeather } from "../weather.js";
+import { WeatherIcon } from "../weatherIcon.jsx";
 import { db } from "../firebase";
 import { blockRangeUpdates, restoreRangeUpdates } from "../slotRules";
 
@@ -945,11 +947,52 @@ function ActionFan({ side, cx, cy, items, onClose }) {
       })}
     </div>, document.body);
 }
+// Голосова нотатка: розпізнавання мови браузера (Web Speech API, українська).
+// Немає підтримки (напр. Firefox) — кнопка мікрофона не показується.
+const SpeechRec = typeof window !== "undefined" ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
+function useDictation(onText) {
+  const recRef = useRef(null);
+  const cbRef = useRef(onText);
+  cbRef.current = onText;
+  const [listening, setListening] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => () => { try { recRef.current?.abort(); } catch { /* вже зупинено */ } }, []);
+  const toggle = () => {
+    if (!SpeechRec) return;
+    if (listening) { try { recRef.current?.stop(); } catch { /* вже зупинено */ } return; }
+    setError("");
+    const rec = new SpeechRec();
+    rec.lang = "uk-UA";
+    rec.continuous = true;
+    rec.interimResults = false;
+    rec.onresult = (e) => {
+      let text = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        if (e.results[i].isFinal) text += e.results[i][0].transcript;
+      }
+      text = text.trim();
+      if (text) cbRef.current(text);
+    };
+    rec.onerror = (e) => {
+      setError(e?.error === "not-allowed" || e?.error === "service-not-allowed"
+        ? "Немає доступу до мікрофона" : e?.error === "no-speech" ? "Не почув, спробуйте ще" : "Не вдалося розпізнати");
+    };
+    rec.onend = () => setListening(false);
+    recRef.current = rec;
+    try { rec.start(); setListening(true); } catch { setListening(false); }
+  };
+  return { supported: !!SpeechRec, listening, error, toggle };
+}
+
 // Міні-панель «Оцінка уроку»: 5 зірок + коментар. Нотатку можна зберегти й без зірок.
 function LessonRatePanel({ b, cx, cy, title, onSave, onClose }) {
   useBackClose(true, onClose); // «Назад» закриває вікно
   const [stars, setStars] = useState(Number(b.lessonRating) || 0);
   const [note, setNote] = useState(b.lessonNote || "");
+  const dict = useDictation(text => setNote(n => {
+    const joined = n.trim() ? `${n.trim()} ${text}` : text.charAt(0).toUpperCase() + text.slice(1);
+    return joined.slice(0, 500);
+  }));
   const vw = window.innerWidth, vh = window.innerHeight;
   const w = Math.min(300, vw - 16);
   const left = Math.max(8, Math.min(vw - w - 8, cx - w / 2));
@@ -971,11 +1014,33 @@ function LessonRatePanel({ b, cx, cy, title, onSave, onClose }) {
             }}>★</button>
           ))}
         </div>
-        <textarea value={note} maxLength={500} rows={3} onChange={e => setNote(e.target.value)}
-          placeholder={"Коментар до уроку"} style={{
-            width:"100%", boxSizing:"border-box", resize:"none", borderRadius:RAD.sm, padding:8, fontSize:16,
-            background:"rgba(0,0,0,0.35)", color:"#fff", border:"1px solid rgba(255,255,255,0.14)", fontFamily:"inherit", outline:"none",
-          }}/>
+        <div style={{ position:"relative" }}>
+          <textarea value={note} maxLength={500} rows={3} onChange={e => setNote(e.target.value)}
+            placeholder={dict.listening ? "Говоріть…" : "Коментар до уроку"} style={{
+              width:"100%", boxSizing:"border-box", resize:"none", borderRadius:RAD.sm, padding:8, fontSize:16,
+              paddingRight: dict.supported ? 46 : 8,
+              background:"rgba(0,0,0,0.35)", color:"#fff", border:`1px solid ${dict.listening ? "rgba(239,68,68,0.7)" : "rgba(255,255,255,0.14)"}`, fontFamily:"inherit", outline:"none",
+            }}/>
+          {dict.supported && (
+            <button data-testid="dictate-note" onClick={dict.toggle} aria-label={dict.listening ? "Зупинити диктування" : "Надиктувати"}
+              style={{
+                position:"absolute", right:6, top:6, width:34, height:34, borderRadius:"50%", border:"none", cursor:"pointer",
+                display:"flex", alignItems:"center", justifyContent:"center",
+                background: dict.listening ? "linear-gradient(145deg,#f87171,#dc2626)" : "rgba(255,255,255,0.12)",
+                color:"#fff", boxShadow: dict.listening ? "0 0 0 4px rgba(239,68,68,0.25)" : "none",
+              }}>
+              {dict.listening ? (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+              ) : (
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21"/>
+                </svg>
+              )}
+            </button>
+          )}
+        </div>
+        {dict.listening && <div style={{ fontSize:11, color:"#fca5a5", marginTop:4 }}>Слухаю… натисніть ■, щоб зупинити</div>}
+        {!dict.listening && dict.error && <div style={{ fontSize:11, color:"#fca5a5", marginTop:4 }}>{dict.error}</div>}
         <button onClick={() => onSave(stars || null, note.trim().slice(0, 500))} style={{
           marginTop:8, width:"100%", padding:"9px 0", borderRadius:RAD.sm, border:"none", cursor:"pointer",
           background:"linear-gradient(145deg,#fbbf24,#d97706)", color:"#1f1300", fontWeight:800, fontSize:13, fontFamily:"inherit",
@@ -1731,6 +1796,8 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
   const dayLastClickRef   = useRef(null); // { absDay, time } — для розпізнавання подвійного тапу
   const [dayNotesModal, setDayNotesModal] = useState(null); // { dateStr, dayLabel, dayNum, dayMonth }
   const [dayNotes, setDayNotes] = useState({}); // { "YYYY-MM-DD": { hours:[9,10], text:"...", updatedAt } }
+  // Погода на 7 днів для заголовків колонок (Open-Meteo, кеш 1 год)
+  const weekWeather = useWeekWeather();
   const [scheduleLocked, setScheduleLocked] = useState(() => localStorage.getItem("scheduleLocked") === "1");
   const lockHoldTimerRef  = useRef(null);
   const lockHoldFiredRef  = useRef(false);
@@ -3467,6 +3534,14 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                   {/* Вузькі колонки (6–7 днів на телефоні): «Пн / 7 гру» замість обрізаного «Пон… / 7 гр…» */}
                   {COL_W < 74 ? (COL_W < 50 ? day.num : `${day.num} ${day.month}`) : `${day.num} ${day.monthFull}`}{day.year !== currentYear ? ` ${day.year}` : ""}
                 </div>
+                {/* Погода: на телефоні лише при 3–5 днях (на 6–7 не влазить у заголовок); широкі колонки — завжди */}
+                {weekWeather[dateStrCol] && ((settings.daysShown ?? 6) <= 5 || COL_W >= 90) && (
+                  <div data-testid={`weather-${dateStrCol}`} title={`${weekWeather[dateStrCol].label} ${weekWeather[dateStrCol].rangeText}${weekWeather[dateStrCol].precip != null ? `, опади ${weekWeather[dateStrCol].precip}%` : ""}`}
+                    style={{fontSize:9, fontWeight:700, lineHeight:1.15, color:TEXT, opacity:0.85,
+                      overflow:"hidden", whiteSpace:"nowrap", maxWidth:"100%", textOverflow:"ellipsis"}}>
+                    <WeatherIcon kind={weekWeather[dateStrCol].kind} size={11}/> {COL_W < 74 ? weekWeather[dateStrCol].maxText : weekWeather[dateStrCol].rangeText}
+                  </div>
+                )}
                 {!isPastDay && !isClosedDay && !isLoadingCol && (
                   <div style={{
                     position:"absolute", top:4, right:4, width:14, height:14, borderRadius:"50%",
