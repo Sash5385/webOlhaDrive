@@ -3,6 +3,7 @@ import { useState, useRef, useEffect, useLayoutEffect, useMemo, useContext } fro
 import { createPortal } from "react-dom";
 import { ref, update, get, onValue, off, remove, push as fbPush } from "firebase/database";
 import { db } from "../firebase";
+import { cacheGet, cacheSet, cachedSnap, isDbConnected, usePendingSync, isPendingBooking } from "../offline";
 import { blockRangeUpdates, restoreRangeUpdates } from "../slotRules";
 
 // Єдині правила timeslots під запис (див. slotRules.js): блокування ставить
@@ -993,6 +994,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
   const { BG, BG_DEEP, SURFACE, SURF_HI, SURF_LO, BORDER, TEXT, DIM, FAINT, BLUE, GREEN, GOLD, RED, SO, STRIPE_A, STRIPE_B, FOG, GLOW, SHADE } = useContext(ThemeContext);
   const isLight = !FOG && BG !== "#1c1d21";
   const { glow, shade, ink } = useFX();
+  const pendingSync = usePendingSync(); // записи, змінені без мережі
   const GRID_H  = isLight ? "rgba(0,0,0,0.09)"   : "rgba(255,255,255,0.07)";
   const GRID_HH = isLight ? "rgba(0,0,0,0.04)"   : "rgba(255,255,255,0.025)";
   const FREE_BG     = isLight ? "rgba(58,140,30,0.10)"   : "rgba(99,211,120,0.10)";
@@ -1271,13 +1273,20 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
 
   useEffect(() => {
     const r = ref(db, "dayNotes");
-    const unsub = onValue(r, snap => setDayNotes(snap.val() || {}));
+    let gotLive = false;
+    cacheGet("dayNotes").then(c => { if (!gotLive && c) setDayNotes(c); });
+    const unsub = onValue(r, snap => {
+      gotLive = true;
+      if (isDbConnected()) cacheSet("dayNotes", snap.val());
+      setDayNotes(snap.val() || {});
+    });
     return () => unsub();
   }, []);
 
   useEffect(() => {
     const r = ref(db, "timeslots");
-    const unsub = onValue(r, snap => {
+    let gotLive = false;
+    const handle = snap => {
       const val = snap.val() || {};
       const slots = {};
       const viewing = {};
@@ -1331,6 +1340,12 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
         setOpenSlots(slots);
         setViewingSlots(viewing);
       }
+    };
+    cacheGet("timeslots").then(c => { if (!gotLive && c) handle(cachedSnap(c)); });
+    const unsub = onValue(r, snap => {
+      gotLive = true;
+      if (isDbConnected()) cacheSet("timeslots", snap.val());
+      handle(snap);
     });
     return () => unsub();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -4092,6 +4107,15 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                     background: BG_DEEP,
                     borderRadius: RAD.sm,
                   }}>
+                    {isPendingBooking(pendingSync, b) && (
+                      /* Змінено без мережі — ще не відправлено на сервер */
+                      <div data-testid="pending-sync" title="Ще не відправлено" style={{
+                        position:"absolute", inset:-1, zIndex:9, pointerEvents:"none",
+                        border:"1.5px dashed #f59e0b", borderRadius: RAD.sm,
+                      }}>
+                        <span style={{position:"absolute", left:2, bottom:1, fontSize:9, lineHeight:1}}>⏳</span>
+                      </div>
+                    )}
                     {/* Мітка (іспит/перевірка/1-й урок/борг/повтор) — бейдж-пігулка у
                         верхньому правому куті картки, під кутом (як цінник на маркерах карт).
                         Автоматична (за порядком уроку/сумою боргу), поки не змінена вручну.

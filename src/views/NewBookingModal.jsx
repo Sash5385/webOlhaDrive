@@ -3,6 +3,7 @@ import { useState, useRef, useEffect, useMemo, useContext } from "react";
 import PhoneField from "../PhoneField.jsx";
 import { ref, onValue, off } from "firebase/database";
 import { db } from "../firebase";
+import { cacheGet, cacheSet, isDbConnected } from "../offline";
 import { GREEN, BLUE, GOLD, RED, ThemeContext } from "../theme.js";
 import { useBackClose } from "../ui.jsx";
 import { useWizardKit, WizardHeader } from "../wizardKit.jsx";
@@ -57,12 +58,18 @@ export default function NewBookingModal({ data, onClose, onConfirm, settings, bo
 
   useEffect(()=>{
     const r = ref(db, "users");
+    let gotLive = false;
+    // Без мережі — список учнів із збереженої копії (лише ім'я і телефон)
+    cacheGet("students").then(c => { if (!gotLive && Array.isArray(c)) setStudents(c); });
     const handler = onValue(r, snap => {
+      gotLive = true;
       const d = snap.val() || {};
-      setStudents(Object.entries(d).map(([uid, u]) => {
+      const list = Object.entries(d).map(([uid, u]) => {
         const p = u.profile || {};
         return { id:uid, name:p.name||u.name||"Учень", phone:p.phone||u.phone||"" };
-      }).filter(s=>s.name!=="Учень"||s.phone));
+      }).filter(s=>s.name!=="Учень"||s.phone);
+      if (isDbConnected()) cacheSet("students", list);
+      setStudents(list);
     });
     return () => off(r, "value", handler);
   }, []);
