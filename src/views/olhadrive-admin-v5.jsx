@@ -4184,9 +4184,15 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                     position:"absolute", top:top+1, left:0, right:0,
                     height:height-2, overflow:"visible",
                     zIndex: dragId===b.id?10:quickCancelId===b.id?20:2, // з ✕/📋 — над сусідніми картками
-                    background: BG_DEEP,
                     borderRadius: RAD.sm,
                   }}>
+                    {/* Темна підкладка (щоб крізь напівпрозору картку не просвічувала сітка) —
+                        на 1 px усередину від краю: інакше її край просвічував у заокруглених кутах
+                        темною облямівкою, найпомітніше на світлих кольорах (лайм, жовтий) */}
+                    <div aria-hidden="true" style={{
+                      position:"absolute", inset:1, borderRadius: RAD.sm,
+                      background: BG_DEEP, pointerEvents:"none",
+                    }}/>
                     {isPendingBooking(pendingSync, b) && (
                       /* Змінено без мережі — ще не відправлено на сервер */
                       <div data-testid="pending-sync" title="Ще не відправлено" style={{
