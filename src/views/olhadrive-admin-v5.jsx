@@ -1890,7 +1890,9 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
   const HEADER_H = 42;
   const currentYear = new Date().getFullYear();
   const N_DAYS = PAST_DAYS + 365;
-  const COL_W = Math.max(48, Math.floor((windowW - 14 - TIME_COL_W - (settings.daysShown - 1) * 4) / Math.max(1, settings.daysShown)));
+  // ПК (≥1024px): контейнер розкладу має поля 16px з боків замість 3px (App.jsx) — віднімаємо різницю, щоб остання колонка не обрізалась
+  const DESK_PAD = windowW >= 1024 ? 26 : 0;
+  const COL_W = Math.max(48, Math.floor((windowW - 14 - DESK_PAD - TIME_COL_W - (settings.daysShown - 1) * 4) / Math.max(1, settings.daysShown)));
   const allDaySchedules = (settings.weekSchedule || []).filter(d => d.start != null);
   const effectiveWorkStart = allDaySchedules.length
     ? Math.min(settings.workStart, ...allDaySchedules.map(d => d.start))
