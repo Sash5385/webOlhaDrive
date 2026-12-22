@@ -1,7 +1,7 @@
 name: Preview (тимчасове посилання)
 
 # Крупні зміни інтерфейсу: push у гілку `preview` → адмінка на тимчасовому посиланні
-# Firebase Hosting (preview channel, 7 днів). Прод не чіпається.
+# Firebase Hosting (один постійний канал «preview» — та сама адреса, вхід зберігається; 30 днів від останнього превʼю). Прод не чіпається.
 # УВАГА: превʼю працює з РЕАЛЬНОЮ базою і продовими функціями — дії в ньому справжні.
 # Функції й правила БД тут НЕ деплояться — перевіряється лише інтерфейс.
 on:
@@ -9,11 +9,6 @@ on:
     branches:
       - preview
   workflow_dispatch:
-    inputs:
-      channel:
-        description: "Канал превʼю (окремий, щоб не перетерти чуже превʼю). Порожньо — preview"
-        required: false
-        default: "preview"
 
 jobs:
   tests:
@@ -47,11 +42,11 @@ jobs:
       - name: Deploy preview channel
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-sa.json
-          CHANNEL: ${{ inputs.channel || 'preview' }}
+          CHANNEL: preview
         run: |
           [[ "$CHANNEL" =~ ^[a-z0-9-]{1,40}$ ]] || { echo "Некоректна назва каналу"; exit 1; }
           printf '%s' '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' > "$GOOGLE_APPLICATION_CREDENTIALS"
-          npx firebase-tools hosting:channel:deploy "$CHANNEL" --only admin --expires 7d --project ${{ secrets.FIREBASE_PROJECT_ID }} --non-interactive --json > out.json
+          npx firebase-tools hosting:channel:deploy "$CHANNEL" --only admin --expires 30d --project ${{ secrets.FIREBASE_PROJECT_ID }} --non-interactive --json > out.json
           rm -f "$GOOGLE_APPLICATION_CREDENTIALS"
           URL=$(node -e "const r=require('./out.json').result;console.log(Object.values(r)[0].url)")
           echo "PREVIEW_URL=$URL"
