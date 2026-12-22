@@ -954,7 +954,7 @@ const SpeechRec = typeof window !== "undefined" ? (window.SpeechRecognition || w
 function useDictation(onText) {
   const recRef = useRef(null);
   const cbRef = useRef(onText);
-  cbRef.current = onText;
+  useEffect(() => { cbRef.current = onText; });
   const [listening, setListening] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => () => { try { recRef.current?.abort(); } catch { /* вже зупинено */ } }, []);
