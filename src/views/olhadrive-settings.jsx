@@ -165,16 +165,26 @@ function RowBlock({ label, hint, children, last, color }) {
   );
 }
 
-function Chip({ label, active, onClick, equal }) {
-  const eq = equal ? {flex:"1 1 0",minWidth:0} : null;
+// «1 хвилина», «2 хвилини», «5 хвилин», «11 хвилин», «21 хвилина» (англ. — min)
+function minWord(n, uk = true) {
+  const v = Math.abs(Math.round(Number(n) || 0));
+  if (!uk) return `${v} min`;
+  const d = v % 10, h = v % 100;
+  const w = d === 1 && h !== 11 ? "хвилина" : d >= 2 && d <= 4 && (h < 12 || h > 14) ? "хвилини" : "хвилин";
+  return `${v} ${w}`;
+}
+
+function Chip({ label, active, onClick, equal, cell }) {
+  // cell — комірка рівної сітки: на всю ширину колонки, вузькі бокові відступи, текст в один рядок по центру
+  const eq = cell ? {width:"100%",minWidth:0,paddingLeft:4,paddingRight:4,whiteSpace:"nowrap",textAlign:"center"} : equal ? {flex:"1 1 0",minWidth:0} : null;
   const { ACC_HI, ACCENT, SURF_HI, SURFACE, DIM, SO, FOG, BORDER, BTN_TX } = useContext(ThemeContext);
   if (FOG) return (
-    <button onClick={onClick} style={{flex:"1 1 auto",...eq,padding:"9px 13px",borderRadius:RAD.full,cursor:"pointer",fontSize:12,fontWeight:600,fontFamily:"inherit",
+    <button onClick={onClick} style={{flex:"1 1 auto",padding:"9px 13px",...eq,borderRadius:RAD.full,cursor:"pointer",fontSize:12,fontWeight:600,fontFamily:"inherit",
       border:`1px solid ${active?"transparent":BORDER}`,background:active?`linear-gradient(145deg,${ACC_HI},${ACCENT})`:SURFACE,color:active?BTN_TX:DIM}}>{label}</button>
   );
   return (
     <button onClick={onClick} style={{
-      ...eq,padding:"6px 12px",borderRadius:RAD.sm,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,
+      padding:"6px 12px",...eq,borderRadius:RAD.sm,border:"none",cursor:"pointer",fontSize:12,fontWeight:700,
       background:active?`linear-gradient(145deg,${ACC_HI},${ACCENT})`:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,
       color:active?"#fff":DIM,boxShadow:active?"none":SO,
     }}>{label}</button>
@@ -764,23 +774,23 @@ select{color-scheme:${isKava?"light":"dark"}}
           <div style={{borderRadius:RAD.sm,padding:"10px",marginBottom:5,background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,boxShadow:SO}}>
             <div style={{display:"flex",justifyContent:"space-between",marginBottom:8}}>
               <span style={{fontSize:12,color:DIM}}>{t('set.snap.label')}</span>
-              <span style={{fontSize:13,fontWeight:800,color:ACCENT}}>{settings.snapMin} {t('min')}</span>
+              <span style={{fontSize:13,fontWeight:800,color:ACCENT,whiteSpace:"nowrap"}}>{minWord(settings.snapMin, uk)}</span>
             </div>
             <input type="range" min={1} max={60} value={settings.snapMin} onChange={e=>upd("snapMin",+e.target.value)}/>
-            <div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:10}}>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:6,marginTop:10}}>
               {[1,5,10,15,30,60].map(v=>(
-                <Chip key={v} label={`${v} ${t('min')}`} active={settings.snapMin===v} onClick={()=>upd("snapMin",v)}/>
+                <Chip cell key={v} label={`${v} ${t('min')}`} active={settings.snapMin===v} onClick={()=>upd("snapMin",v)}/>
               ))}
             </div>
           </div>
           <div style={{borderRadius:RAD.sm,padding:"10px",background:`linear-gradient(145deg,${SURF_HI},${SURFACE})`,boxShadow:SO}}>
             <div style={{display:"flex",justifyContent:"space-between",marginBottom:8}}>
               <span style={{fontSize:12,color:DIM}}>Крок слота (довгий тап)</span>
-              <span style={{fontSize:13,fontWeight:800,color:TEAL}}>{settings.slotCreateStep ?? 30} хв</span>
+              <span style={{fontSize:13,fontWeight:800,color:TEAL,whiteSpace:"nowrap"}}>{minWord(settings.slotCreateStep ?? 30, uk)}</span>
             </div>
-            <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(5,minmax(0,1fr))",gap:6}}>
               {[5,10,15,30,60].map(v=>(
-                <Chip key={v} label={`${v} хв`} active={(settings.slotCreateStep??30)===v} onClick={()=>upd("slotCreateStep",v)}/>
+                <Chip cell key={v} label={`${v} хв`} active={(settings.slotCreateStep??30)===v} onClick={()=>upd("slotCreateStep",v)}/>
               ))}
             </div>
           </div>
