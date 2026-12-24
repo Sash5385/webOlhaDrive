@@ -72,8 +72,10 @@ export const getDayInfo = (offsetFromToday) => {
   return { num: d.getDate(), month: _MLABELS[d.getMonth()], monthFull: _MLABELS_FULL[d.getMonth()], year: d.getFullYear(), label: _DLABELS[dow], fullLabel: _DLABELS_FULL[dow], wk: dow >= 5 };
 };
 
-// Ціна одного booking — та сама формула, що й у картці розкладу.
-// Винесена окремо, щоб рахувати суму для об'єднаних (сусідніх) записів.
+// Ціна послуги на дату уроку: з nextPriceFrom діє nextPrice (заплановане підвищення)
+export const effectivePrice = (svc, dateStr) => (
+  svc.nextPrice != null && svc.nextPriceFrom && dateStr && dateStr >= svc.nextPriceFrom ? svc.nextPrice : svc.price
+);
 
 // Ціна одного booking — та сама формула, що й у картці розкладу.
 // Винесена окремо, щоб рахувати суму для об'єднаних (сусідніх) записів.
@@ -93,7 +95,7 @@ export const computeBookingPrice = (b, servicesList) => {
   const svc = (servicesList || []).find(s => s.id === b.serviceId)
            || (servicesList || []).find(s => s.active && s.type === (b.serviceType || b.type) && Number(s.duration) === b.durMin);
   const basePrice = svc
-    ? Math.round((svc.price / svc.duration) * b.durMin)
+    ? Math.round((effectivePrice(svc, b.date) / svc.duration) * b.durMin)
     : b.price && b.durationHours
       ? Math.round((b.price / (b.durationHours * 60)) * b.durMin)
       : (b.price || 0);

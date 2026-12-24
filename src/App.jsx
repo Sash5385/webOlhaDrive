@@ -15,6 +15,7 @@ import { SettingsGroupBar, SettingsGroupProvider } from "./settingsBar.jsx";
 import { FOG_STYLE } from "./uiStyles";
 import { useBackClose } from "./ui";
 import { useMosaicSwitch, MosaicOverlay } from "./mosaic";
+import { effectivePrice } from "./views/admin-shared.js";
 
 export const LangContext = createContext('uk');
 
@@ -1287,7 +1288,7 @@ const pendingDeletesRef = React.useRef(new Set());
             const svc = (settings.services || []).find(s => s.id === b.serviceId)
                      || (settings.services || []).find(s => s.active && s.type === (b.serviceType || b.type) && Number(s.duration) === b.durMin);
             const basePrice = svc
-              ? Math.round((svc.price / svc.duration) * b.durMin)
+              ? Math.round((effectivePrice(svc, newDate) / svc.duration) * b.durMin)
               : b.price && b.durationHours
                 ? Math.round((b.price / (b.durationHours * 60)) * b.durMin)
                 : (b.price || 0);

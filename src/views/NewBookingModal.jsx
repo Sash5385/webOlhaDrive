@@ -8,7 +8,7 @@ import { GREEN, BLUE, GOLD, RED, ThemeContext } from "../theme.js";
 import { useBackClose } from "../ui.jsx";
 import { useWizardKit, WizardHeader } from "../wizardKit.jsx";
 import { isClosedDay, dayWindow, dayEndMin, buildBusyByDate, overlapsBusy, dayHasFreeWindow } from "../availability.js";
-import { TAG_PRESETS, _DLABELS, _MLABELS, fmtTime, colorOf } from "./admin-shared.js";
+import { TAG_PRESETS, _DLABELS, _MLABELS, fmtTime, colorOf, effectivePrice } from "./admin-shared.js";
 import DurPicker from "./DurPicker.jsx";
 
 // ═══════════════════════════════════════════════════════════════
@@ -137,7 +137,7 @@ export default function NewBookingModal({ data, onClose, onConfirm, settings, bo
   const finalPhone= isNewStudent ? newPhone.trim() : phone || (selStudent?.phone ?? "");
   const dur = durSel ?? (selSvc?.duration ?? 60);
   const nbDateStr = offStr(dateOffset);
-  const nbPrice = selSvc ? (durSel == null ? selSvc.price : Math.round(selSvc.price / selSvc.duration * Math.max(0, dur))) : 0;
+  const nbPrice = selSvc ? (durSel == null ? effectivePrice(selSvc, nbDateStr) : Math.round(effectivePrice(selSvc, nbDateStr) / selSvc.duration * Math.max(0, dur))) : 0;
 
   const isClosed = (ds) => isClosedDay(settings, ds);
   // Робочі години ДАНОЇ дати: override → розклад дня → глобальні

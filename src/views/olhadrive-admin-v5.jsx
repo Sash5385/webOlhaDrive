@@ -4584,15 +4584,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
               {(() => {
                 const daySum = (bookingsByDay.get(absDay) || EMPTY_LIST)
                   .filter(b=>b.type!=="block" && b.type!=="vip-slot" && b.type!=="personal" && b.status!=="cancelled" && b.status!=="noshow")
-                  .reduce((s,b)=>{
-                    const svc=(settings.services||[]).find(sv=>sv.id===b.serviceId||sv.id===b.svcId);
-                    const basePrice = svc
-                      ? Math.round((svc.price/svc.duration)*b.durMin)
-                      : b.price && b.durationHours
-                        ? Math.round((b.price/(b.durationHours*60))*b.durMin)
-                        : (b.price||0);
-                    return s+basePrice+(b.surcharge||0);
-                  },0);
+                  .reduce((s,b)=>s+computeBookingPrice(b, settings.services||[]),0);
                 if (daySum<=0) return null;
                 return (
                   <div style={{
