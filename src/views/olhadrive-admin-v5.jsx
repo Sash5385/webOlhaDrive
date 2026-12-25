@@ -11,9 +11,15 @@ import { blockRangeUpdates, restoreRangeUpdates } from "../slotRules";
 // Єдині правила timeslots під запис (див. slotRules.js): блокування ставить
 // phantom на позиції без власного документа, звільнення видаляє phantom і
 // повертає справжні слоти такими, якими вони були ДО запису.
-const restoreSlotRange = async (dateStr, startMin, durMin, extra) => {
+const restoreSlotRange = async (dateStr, startMin, durMin, extra, keepRanges = []) => {
   const snap = await get(ref(db, `timeslots/${dateStr}`));
-  const upd = restoreRangeUpdates(snap.val() || {}, `timeslots/${dateStr}/`, startMin, durMin, { extra });
+  const prefix = `timeslots/${dateStr}/`;
+  const upd = restoreRangeUpdates(snap.val() || {}, prefix, startMin, durMin, { extra });
+  // keepRanges — час інших уроків (і новий час цього): його слоти не чіпаємо
+  for (const k of Object.keys(upd)) {
+    const id = k.slice(prefix.length), min = Number(id.slice(4, 6)) * 60 + Number(id.slice(6, 8));
+    if (keepRanges.some(([a, b]) => min >= a && min < b)) delete upd[k];
+  }
   if (Object.keys(upd).length) await update(ref(db, "/"), upd);
 };
 const blockSlotRange = async (dateStr, startMin, durMin, opts) => {
@@ -2775,7 +2781,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
       const durMin = fd.durMin || 60;
       const newEnd = fd.newStart + durMin;
       const bks = bookingsRef.current || [];
-      const occupiedByBooking = bks.some(b => b.date === fd.dateStr && b.startMin < newEnd && b.startMin + b.durMin > fd.newStart);
+      const occupiedByBooking = bks.some(b => b.status !== "cancelled" && b.type !== "vip-slot" && b.date === fd.dateStr && b.startMin < newEnd && b.startMin + b.durMin > fd.newStart);
       if (occupiedByBooking) { navigator.vibrate?.([10,10,10]); return; }
       // Не даємо перетягнути вільний слот на/через обідню перерву того дня.
       const lunch = lunchForDate(fd.dateStr);
@@ -2870,6 +2876,8 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
       // Не даємо розтягнути вільний слот через обідню перерву того дня.
       const lunch = lunchForDate(fr.dateStr);
       if (lunch.enabled && startMin < lunch.end && newEnd > lunch.start) { navigator.vibrate?.([10,10,10]); return; }
+      // І через урок чи особисту подію
+      if ((bookingsRef.current || []).some(b => b.status !== "cancelled" && b.type !== "vip-slot" && b.date === fr.dateStr && b.startMin < newEnd && b.startMin + b.durMin > startMin)) { navigator.vibrate?.([10,10,10]); return; }
       const slotId = `slot${fr.time.replace(":", "")}`;
       const updates = { [`timeslots/${fr.dateStr}/${slotId}/durMin`]: fr.newDur };
       // Ріст поглинає наступні вільні слоти, у які «в’їхав» новий розмір, —
@@ -3145,8 +3153,12 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
     // щоб особиста подія не "підсвічувала" день як зайнятий учням.
     return blockSlotRange(dateStr, startMin, durMin, { bookingStart: true, extra: { personal: true } }).catch(dbFail("admin-v5:3162"));
   };
+  // Активний урок (не особиста подія), що перетинає цей час
+  const lessonsOn = (dateStr) => (bookingsRef.current || []).filter(x => x.status !== "cancelled" && !["personal","vip-slot","block"].includes(x.type)
+    && x.startMin != null && (x.date || absDayToDateStr(x.day)) === dateStr);
+  const lessonAt = (dateStr, startMin, durMin) => lessonsOn(dateStr).find(x => startMin < x.startMin + x.durMin && startMin + durMin > x.startMin);
   const unblockPersonalSlots = (dateStr, startMin, durMin) => {
-    return restoreSlotRange(dateStr, startMin, durMin, { personal: null }).catch(dbFail("admin-v5:3165"));
+    return restoreSlotRange(dateStr, startMin, durMin, { personal: null }, lessonsOn(dateStr).map(x => [x.startMin, x.startMin + x.durMin])).catch(dbFail("admin-v5:3165"));
   };
 
   const savePersonalEventEdit = () => {
@@ -3154,6 +3166,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
     if (!ev || !peEditTitle.trim()) return;
     const [nh, nm] = peEditTime.split(":").map(Number);
     const newStartMin = nh * 60 + nm;
+    if (lessonAt(peEditDate, newStartMin, peEditDur)) { showCopyToast("На цей час уже є урок — оберіть інший"); return; }
     const oldDate = ev.date || absDayToDateStr(ev.day);
     const timeChanged = peEditDate !== oldDate || newStartMin !== ev.startMin || peEditDur !== ev.durMin;
     // Звільнення старого часу має завершитись ДО блокування нового: обидва
@@ -4855,6 +4868,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
     {createSlotData && <CreateSlotSheet data={createSlotData} settings={settings} onClose={()=>setCreateSlotData(null)}/>}
 
     <PersonalEventModal
+      lessonAt={lessonAt}
       data={personalEventData}
       onClose={()=>setPersonalEventData(null)}
       onConfirm={b=>{
@@ -5085,7 +5099,7 @@ function DrumRoll({ items, currentIdx, onChange, label, itemH=42, visible=4 }) {
 }
 
 
-function PersonalEventModal({ data, onClose, onConfirm }) {
+function PersonalEventModal({ data, onClose, onConfirm, lessonAt }) {
   useBackClose(!!data, onClose); // «Назад» закриває вікно
   const { BG_DEEP, SURF_HI, SURF_LO, BORDER, TEXT, DIM, FAINT } = useContext(ThemeContext);
   const { shade, ink } = useFX();
@@ -5110,7 +5124,8 @@ function PersonalEventModal({ data, onClose, onConfirm }) {
   const today = new Date(); today.setHours(0,0,0,0);
   const slotDate = new Date(peDate + "T00:00:00");
   const day = Math.round((slotDate - today) / 86400000);
-  const canSave = title.trim().length > 0;
+  const busyLesson = lessonAt?.(peDate, startMin, durMin); // на цей час уже є урок
+  const canSave = title.trim().length > 0 && !busyLesson;
 
   const _close = () => setClosing(true);
 
@@ -5299,6 +5314,7 @@ function PersonalEventModal({ data, onClose, onConfirm }) {
               </div>
             </div>
 
+            {busyLesson && <div style={{fontSize:12,fontWeight:700,color:"#fca5a5",textAlign:"center"}}>На цей час уже є урок: {busyLesson.name || "учень"}. Оберіть інший час</div>}
             <button
               disabled={!canSave}
               onClick={()=>{

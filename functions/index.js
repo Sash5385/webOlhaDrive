@@ -1149,6 +1149,9 @@ exports.unlockVipSlots = onSchedule("every 1 hours", async () => {
   }
 });
 
+// Чи варто кликати на слот усіх: не минулий, не VIP, не «лише приватні», не закритий
+const openToAll = (date, s) => !!s.time && !s.vipOnly && !s.privateOnly && !s.adminBlocked && !s.personal && kyivLocalToMs(date, s.time) > Date.now();
+
 // Слот у найближчі 10 днів звільнився → ставимо в чергу, пуш через 5 хв
 exports.onSlotFreed = onValueWritten(
   { ref: "timeslots/{date}/{slotId}", region: "europe-west1" },
@@ -1164,6 +1167,7 @@ exports.onSlotFreed = onValueWritten(
     if (enabledSnap.exists() && enabledSnap.val() === false) return;
 
     const { date, slotId } = event.params;
+    if (!openToAll(date, after)) return;
 
     // Тільки найближчі 10 днів
     const slotDate = new Date(date + "T00:00:00");
@@ -1236,7 +1240,7 @@ exports.flushSlotFreedQueue = onSchedule(
       await db.ref(`slotFreedQueue/${key}`).remove().catch(() => {});
 
       // Перевіряємо що слот ще вільний
-      if (!slot || slot.available !== true) continue;
+      if (!slot || slot.available !== true || !openToAll(date, slot)) continue;
 
       const slotDate = new Date(date + "T00:00:00");
       const dateFormatted = slotDate.toLocaleDateString("uk", { day: "numeric", month: "long", weekday: "short" });
@@ -1372,6 +1376,17 @@ function reminderHoursList(raw) {
   return [...new Set(list.filter((r) => r && r.enabled === true).map((r) => Math.round(Number(r.hoursBefore))).filter((h) => h >= 1 && h <= 168))];
 }
 
+// Поріг нагадування потрапив у тихі години (23:00–6:00) — переносимо на 22:00 перед ними
+function eveningIfNight(ms) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Kiev", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" })
+    .formatToParts(new Date(ms + 15 * 60000)).map((x) => [x.type, x.value]));
+  const hour = Number(p.hour);
+  if (hour >= 6 && hour < 23) return ms;
+  const d = new Date(`${p.year}-${p.month}-${p.day}T12:00:00Z`);
+  if (hour < 6) d.setUTCDate(d.getUTCDate() - 1);
+  return kyivLocalToMs(d.toISOString().slice(0, 10), "22:00");
+}
+
 // Кожні 5 хв: нагадування перед уроком (за скільки годин — reminderHoursList). Раніше запуск був раз на годину з
 // вікном ±30 хв — тому "за 2 год" могло прийти за 2г25хв до уроку. Тепер вікна вузькі:
 // надсилаємо, щойно до уроку лишилось ≤24г / ≤2г (і не раніше ніж 23г / 1г45хв).
@@ -1441,8 +1456,9 @@ exports.sendLessonReminders = onSchedule(
           const key = `r${h}`;
           if (sent[key]) continue;
           const long = h >= 12;
-          // Вікно: за 12+ год — остання година перед порогом (не в тихі години), ближчі — 15 хв
-          if (diffMs > h * 3600000 || diffMs < h * 3600000 - (long ? 60 : 15) * 60000) continue;
+          // Вікно: за 12+ год — година від порога (якщо поріг уночі — надсилаємо ввечері, о 22:00), ближчі — 15 хв
+          const due = long ? eveningIfNight(lessonMs - h * 3600000) : lessonMs - h * 3600000;
+          if (now < due || now > due + (long ? 60 : 15) * 60000) continue;
           if (long && (kyivHour >= 23 || kyivHour < 6)) continue;
           // Позначаємо "відправлено" лише якщо повідомлення реально дійшло — інакше
           // (немає токена/помилка) прапорець блокував би повторні спроби.
