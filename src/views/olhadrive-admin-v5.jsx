@@ -3067,14 +3067,14 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
         }
       };
       const allToCancel = b._mergedIds
-        ? bookings.filter(x => b._mergedIds.includes(x.id))
+        ? bookings.filter(x => x.id === b.id || b._mergedIds.includes(x.id))
         : [b];
       allToCancel.forEach(cancelOne);
       // Затемнення 2с → видалення з локального стану
       setCancellingSet(s=>new Set([...s, b.id, ...(b._mergedIds || [])]));
       cancelTimers.current[b.id] = setTimeout(()=>{
         setCancellingSet(s=>{ const ns=new Set(s); ns.delete(b.id); return ns; });
-        const idsC = b._mergedIds || [b.id];
+        const idsC = [b.id, ...(b._mergedIds || [])];
         setBookings(bs=>bs.filter(x=>!idsC.includes(x.id)));
         delete cancelTimers.current[b.id];
       }, 2000);
@@ -4568,7 +4568,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                           xVisibleRef.current = false;
                           setQuickCancelId(null);
                           // Прямий запис cancelled у Firebase одразу (не покладаємось на 2с-таймер)
-                          const idsCancel = b._mergedIds || [b.id];
+                          const idsCancel = [b.id, ...(b._mergedIds || [])];
                           idsCancel.forEach(id => {
                             const mb = bookingsRef.current?.find(x => x.id === id) || (id === b.id ? b : null);
                             if (!mb?.userId) return;
@@ -4586,7 +4586,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
                           setCancellingSet(s=>new Set([...s, b.id, ...(b._mergedIds || [])]));
                           cancelTimers.current[b.id] = setTimeout(()=>{
                             setCancellingSet(s=>{ const ns=new Set(s); ns.delete(b.id); return ns; });
-                            const idsX = b._mergedIds || [b.id];
+                            const idsX = [b.id, ...(b._mergedIds || [])];
                             setBookings(bs=>bs.filter(x=>!idsX.includes(x.id)));
                             delete cancelTimers.current[b.id];
                           }, 2000);

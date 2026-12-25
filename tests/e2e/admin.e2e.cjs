@@ -78,6 +78,33 @@ async function noErrors(errs, p) {
 }
 
 const scenarios = {
+  async 'розклад: після опівночі урок лишається у своєму дні'(browser) {
+    await L.seed(); const errors = [], d = L.dayPlus(1); await L.seedBooking(d, '10:00')
+    const p = await newPage(browser, errors)
+    const mid = new Date(); mid.setHours(24, 0, 0, 0)
+    await p.addInitScript(o => { window.__off = o; const D = Date; window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(D.now() + window.__off) } static now() { return D.now() + window.__off } } }, mid - Date.now() - 60000)
+    await login(p)
+    const inDay = async () => {
+      const c = await p.locator('.slot-base', { hasText: 'Петро' }).first().boundingBox(), h = await p.getByTestId(`col-${d}`).first().boundingBox()
+      return !!c && !!h && c.x + c.width / 2 >= h.x && c.x + c.width / 2 <= h.x + h.width
+    }
+    check(await inDay(), 'до опівночі картка у своєму дні')
+    await p.evaluate(() => { window.__off += 180000 }); await p.waitForTimeout(500)
+    await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(1500)
+    check(await inDay(), 'після опівночі картка у своєму дні')
+    await noErrors(errors, p); await p.close()
+  },
+  async 'обʼєднана картка: ✕ скасовує всі уроки'(browser) {
+    await L.seed(); const errs = [], d = L.dayPlus(1); await L.put('admin_settings/lunchEnabled', false)
+    await L.seedBooking(d, '14:00', 'bk-A'); await L.seedBooking(d, '15:00', 'bk-B')
+    const p = await newPage(browser, errs); await login(p)
+    const c = await p.locator('.slot-base', { hasText: 'Петро' }).first().boundingBox()
+    await p.mouse.move(c.x + c.width / 2, c.y + c.height / 2); await p.mouse.down(); await p.waitForTimeout(900); await p.mouse.up(); await p.waitForTimeout(600)
+    await p.locator('[data-qc]').first().click(); await p.waitForTimeout(1500)
+    const v = await L.read(`bookings/${L.STUDENT}`)
+    check(v['bk-A'].status === 'cancelled' && v['bk-B'].status === 'cancelled', 'скасовано обидва уроки')
+    await noErrors(errs, p); await p.close()
+  },
   async 'правила БД діють для адміна'() {
     await L.seed()
     check(await L.readAs(L.ADMIN_UID, 'users') === 200, 'адмін читає список учнів')
