@@ -146,6 +146,7 @@ await t("student prolongs own offeredTo through the slot", X, () => update(R(S1,
 for (const f of ["surcharge", "vipOnly", "durMin"]) await t(`student wipes ${f} of a free slot`, X, () => update(R(S1, slotPath("slot1300")), { [f]: null }));
 await t("student changes cancelledAt of a cancelled lesson", X, () => update(R(S1, "bookings/stu1/b1"), { cancelledAt: 1 }));
 await t("student changes cancelledBy of a cancelled lesson", X, () => update(R(S1, "bookings/stu1/b1"), { cancelledBy: "reschedule" }));
+await t("student cancels without cancelledBy", X, () => update(R(S1, "bookings/stu1/n2"), { status: "cancelled", cancelledAt: NOW }));
 await t("student writes server cancel time", X, () => update(R(S1, "bookings/stu1/n2"), { cancelledSrvAt: 1 }));
 const Q = (o) => ({ uid: "stu1", status: "waiting", name: "S1", phone: "+38", addedAt: Date.now(), durationHours: 1, studentType: "school", ...o });
 const qp = `queue/${D}_15:00/entries/stu1`;

@@ -10,6 +10,9 @@ const { buildIcs, newCalToken, tokenFromPath, TOKEN_RE } = require("./calendarFe
 admin.initializeApp();
 const db = admin.database();
 
+// Web Push: високий пріоритет + 24 год життя. Без Urgency телефон у сні відкладає сповіщення.
+const WEBPUSH_HEADERS = { Urgency: "high", TTL: "86400" };
+
 const OFFER_WINDOW_MS = 30 * 60 * 1000; // 30 хвилин
 
 // Хелпер: перевести "YYYY-MM-DDTHH:MM" за київським часом у абсолютні мс.
@@ -63,6 +66,7 @@ async function pushStudent(uid, title, body, data = {}) {
         token,
         data: Object.fromEntries(Object.entries({ title, body, url: link, ...data }).map(([k,v]) => [k, String(v)])),
         webpush: {
+          headers: WEBPUSH_HEADERS,
           fcmOptions: { link },
         },
       });
@@ -432,6 +436,7 @@ async function pushAdmin(title, body, data = {}) {
         token,
         data: Object.fromEntries(Object.entries({ title, body, url: link, ...data }).map(([k, v]) => [k, String(v)])),
         webpush: {
+          headers: WEBPUSH_HEADERS,
           fcmOptions: { link },
         },
       });
@@ -649,6 +654,10 @@ exports.onBookingChanged = onValueWritten(
       const busy = Object.entries(mine)
         .filter(([id, x]) => id !== bookingId && x && x.status !== "cancelled" && x.date === before.date)
         .map(([, x]) => bookingRange(x)).filter(Boolean);
+      // «Перенесення» без нового запису — насправді скасування: адмін має про нього знати
+      if (!Object.values(mine).some((x) => x && [bookingId, `${before.date} ${before.time}`].includes(x.rescheduledFrom))) {
+        await pushAdmin("❌ Урок скасовано", `${name} · ${date} о ${time}`, { url: adminLink() }).catch(() => {});
+      }
       for (const key of Object.keys(slotUpd)) {
         const m = /\/slot(\d{2})(\d{2})(\/|$)/.exec(key);
         if (!m) continue;
@@ -953,7 +962,7 @@ async function mergeStubInto(uid, oldKey) {
   [
     "discount", "customPrice", "notes", "hours", "hoursOffset",
     "isVip", "noIntervalLimit", "blocked", "badges",
-    "maneuverCounts", "maneuverSuccessCounts", "createdAt",
+    "maneuverCounts", "maneuverSuccessCounts", "createdAt", "slotColor",
   ].forEach((f) => { if (old[f] !== undefined) patch[`users/${uid}/${f}`] = old[f]; });
   patch[`users/${oldKey}`] = null;
   patch[`users/${uid}/profile/inviteToken`] = null;
@@ -1143,6 +1152,7 @@ exports.unlockVipSlots = onSchedule("every 1 hours", async () => {
         url: "https://olhadrive.kiev.ua/cabinet",
       },
       webpush: {
+        headers: WEBPUSH_HEADERS,
         fcmOptions: { link: "https://olhadrive.kiev.ua/cabinet" },
       },
     }).catch(() => {});
@@ -1287,6 +1297,9 @@ exports.flushRescheduleQueue = onSchedule(
       });
     });
     await Promise.all(tasks.map(async ({ uid, bookingId, body }) => {
+      // Перенесли й одразу скасували — учень уже отримав «скасовано», «перенесено» лише заплутає
+      const st = (await db.ref(`bookings/${uid}/${bookingId}/status`).get()).val();
+      if (!st || st === "cancelled") { await db.ref(`rescheduleQueue/${uid}/${bookingId}`).remove(); return; }
       await pushStudent(uid, "🔄 Урок перенесено", body, { url: "https://olhadrive.kiev.ua/cabinet/bookings" });
       await saveNotification(uid, "🔄 Урок перенесено", body, "booking_rescheduled");
       await db.ref(`rescheduleQueue/${uid}/${bookingId}`).remove();
@@ -1578,7 +1591,7 @@ exports.onPushTask = onValueCreated(
       const res = await admin.messaging().sendEachForMulticast({
         tokens: batch.map(t => t.token),
         data: { title, body, url, date, time: slotsArr[0] || "" },
-        webpush: { fcmOptions: { link: url } },
+        webpush: { headers: WEBPUSH_HEADERS, fcmOptions: { link: url } },
       }).catch(() => ({ successCount: 0 }));
       sentCount += res?.successCount || 0;
     }
@@ -1650,6 +1663,15 @@ exports.reportError = onRequest({ region: "europe-west1", cors: true }, async (r
       return c;
     });
     if (!rate.committed) { res.status(429).json({ ok: false }); return; }
+    // Адресу в X-Forwarded-For можна підробити — тому ще й загальна межа на всіх
+    const total = await db.ref("system/errorRate/_all").transaction(cur => {
+      const c = cur || { w: now, n: 0 };
+      if (now - c.w > 60000) { c.w = now; c.n = 0; }
+      if (c.n >= 100) return;
+      c.n += 1;
+      return c;
+    });
+    if (!total.committed) { res.status(429).json({ ok: false }); return; }
     const fp = crypto.createHash("sha1").update(`${app}|${message}|${stack.split("\n").slice(0, 2).join("|")}`).digest("hex").slice(0, 16);
     await db.ref(`system/errorLog/${fp}`).transaction(cur => (
       cur
@@ -1769,6 +1791,14 @@ exports.cleanupErrorLog = onSchedule({ schedule: "every 24 hours", region: "euro
   for (const [k, v] of Object.entries(log)) if (!v || (v.last || 0) < now - 14 * 86400000) upd[`system/errorLog/${k}`] = null;
   const rate = (await db.ref("system/errorRate").get()).val() || {};
   for (const [k, v] of Object.entries(rate)) if (!v || (v.w || 0) < now - 3600000) upd[`system/errorRate/${k}`] = null;
+  // Службові позначки: виконані розсилки старші 30 діб і «нагадування надіслано» для давно минулих або видалених уроків
+  const tasks = (await db.ref("push_tasks").get()).val() || {};
+  for (const [k, v] of Object.entries(tasks)) if (!v || (v.createdAt || 0) < now - 30 * 86400000) upd[`push_tasks/${k}`] = null;
+  const old = new Date(now - 30 * 86400000).toISOString().slice(0, 10);
+  for (const [uid, list] of Object.entries((await db.ref("sentReminders").get()).val() || {})) {
+    const bks = (await db.ref(`bookings/${uid}`).get()).val() || {};
+    for (const id of Object.keys(list || {})) if (!bks[id] || (bks[id].date || "") < old) upd[`sentReminders/${uid}/${id}`] = null;
+  }
   if (Object.keys(upd).length) await db.ref().update(upd);
 });
 

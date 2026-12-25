@@ -3,7 +3,7 @@ import { GOLD, GREEN } from "../theme.js";
 import { TEXT_FAINT, fmtTime } from "./admin-shared.js";
 
 export default function SlotOptionsSheet(props) {
-  const { BG_DEEP, TEXT, applySlotOption, deleteSlot, fixedPriceEditing, fixedPriceInput, ink, ltmOpenedAtRef, setBroadcastInit, setFixedPriceEditing, setFixedPriceInput, setFormData, setPersonalEventData, setSlotClosing, setSlotOptions, setSurchargeEditing, settings, shade, slotClosing, slotOptions, surchargeEditing, toggleSlotFree } = props;
+  const { isBusyAt, BG_DEEP, TEXT, applySlotOption, deleteSlot, fixedPriceEditing, fixedPriceInput, ink, ltmOpenedAtRef, setBroadcastInit, setFixedPriceEditing, setFixedPriceInput, setFormData, setPersonalEventData, setSlotClosing, setSlotOptions, setSurchargeEditing, settings, shade, slotClosing, slotOptions, surchargeEditing, toggleSlotFree } = props;
   return (
     <>
     {/* ── Меню опцій слота (довгий тап на вільний слот) — bottom sheet ── */}
@@ -68,6 +68,8 @@ export default function SlotOptionsSheet(props) {
                 {[-60,-30,0,30,60].map(delta=>{
                   const _cm = _soStartMin + delta;
                   if (_cm < 0 || _cm > 23*60+59) return null;
+                  // Час, зайнятий уроком чи подією, — не «вільний слот»: дії нижче зачепили б чужий запис
+                  if (delta !== 0 && isBusyAt(_so.dateStr, _cm)) return null;
                   const _isActive = _cm === _soSelMin;
                   return (
                     <button key={delta} onClick={()=>setSlotOptions(prev=>({...prev, selectedMin:_cm}))} style={{

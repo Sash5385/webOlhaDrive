@@ -735,7 +735,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
               background:"none",borderTop:`1px solid ${ink(0.06)}`,
               color:"rgba(248,113,113,0.7)",fontSize:11,fontWeight:600,
               marginTop:4,marginBottom:20,
-            }}>Скасувати запис</button>
+            }}>{mergeInfo?.count > 1 ? `Скасувати лише урок о ${String(Math.floor(booking.startMin/60)).padStart(2,"0")}:${String(booking.startMin%60).padStart(2,"0")} (усі — ✕ на картці)` : "Скасувати запис"}</button>
           )}
 
         </div>
