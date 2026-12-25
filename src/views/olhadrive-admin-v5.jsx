@@ -2415,23 +2415,8 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
           clearTimeout(holdTimerRef.current);
           holdTimerRef.current = null;
           if (quickCancelRef.current !== null) {
-            // Утримання вже спрацювало — рішучий горизонтальний свайп (не вертикальний,
-            // той лишається за drag/перенесенням) трактуємо як швидку дію замість
-            // перетягування: вліво = скасувати, вправо = підтвердити. Спрацьовує лише
-            // ПІСЛЯ hold, тому не конкурує з миттєвим свайпом-скролом по картці.
-            if (Math.abs(dxTotal) > 30 && Math.abs(dxTotal) > Math.abs(dyTotal) * 1.5) {
-              pendingDragRef.current = null;
-              quickCancelRef.current = null;
-              xVisibleRef.current = false;
-              setQuickCancelId(null);
-              setHoldId(null);
-              const bk = (bookingsRef.current || []).find(x => x.id === pd.id);
-              if (bk && !pd.isBlock) {
-                navigator.vibrate?.(dxTotal < 0 ? [20, 30, 20] : 40);
-                handleActionRef.current?.(dxTotal < 0 ? "cancel" : "confirm", bk);
-              }
-              return;
-            }
+            // Свайп після утримання раніше підтверджував/скасовував урок — прибрано: заважав
+            // перетягуванню на інший день, а швидкий рух міг випадково скасувати урок.
             // Hold був — дозволяємо drag
             dragRef.current = {...pd};
             pendingDragRef.current = null;
@@ -3295,7 +3280,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
           if (!waiting.length) return null;
           const n = waiting.reduce((a, k) => a + queueMap[k], 0);
           const auto = settings.queueAutoFifo !== false;
-          const after = auto ? "запишемо першого"
+          const after = auto ? "запишемо першого (за 3 год до уроку — запропонуємо)"
             : settings.autoQueueOffer?.enabled === false ? "запросіть самостійно"
             : settings.queueBroadcast ? "запропонуємо всім" : "запропонуємо наступному";
           return (
