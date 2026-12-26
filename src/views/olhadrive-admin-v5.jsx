@@ -1,11 +1,12 @@
 import { RAD } from "../radius.js";
+import { normalizePhoneUA } from "../phone.js";
 import { templateClosed, dayWindow } from "../availability.js";
 import { stickyCheck, timeToMin } from "../sticky.js";
 import { isPlainFree, openDayUpdates, clearDayUpdates, toggleDayOverride } from "../daySlots.js";
 import { newLessonPrice, studentRates } from "../lessonPrice.js";
 import { useState, useRef, useEffect, useLayoutEffect, useMemo, useContext } from "react";
 import { createPortal } from "react-dom";
-import { ref, update, get, onValue, off, remove, push as fbPush, runTransaction } from "firebase/database";
+import { ref, update, get, onValue, remove, push as fbPush, runTransaction } from "firebase/database";
 import { useWeekWeather } from "../weather.js";
 import { WeatherIcon } from "../weatherIcon.jsx";
 import { db } from "../firebase";
@@ -3059,7 +3060,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
       ratesRef.current = studentRates(snap.val());
       setManualStudentColors(m);
     });
-    return () => off(r, "value", h);
+    return h; // onValue повертає функцію відписки
   }, []);
   const studentColor = (b) => {
     if (settings.autoStudentColors === false) return manualStudentColors[b.userId] || MANUAL_DEFAULT_COLOR;
@@ -4888,7 +4889,8 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
           if (b.userId) {
             guardAction("створення запису", update(ref(db, `bookings/${b.userId}/${b.id}`), fbData)).catch(dbFail("admin-v5:5253"));
           } else {
-            const phone = (b.phone || '').replace(/\D/g, '');
+            const phoneUA = normalizePhoneUA(b.phone); // 067… і +38067… — одна картка
+            const phone = phoneUA.replace(/\D/g, '');
             if (phone) {
               update(ref(db, `bookings/guest_${phone}/${b.id}`), fbData).catch(dbFail("admin-v5:5257"));
               // Дзеркалимо у users/, звідки читається вкладка "Учні" — інакше
@@ -4896,10 +4898,10 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
               const studentRef = ref(db, `users/guest_${phone}`);
               get(studentRef).then(s => {
                 if (s.exists()) {
-                  update(studentRef, { name: b.name, phone: b.phone }).catch(dbFail("admin-v5:5263"));
+                  update(studentRef, { name: b.name, phone: phoneUA }).catch(dbFail("admin-v5:5263"));
                 } else {
                   update(studentRef, {
-                    name: b.name, phone: b.phone, type: b.type || "private",
+                    name: b.name, phone: phoneUA, type: b.type || "private",
                     discount: 0, notes: "", blocked: false, isVip: false, hours: 0,
                     createdAt: Date.now(),
                   }).catch(dbFail("admin-v5:5269"));

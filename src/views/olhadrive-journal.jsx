@@ -1,4 +1,5 @@
 import { RAD } from "../radius.js";
+import { plural } from "../lessonMerge.js";
 import React, { useState, useEffect, useContext } from "react";
 import { createPortal } from "react-dom";
 import { ref, onValue } from "firebase/database";
@@ -75,7 +76,7 @@ function buildDayGroups(events) {
   return [...map.values()];
 }
 
-const noun = n => n === 1 ? "подія" : n < 5 ? "події" : "подій";
+const noun = n => plural(n, "подія", "події", "подій");
 const TYPE_PREFIX = { new: "✓", cancel: "✕", reschedule: "↻", new_student: "🆕" };
 
 // Нові реєстрації — окреме джерело даних (users), а не bookings: подія
@@ -216,7 +217,7 @@ function buildEvents(data) {
 }
 
 // cancelledBy/createdBy: student і reschedule пише клієнт (db.js), admin — адмінка; client — старі записи
-const BY_LABEL = { admin: "адмін", student: "учень", client: "учень", reschedule: "перенос учнем" };
+const BY_LABEL = { admin: "адмін", student: "учень", client: "учень", reschedule: "перенос учнем", queue_auto: "автозапис із черги" };
 
 function EventDetailSheet({ ev, meta, onClose, theme }) {
   const [closing, setClosing] = useState(false);
@@ -359,7 +360,8 @@ export default function JournalView() {
     const unsub = onValue(ref(db, "bookings"), snap => {
       setBookingEvents(buildEvents(snap.val()));
     });
-    return unsub;
+    // Події, що прийшли, поки журнал відкритий, уже переглянуто — бейдж після виходу не потрібен
+    return () => { unsub(); setJournalReadAt(); window.dispatchEvent(new Event("journal-read")); };
   }, []);
 
   useEffect(() => {
@@ -375,7 +377,7 @@ export default function JournalView() {
   // очікує "бронювання" з полями day (зсув від сьогодні) і startMin.
   // Журнал натомість зберігає плоскі події (new/cancel/reschedule) з ts —
   // конвертуємо їх у ту саму форму, щоб показати кількість подій за день.
-  const calToday = React.useMemo(() => { const d = new Date(); d.setHours(12,0,0,0); return d; }, []);
+  const calToday = React.useMemo(() => { const d = new Date(); d.setHours(12,0,0,0); return d; }, [calOpenKey]); // eslint-disable-line react-hooks/exhaustive-deps -- «сьогодні» на момент відкриття календаря
   const calBookings = React.useMemo(() => events.map(ev => {
     const d = new Date(ev.ts);
     const dayOnly = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12);
@@ -401,8 +403,9 @@ export default function JournalView() {
   const unreadCount = events.filter(e => e.ts > prevReadAt).length;
   const bySection   = section === "admin" ? events.filter(e => e.by === "admin") : events;
   const byType      = typeFilter === "all" ? bySection : bySection.filter(e => e.type === typeFilter);
+  const byWho       = e => e.by === "admin" ? "admin" : ["student", "client", "reschedule"].includes(e.by) ? "student" : e.by; // перенос учнем — теж дія учня
   const cancelEvs   = bySection.filter(e => e.type === "cancel");
-  const filtered    = typeFilter === "cancel" && cancelBy !== "all" ? byType.filter(e => e.by === cancelBy) : byType;
+  const filtered    = typeFilter === "cancel" && cancelBy !== "all" ? byType.filter(e => byWho(e) === cancelBy) : byType;
   const groups      = buildDayGroups(filtered);
 
   return (
@@ -467,7 +470,7 @@ export default function JournalView() {
         <div style={{ display:"flex", gap:6, marginTop:-4, marginBottom:12 }}>
           {[["all","Усі"],["student","Учнем"],["admin","Адміном"]].map(([id, lbl]) => {
             const on = cancelBy === id;
-            const n  = id === "all" ? cancelEvs.length : cancelEvs.filter(e => e.by === id).length;
+            const n  = id === "all" ? cancelEvs.length : cancelEvs.filter(e => byWho(e) === id).length;
             return (
               <button key={id} data-testid={`jcancel-${id}`} onClick={() => setCancelBy(id)} style={{
                 flex:1, padding:"6px 8px", borderRadius:RAD.sm, cursor:"pointer",

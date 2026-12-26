@@ -25,12 +25,14 @@ messaging.onBackgroundMessage((payload) => {
     body: payload.data?.body || '',
     icon: '/icon-192.png',
     badge: '/icon-192.png',
-    tag: payload.data?.tag || 'admin',
+    // Унікальний tag: зі сталим 'admin' друге сповіщення тихо заміняло перше
+    tag: payload.data?.tag || ('admin-' + Date.now()),
     data: payload.data || {},
     requireInteraction: isAlarm,
     vibrate: isAlarm ? [400, 200, 400, 200, 400, 200, 400] : undefined,
   }
-  self.registration.showNotification(title, options)
+  // return: SDK чекає на проміс; Safari (iOS) вимагає показати сповіщення до кінця події push.
+  return self.registration.showNotification(title, options)
 })
 
 self.addEventListener('notificationclick', (e) => {
@@ -42,8 +44,9 @@ self.addEventListener('notificationclick', (e) => {
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       for (const c of list) {
         if (c.url.startsWith('https://admin.olhadrive.kiev.ua') && 'focus' in c) {
-          c.focus()
-          return c.navigate(fullUrl)
+          // navigate() тут не працює: сторінкою керує інший воркер (sw.js). Перехід робить сам застосунок (App.jsx)
+          c.postMessage({ type: 'push-nav', url: fullUrl })
+          return c.focus()
         }
       }
       if (clients.openWindow) return clients.openWindow(fullUrl)

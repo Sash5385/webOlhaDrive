@@ -17,12 +17,25 @@ const SO = "6px 6px 16px rgba(0,0,0,0.45),-3px -3px 10px rgba(255,255,255,0.025)
 export function useAdminAuth() {
   const [user, setUser] = useState(undefined);
   useEffect(() => {
-    return onAuthStateChanged(auth, u => {
+    // Поганий звʼязок: Firebase може довго перевіряти вхід. До 12 с — «Підключення…», потім форма входу
+    const fallback = setTimeout(() => setUser(prev => prev === undefined ? null : prev), 12000);
+    const unsub = onAuthStateChanged(auth, u => {
+      clearTimeout(fallback);
       if (u && u.uid === ADMIN_UID) setUser(u);
       else setUser(null);
     });
+    return () => { clearTimeout(fallback); unsub(); };
   }, []);
   return user;
+}
+
+// Поки вхід перевіряється; напис — лише якщо це триває довше за секунду
+export function AuthPending() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setSlow(true), 1000); return () => clearTimeout(t); }, []);
+  return (
+    <div style={{ minHeight:"100vh", background:BG_DEEP, display:"flex", alignItems:"center", justifyContent:"center", color:DIM, fontSize:14, fontFamily:"ui-sans-serif,-apple-system,system-ui,sans-serif" }}>{slow ? "Підключення…" : ""}</div>
+  );
 }
 
 export function LoginScreen() {

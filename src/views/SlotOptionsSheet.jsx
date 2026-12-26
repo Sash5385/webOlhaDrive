@@ -199,7 +199,7 @@ export default function SlotOptionsSheet(props) {
               </button>
               {surchargeEditing && (
                 <div style={{display:"flex",gap:6,padding:"2px 2px 6px"}}>
-                  {(settings.surcharges?.length ? settings.surcharges : [100,200,300]).map(amt=>{
+                  {(settings.surcharges || []).map(amt=>{
                     const _isActive = _so.slot?.surcharge === amt;
                     return (
                       <button key={amt} onClick={()=>{ applySlotOption(_so.dateStr, fmtTime(_soSelMin), amt); setSurchargeEditing(false); }} style={{

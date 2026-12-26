@@ -1,4 +1,5 @@
 import { RAD } from "../radius.js";
+import { plural } from "../lessonMerge.js";
 import { PURPLE, ThemeContext } from "../theme.js";
 import { BADGE_PRESETS, TAG_PRESETS, _DLABELS, _DLABELS_FULL, _MLABELS, colorOf, computeBookingPrice, fmtTime, getDayInfo } from "./admin-shared.js";
 import DurPicker from "./DurPicker.jsx";
@@ -402,6 +403,15 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
             )}
           </div>
 
+          {/* Перевірка ціни сервером (functions/enforceBookingPrice): виправлена або неперевірена ціна */}
+          {(booking.priceClientSent != null || booking.priceCheck === "mismatch") && booking.manualPrice == null && (
+            <div style={{margin:"10px 14px 0",padding:"9px 12px",borderRadius:RAD.md,fontSize:12,fontWeight:700,lineHeight:1.4,
+              background:`${GOLD}1f`,border:`1px solid ${GOLD}55`,color:GOLD}}>
+              {booking.priceClientSent != null
+                ? `⚠️ Ціну виправлено сервером: застосунок учня передав ${booking.priceClientSent === "none" ? "без ціни" : `${booking.priceClientSent}₴`}, за тарифом — ${booking.price}₴.`
+                : `⚠️ Ціну не вдалося перевірити автоматично (${booking.priceCheckReason || "?"}) — перевірте вручну.`}
+            </div>
+          )}
           {siblings?.length > 1 && (
             <div style={{display:"flex",gap:6,padding:"10px 10px 0",overflowX:"auto"}}>
               {siblings.map(g => (
@@ -419,7 +429,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
           )}
           {/* Action buttons */}
           <div style={{padding:"10px 10px 4px",display:"flex",gap:8}}>
-            <button onClick={() => onAction("call", booking)} style={{
+            <button disabled={!String(booking.phone || "").replace(/\D/g, "")} onClick={() => onAction("call", booking)} style={{ ...(!String(booking.phone || "").replace(/\D/g, "") && { opacity:0.4 }),
               flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:7,
               padding:"11px",borderRadius:RAD.md,border:"none",cursor:"pointer",fontFamily:"inherit",
               background:"rgba(52,211,153,0.12)",color:"#34d399",fontSize:13,fontWeight:800,
@@ -516,7 +526,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
               {[
                 { label:"Дата",  val:`${day.num} ${day.month}`, sub:day.label },
                 { label:"Час",   val:`${fmtTime(booking.startMin)}`, sub:`–${fmtTime(booking.startMin+durMinDisplay)}` },
-                { label:"Ціна",  val:`${price}₴`, sub: mergeInfo ? `${mergeInfo.count} записи, ${durMinDisplay}хв` : booking.surcharge && discountAmtDisplay ? `+${booking.surcharge}₴ / −${discountAmtDisplay}₴` : booking.surcharge ? `+${booking.surcharge}₴` : discountAmtDisplay ? `−${discountAmtDisplay}₴ знижка` : (svc ? `${svc.duration}хв` : "—"), gold: !!booking.surcharge && !mergeInfo },
+                { label:"Ціна",  val:`${price}₴`, sub: mergeInfo ? `${mergeInfo.count} ${plural(mergeInfo.count, "запис", "записи", "записів")}, ${durMinDisplay}хв` : booking.surcharge && discountAmtDisplay ? `+${booking.surcharge}₴ / −${discountAmtDisplay}₴` : booking.surcharge ? `+${booking.surcharge}₴` : discountAmtDisplay ? `−${discountAmtDisplay}₴ знижка` : (svc ? `${svc.duration}хв` : "—"), gold: !!booking.surcharge && !mergeInfo },
               ].map(({ label, val, sub, gold }, i) => (
                 <div key={i} style={{
                   padding:"4px 6px",

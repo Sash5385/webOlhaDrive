@@ -1,7 +1,7 @@
 import { RAD } from "../radius.js";
 import { useState, useContext, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { ref, get, onValue, off, update, remove } from "firebase/database";
+import { ref, get, onValue, update, remove } from "firebase/database";
 import { db, auth } from "../firebase";
 import { LangContext } from "../App";
 import { APP_VERSION } from "../version.js";
@@ -297,9 +297,10 @@ function WeekScheduleEditor({ weekSchedule, updDay, setWeek, step = 5 }) {
   const [sel, setSel] = useState(0);
   const day = weekSchedule[sel];
   const lS = day.lunchStart ?? 12, lE = day.lunchEnd ?? 13;
-  const fmt = x => `${String(Math.floor(x)).padStart(2,"0")}:${x % 1 >= 0.5 ? "30" : "00"}`;
-  const hrs = d => d.enabled ? Math.max(0, d.end - d.start - (d.lunchEnabled ? Math.max(0, (d.lunchEnd ?? 13) - (d.lunchStart ?? 12)) : 0)) : 0;
-  const total = weekSchedule.reduce((s, d) => s + hrs(d), 0);
+  const fmt = x => { const m = Math.round(x * 60); return `${String(Math.floor(m / 60)).padStart(2,"0")}:${String(m % 60).padStart(2,"0")}`; };
+  const r1 = x => Math.round(x * 10) / 10; // 7.666… → 7.7
+  const hrs = d => d.enabled ? r1(Math.max(0, d.end - d.start - (d.lunchEnabled ? Math.max(0, (d.lunchEnd ?? 13) - (d.lunchStart ?? 12)) : 0))) : 0;
+  const total = r1(weekSchedule.reduce((s, d) => s + hrs(d), 0));
   const slots = day.enabled ? daySlotStarts(day) : [];
   const gaps = [];
   slots.forEach((m, i) => {
@@ -429,7 +430,7 @@ select{color-scheme:${isKava?"light":"dark"}}
 
   const reminders = settings.autoReminders || [
     {enabled:true, hoursBefore:24},
-    {enabled:false,hoursBefore:2},
+    {enabled:true, hoursBefore:2},
     {enabled:false,hoursBefore:1},
   ];
   const updReminder = (idx, patch) => upd("autoReminders", reminders.map((r,i)=>i===idx?{...r,...patch}:r));
@@ -455,7 +456,7 @@ select{color-scheme:${isKava?"light":"dark"}}
       list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       setReviews(list);
     });
-    return () => off(r, "value", handler);
+    return handler;
   }, []);
   // ── журнал помилок (function reportError → system/errorLog) ──
   const [errorLog, setErrorLog] = useState([]);
@@ -465,7 +466,7 @@ select{color-scheme:${isKava?"light":"dark"}}
       const v = snap.val() || {};
       setErrorLog(Object.entries(v).map(([id, e]) => ({ id, ...e, fresh: Date.now() - (e.last || 0) < 86400000 })).sort((a, b) => (b.last || 0) - (a.last || 0)));
     }, () => {});
-    return () => off(r, "value", handler);
+    return handler;
   }, []);
   const freshErrors = errorLog.filter(e => e.fresh).length;
   // Тост замість системного alert() (той блокує екран і виглядає чужорідно)
@@ -498,7 +499,7 @@ select{color-scheme:${isKava?"light":"dark"}}
   useEffect(() => {
     const r = ref(db, "system/backup");
     const handler = onValue(r, snap => setBackup(snap.val() || {}), () => setBackup({}));
-    return () => off(r, "value", handler);
+    return handler;
   }, []);
   const backupFetch = async (url, opts = {}) => {
     const token = await auth.currentUser?.getIdToken();
@@ -1115,7 +1116,8 @@ select{color-scheme:${isKava?"light":"dark"}}
   const forceUpdate = async () => {
     try {
       const regs = await navigator.serviceWorker?.getRegistrations?.() || [];
-      await Promise.all(regs.map(r => r.unregister()));
+      // Push SW (FCM scope) лишаємо — інакше після кожного оновлення злітає підписка на пуші
+      await Promise.all(regs.filter(r => !(r.scope || '').includes('firebase-cloud-messaging-push-scope')).map(r => r.unregister()));
       if (window.caches) {
         const keys = await caches.keys();
         await Promise.all(keys.map(k => caches.delete(k)));

@@ -24,6 +24,10 @@ export const makePalette = ({GREEN, GOLD, BLUE, PURPLE, ACCENT, TEAL}) => [
 // CSS is defined inside ServicesView to use theme variables
 
 // ─── MOCK DATA ───────────────────────────────────────────────────
+// Запланована ціна вже діє — далі вона і є звичайною ціною послуги
+const settlePrice = (svc) => svc?.nextPrice != null && svc.nextPriceFrom && svc.nextPriceFrom <= new Date().toLocaleDateString("sv")
+  ? { ...svc, price: svc.nextPrice, nextPrice: null, nextPriceFrom: null } : svc;
+
 const INIT_SERVICES = [
   { id:"sv1", name:"Автошкола 1 год", type:"school",  duration:60,  price:700,  colorId:"green",  active:true,  archived:false, description:"", accessCats:["cat-all"], lessons:0, income:0, instructions:"" },
   { id:"sv2", name:"Автошкола 2 год", type:"school",  duration:120, price:1400, colorId:"green",  active:true,  archived:false, description:"", accessCats:["cat-all"], lessons:0, income:0, instructions:"" },
@@ -106,7 +110,7 @@ function ServiceFormModal({ svc, onSave, onClose }) {
   const { SURFACE, BG, SURF_HI, TEXT, DIM, FAINT, ACCENT, ACC_HI, GOLD, SO } = theme;
   const PALETTE = makePalette(theme);
   const isNew = !svc;
-  const [form, setForm] = useState(svc || {
+  const [form, setForm] = useState(settlePrice(svc) || {
     id: `sv-${Date.now()}`,
     name:"", type:"school", duration:60, price:0,
     colorId:"green", active:true, archived:false,
@@ -116,6 +120,7 @@ function ServiceFormModal({ svc, onSave, onClose }) {
 
   const upd = (k,v) => setForm(f=>({...f,[k]:v}));
   const accentColor = PALETTE.find(p=>p.id===form.colorId)?.color || theme.GREEN;
+  const valid = form.name.trim() && form.accessCats.length > 0 && form.duration > 0;
 
 
   return (
@@ -142,7 +147,7 @@ function ServiceFormModal({ svc, onSave, onClose }) {
           <div style={{fontSize:11,color:"rgba(255,255,255,0.55)",letterSpacing:1.5,textTransform:"uppercase",marginBottom:8}}>ПОПЕРЕДНІЙ ПЕРЕГЛЯД СЛОТУ</div>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
             <SlotPreview svc={form} height={72}/>
-            <SlotPreview svc={{...form, duration:form.duration*2}} height={72}/>
+            <SlotPreview svc={{...form, duration:form.duration*2, price:form.price*2}} height={72}/>
           </div>
           <div style={{fontSize:11,color:"rgba(255,255,255,0.55)",marginTop:4,textAlign:"center"}}>1 слот · 2 слоти (подвійний)</div>
         </div>
@@ -197,6 +202,7 @@ function ServiceFormModal({ svc, onSave, onClose }) {
           </div>
         </div>
 
+        {!(form.price > 0) && <div style={{fontSize:12,color:GOLD,fontWeight:700,margin:"-6px 0 14px"}}>Ціна 0 ₴ — учні записуватимуться безкоштовно</div>}
         {/* scheduled price change */}
         <div style={{marginBottom:14}}>
           <div style={{fontSize:11,color:"rgba(255,255,255,0.55)",letterSpacing:1,marginBottom:6}}>ЗАПЛАНОВАНА ЗМІНА ЦІНИ (опційно)</div>
@@ -249,12 +255,12 @@ function ServiceFormModal({ svc, onSave, onClose }) {
             background:`linear-gradient(135deg,${SURF_HI},${SURFACE})`,
             color:DIM,fontSize:13,fontWeight:700,boxShadow:SO
           }}>Скасувати</button>
-          <button onClick={()=>{ if(form.name.trim()&&form.accessCats.length>0) onSave(form); }} style={{
+          <button onClick={()=>{ if(valid) onSave(form); }} style={{
             flex:2,padding:"14px",borderRadius:RAD.md,border:"none",cursor:"pointer",
-            background:form.name.trim()&&form.accessCats.length>0
+            background:valid
               ?`linear-gradient(165deg,${ACC_HI},${ACCENT})`
               :`linear-gradient(135deg,${SURF_HI},${SURFACE})`,
-            color:form.name.trim()&&form.accessCats.length>0?"#fff":FAINT,
+            color:valid?"#fff":FAINT,
             fontSize:13,fontWeight:700,
             boxShadow:form.name.trim()?`-2px 5px 14px rgba(255,90,60,0.45),inset 1px 1px 0 rgba(255,255,255,0.3)`:SO
           }}>
@@ -355,7 +361,7 @@ function ServiceRow({ svc, onEdit, onToggle, onDelete, dragHandleProps, isDraggi
             </div>
           </div>
         </div>
-        <div style={{fontSize:15,fontWeight:800,color:"#fff",textShadow:"0 1px 3px rgba(0,0,0,0.5)",flexShrink:0,whiteSpace:"nowrap"}}>{svc.price} ₴</div>
+        <div style={{fontSize:15,fontWeight:800,color:"#fff",textShadow:"0 1px 3px rgba(0,0,0,0.5)",flexShrink:0,whiteSpace:"nowrap"}}>{settlePrice(svc).price} ₴</div>
       </div>
 
       <div style={{position:"relative",zIndex:2,display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:6}}>
@@ -438,7 +444,7 @@ export default function ServicesView() {
 .modal-in{animation:modal-in .25s ease both}
 `;
 
-  const [services, setServices] = useState(INIT_SERVICES);
+  const [services, setServices] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [editSvc, setEditSvc]   = useState(null);  // null=closed, false=new, obj=edit
@@ -449,16 +455,19 @@ export default function ServicesView() {
   useEffect(() => {
     get(ref(db, 'admin_data/services')).then(snap => {
       const d = snap.val();
-      if (!dirtyRef.current && Array.isArray(d)) setServices(d);
+      // false — інструктор сам видалив усі послуги; порожня база (null) — новий застосунок, тоді пропонуємо зразок
+      if (d === false) setServices([]);
+      else if (d) setServices((Array.isArray(d) ? d : Object.values(d)).filter(Boolean));
+      else { dirtyRef.current = true; setServices(INIT_SERVICES); }
       setLoaded(true);
-    }).catch(() => setLoaded(true));
+    }).catch(dbFail("services:load")); // без відповіді бази список не показуємо й не пишемо — інакше зразкові ціни затерли б справжні
   }, []);
 
   useEffect(() => {
-    if (!loaded) return;
+    if (!loaded || !dirtyRef.current) return; // пишемо лише після правки
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
-      set(ref(db, 'admin_data/services'), services).catch(dbFail("services:560"));
+      set(ref(db, 'admin_data/services'), services.length ? services : false).catch(dbFail("services:560"));
     }, 800);
   }, [services, loaded]);
 
@@ -508,7 +517,8 @@ export default function ServicesView() {
           ))}
         </div>
 
-        {shown.length===0 && (
+        {!loaded && <div data-testid="svc-loading" style={{textAlign:"center",padding:"40px 20px",color:FAINT,fontSize:14,fontWeight:700}}>Завантаження…</div>}
+        {loaded && shown.length===0 && (
           <div style={{textAlign:"center",padding:"40px 20px",color:FAINT}}>
             <div style={{fontSize:32,marginBottom:10}}>📋</div>
             <div style={{fontSize:14,fontWeight:700}}>Немає послуг</div>
@@ -526,7 +536,7 @@ export default function ServicesView() {
         )}
 
         {/* ── ADD BUTTON ── */}
-        <button onClick={()=>setEditSvc(false)} style={{
+        <button onClick={()=>loaded&&setEditSvc(false)} style={{
           width:"100%",padding:"14px",borderRadius:RAD.md,border:"none",cursor:"pointer",
           background:`linear-gradient(165deg,${ACC_HI},${ACCENT})`,color:"#fff",fontSize:13,fontWeight:700,
           display:"flex",alignItems:"center",justifyContent:"center",gap:10,
