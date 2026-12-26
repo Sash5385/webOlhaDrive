@@ -10,6 +10,7 @@ import { useWizardKit, WizardHeader } from "../wizardKit.jsx";
 import { isClosedDay, dayWindow, dayEndMin, buildBusyByDate, overlapsBusy, dayHasFreeWindow } from "../availability.js";
 import { TAG_PRESETS, _DLABELS, _MLABELS, fmtTime, colorOf, effectivePrice } from "./admin-shared.js";
 import DurPicker from "./DurPicker.jsx";
+import { studentRates, newLessonPrice } from "../lessonPrice.js";
 
 // ═══════════════════════════════════════════════════════════════
 // NEW BOOKING MODAL — compact bottom sheet
@@ -46,6 +47,10 @@ export default function NewBookingModal({ data, onClose, onConfirm, settings, bo
   const [newTag,     setNewTag]     = useState(null); // ручна мітка запису
   const [debtOn,     setDebtOn]     = useState(false);
   const [students,   setStudents]   = useState([]);
+  const [rates,      setRates]      = useState({}); // знижки й індивідуальні ціни учнів
+  // «Сьогодні» на момент відкриття: майстер, залишений через північ, не має зсунути обрану дату
+  const [today0,     setToday0]     = useState(() => { const t = new Date(); t.setHours(0,0,0,0); return t; });
+  const [askPhone,   setAskPhone]   = useState(false); // на останній крок прийшли без повного номера — поле лишається, поки його вводять
   const [closing,    setClosing]    = useState(false);
   const [step,       setStep]       = useState(0);     // крок майстра запису
   const [leaving,    setLeaving]    = useState(false); // анімація зникнення кроку
@@ -70,14 +75,17 @@ export default function NewBookingModal({ data, onClose, onConfirm, settings, bo
       }).filter(s=>s.name!=="Учень"||s.phone);
       if (isDbConnected()) cacheSet("students", list);
       setStudents(list);
+      setRates(studentRates(d));
     });
     return () => off(r, "value", handler);
   }, []);
 
   useEffect(()=>{
     if(data){
-      const snapped = timeItems.find(t=>t.value>=(data.startMin??settings.workStart*60));
-      setTimeVal(data.full ? null : (snapped?.value ?? timeItems[0]?.value ?? null));
+      // Час беремо рівно той, що обрано в розкладі, навіть якщо його немає в сітці кроку; поза годинами — питаємо
+      const inHours = data.startMin == null || (data.startMin >= settings.workStart * 60 && data.startMin < settings.workEnd * 60);
+      setTimeVal(data.full || !inHours ? null : (data.startMin ?? timeItems[0]?.value ?? null));
+      const t0 = new Date(); t0.setHours(0,0,0,0); setToday0(t0); setAskPhone(false);
       setDateOffset(Math.max(0, data.day??0));
       setSearch(""); setSelStudent(null); setPhone("");
       setNewName(""); setNewPhone(""); setNote("");
@@ -94,7 +102,7 @@ export default function NewBookingModal({ data, onClose, onConfirm, settings, bo
         setSvcId(prSvc.id);
         if (pr.durMin && pr.durMin !== prSvc.duration) setDurSel(pr.durMin);
       } else if (pr?.durMin) setDurSel(pr.durMin);
-      setSkipDT(!pr && !data.full && data.startMin != null);
+      setSkipDT(!pr && !data.full && data.startMin != null && inHours);
       setStep(pr?.student ? (prSvc ? 4 : 3) : 0);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -117,7 +125,6 @@ export default function NewBookingModal({ data, onClose, onConfirm, settings, bo
   if(!data && !closing) return null;
 
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  const today0 = (() => { const t = new Date(); t.setHours(0,0,0,0); return t; })();
   const offStr = (off) => { const t = new Date(today0); t.setDate(t.getDate() + (off || 0)); return ymd(t); };
 
   const isNewStudent = selStudent?.id === "new";
@@ -126,7 +133,7 @@ export default function NewBookingModal({ data, onClose, onConfirm, settings, bo
   const dupeKey = isNewStudent ? last9(newPhone) : "";
   const dupeStudent = dupeKey.length === 9 ? students.find(x => last9(x.phone) === dupeKey) : null;
   const dupeBanner = dupeStudent && (
-    <div style={{display:"flex",alignItems:"center",gap:10,padding:"10px 13px",borderRadius:RAD.md,background:`${GOLD}14`,border:`1px solid ${GOLD}40`}}>
+    <div data-testid="nb-dupe" style={{display:"flex",alignItems:"center",gap:10,padding:"10px 13px",borderRadius:RAD.md,background:`${GOLD}14`,border:`1px solid ${GOLD}40`}}>
       <div style={{flex:1,minWidth:0,fontSize:12,color:TEXT}}>⚠️ Учень з цим номером уже є: <b>{dupeStudent.name}</b></div>
       <button onClick={()=>{ setSelStudent(dupeStudent); setPhone(dupeStudent.phone); setNewName(""); setNewPhone(""); }}
         style={{flexShrink:0,padding:"7px 12px",borderRadius:RAD.sm,border:"none",cursor:"pointer",fontFamily:"inherit",fontSize:12,fontWeight:800,background:`linear-gradient(165deg,${GOLD},#e6a800)`,color:"#1a1200"}}>Обрати</button>
@@ -137,7 +144,10 @@ export default function NewBookingModal({ data, onClose, onConfirm, settings, bo
   const finalPhone= isNewStudent ? newPhone.trim() : phone || (selStudent?.phone ?? "");
   const dur = durSel ?? (selSvc?.duration ?? 60);
   const nbDateStr = offStr(dateOffset);
-  const nbPrice = selSvc ? (durSel == null ? effectivePrice(selSvc, nbDateStr) : Math.round(effectivePrice(selSvc, nbDateStr) / selSvc.duration * Math.max(0, dur))) : 0;
+  // Ціна уроку: тариф на цю дату, надбавка чи фіксована ціна слота, знижка або індивідуальна ціна учня
+  const money = selSvc ? newLessonPrice({ perHour: effectivePrice(selSvc, nbDateStr) * 60 / (Number(selSvc.duration) || 60), startMin: timeVal ?? 0, durMin: Math.max(0, dur),
+    slots: timeVal != null ? (blockedSlots || {})[nbDateStr] : null, rate: isNewStudent ? null : rates[selStudent?.id] }) : null;
+  const nbPrice = money?.price ?? 0;
 
   const isClosed = (ds) => isClosedDay(settings, ds);
   // Робочі години ДАНОЇ дати: override → розклад дня → глобальні
@@ -146,12 +156,21 @@ export default function NewBookingModal({ data, onClose, onConfirm, settings, bo
   const byDate = buildBusyByDate(bookings, blockedSlots, x => offStr(x.day));
   // Кінець робочого дня обраної дати (у вихідний, де запис дозволено з попередженням, — глобальний)
   const weMin = dayEndMin(settings, nbDateStr);
-  const overlaps = (ds, s, d) => overlapsBusy(byDate, ds, s, d);
-  const durOutside = !!selSvc && timeVal != null && timeVal + dur > weMin;
+  // Відкрили саме з цього (закритого вручну) слота — отже, запис туди свідомий
+  const own = (ds, s) => data?.startMin === s && !data?.full && ds === offStr(Math.max(0, data?.day ?? 0));
+  const overlaps = (ds, s, d) => overlapsBusy(own(ds, s) ? { [ds]: (byDate[ds] || []).filter(x => !x.blocked) } : byDate, ds, s, d);
+  // Час поза графіком цього дня обрано свідомо — тоді межа загальна, а не кінець цього дня
+  const offHours = timeVal != null && (timeVal >= weMin || timeVal < dayWin(nbDateStr).st);
+  const endLimit = offHours ? Math.round(settings.workEnd * 60) : weMin;
+  const durOutside = !!selSvc && timeVal != null && timeVal + dur > endLimit;
   const durBusy = !!selSvc && timeVal != null && overlaps(nbDateStr, timeVal, dur);
   const readyToConfirm = finalName.length > 1 && !!selSvc && timeVal != null && !durOutside && !durBusy;
-  const canConfirm  = readyToConfirm && !!finalPhone;
+  // Повний номер: для України рівно 12 цифр з кодом, для інших країн — щонайменше 9
+  const phoneFull = (p) => { const d = (p || "").replace(/\D/g, ""); return d.startsWith("380") ? d.length === 12 : d.length >= 9; };
+  const storedPhone = isNewStudent ? "" : selStudent?.phone || "";
+  const canConfirm  = readyToConfirm && (storedPhone ? !!finalPhone : phoneFull(finalPhone));
 
+  const realToday = ymd(new Date());
   const nowM = (() => { const n = new Date(); return n.getHours()*60 + n.getMinutes(); })();
   const slotState = (ds, m, isToday) => (isToday && m < nowM) ? "past"
     : (byDate[ds] || []).some(x => m >= x.startMin && m < x.startMin + x.durMin) ? "busy" : "free";
@@ -163,7 +182,7 @@ export default function NewBookingModal({ data, onClose, onConfirm, settings, bo
   // та поза робочими годинами дня.
   const minSvcDur = activeServices.length ? Math.min(...activeServices.map(x => x.duration || 60)) : 60;
   const dayHasFree = (ds, isToday) => dayHasFreeWindow({ settings, byDate, ds, minDur: minSvcDur, step: timeStep, isToday, nowMin: nowM });
-  const fits = (d) => timeVal != null && timeVal + d <= weMin && !overlaps(nbDateStr, timeVal, d);
+  const fits = (d) => timeVal != null && timeVal + d <= endLimit && !overlaps(nbDateStr, timeVal, d);
   const selDate = new Date(today0); selDate.setDate(selDate.getDate() + dateOffset);
   const dayLbl = `${_DLABELS[(selDate.getDay()+6)%7]}, ${selDate.getDate()} ${_MLABELS[selDate.getMonth()]}`;
   const MONTHS = ["Січень","Лютий","Березень","Квітень","Травень","Червень","Липень","Серпень","Вересень","Жовтень","Листопад","Грудень"];
@@ -190,7 +209,7 @@ export default function NewBookingModal({ data, onClose, onConfirm, settings, bo
     onConfirm({
       id:`b-${Date.now()}`,
       day:dateOffset, date:nbDateStr, startMin:timeVal, durMin:dur,
-      name:finalName, phone:finalPhone, serviceId:selSvc.id,
+      name:finalName, phone:finalPhone, serviceId:selSvc.id, serviceName:selSvc.name || "", money,
       type:selSvc.type||"private", status:"confirmed",
       hoursDone:0, categoryId:null, isVipOnly:false,
       userId: (!isNewStudent && selStudent?.id) ? selStudent.id : null,
@@ -210,7 +229,7 @@ export default function NewBookingModal({ data, onClose, onConfirm, settings, bo
     { k:"fin", t:"Мітки та деталі", ic:"🏷️" },
   ];
   const curStep = STEPS[Math.min(step, STEPS.length-1)];
-  const go = (n) => { if (leaving || n === step) return; setLeaving(true); setTimeout(() => { setStep(n); setLeaving(false); }, 200); };
+  const go = (n) => { if (leaving || n === step) return; if (n === 4) setAskPhone(!phoneFull(finalPhone)); setLeaving(true); setTimeout(() => { setStep(n); setLeaving(false); }, 200); };
   // Відкрито зі слота: після учня одразу «Послуга», «Назад» з послуги — до учня
   const next = () => go(skipDT && step === 0 ? 3 : step + 1);
   const prev = () => go(skipDT && step === 3 ? 0 : step - 1);
@@ -219,7 +238,8 @@ export default function NewBookingModal({ data, onClose, onConfirm, settings, bo
   const backBtn = <button data-testid="nb-back" onClick={prev} style={btnSecondary}><span>‹</span><span>Назад</span></button>;
   const nextBtn = (on) => <button data-testid="nb-next" disabled={!on} onClick={next} style={btnPrimary(on)}><span>Далі</span><span>›</span></button>;
 
-  const clientOk = isNewStudent ? newName.trim().length > 1 : !!selStudent;
+  // Номер нового учня можна ввести й на останньому кроці, але недописаний далі не пускаємо
+  const clientOk = isNewStudent ? newName.trim().length > 1 && (phoneFull(newPhone) || newPhone.replace(/\D/g, "").length <= 3) : !!selStudent;
 
   // «Повторити минулий запис»: остання послуга й час цього учня
   const lastB = (!isNewStudent && selStudent) ? bookings
@@ -235,7 +255,8 @@ export default function NewBookingModal({ data, onClose, onConfirm, settings, bo
       for (let i = 0; i < 63 && found == null; i++) {
         const dt = new Date(today0); dt.setDate(dt.getDate() + i);
         if (wd != null && dt.getDay() !== wd) continue;
-        if (!isClosed(ymd(dt)) && slotState(ymd(dt), lastB.startMin, i === 0) === "free") found = i;
+        const ds = ymd(dt), dm = lastB.durMin || lastSvc.duration;
+        if (!isClosed(ds) && slotState(ds, lastB.startMin, i === 0) === "free" && !overlaps(ds, lastB.startMin, dm) && lastB.startMin + dm <= dayEndMin(settings, ds)) found = i;
       }
       if (found == null) { go(1); return; }
       const d = new Date(today0); d.setDate(d.getDate() + found);
@@ -316,7 +337,7 @@ export default function NewBookingModal({ data, onClose, onConfirm, settings, bo
       const cells = [];
       for (let i = 0; i < first; i++) cells.push(<div key={"e"+i}/>);
       for (let d = 1; d <= nd; d++) {
-        const dt = new Date(y, mo, d), ds = ymd(dt), past = dt < today0, isToday = +dt === +today0;
+        const dt = new Date(y, mo, d), ds = ymd(dt), past = ds < realToday, isToday = ds === realToday;
         const sel = ds === nbDateStr, closed = isClosed(ds);
         const free = !past && !closed && dayHasFree(ds, isToday);
         const wk = (dt.getDay() + 6) % 7 >= 5;
@@ -355,14 +376,16 @@ export default function NewBookingModal({ data, onClose, onConfirm, settings, bo
       );
     }
     if (curStep.k === "t") {
-      const isToday = dateOffset === 0;
+      const isToday = nbDateStr === realToday;
       // Скільки хвилин вільно від цього часу до наступного запису (або кінця дня)
       const dayB = byDate[nbDateStr] || [];
       const gapOf = (m) => Math.max(0, Math.min(weMin, ...dayB.filter(x => x.startMin >= m).map(x => x.startMin)) - m);
       const fmtGap = (g) => g >= 60 ? `${Math.floor(g/60)} год${g%60 ? ` ${g%60}` : ""}` : `${g} хв`;
       // Час поза робочими годинами цього дня лишається доступним, але позначений і не рахується як «вільно»
       const win = dayWin(nbDateStr), dayOff = isClosed(nbDateStr);
-      const st = timeItems.map(t => ({ ...t, s: slotState(nbDateStr, t.value, isToday), gap: gapOf(t.value),
+      // Обраний час поза сіткою (напр. слот 09:15 при кроці 30) — теж у списку
+      const items = timeVal != null && !timeItems.some(t => t.value === timeVal) ? [...timeItems, { label: fmtTime(timeVal), value: timeVal }].sort((a, b) => a.value - b.value) : timeItems;
+      const st = items.map(t => ({ ...t, s: slotState(nbDateStr, t.value, isToday), gap: gapOf(t.value),
         off: !dayOff && (t.value < win.st || t.value >= win.en) }));
       const freeCnt = st.filter(t => t.s === "free" && !t.off).length;
       return (
@@ -404,7 +427,7 @@ export default function NewBookingModal({ data, onClose, onConfirm, settings, bo
                 <span style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{s.name}</span>
                 {!ok && <span style={{fontSize:11,color:RED,fontWeight:600}}>Не вміщається в цей час</span>}
               </span>
-              <span style={{fontSize:12,fontWeight:700,color:on?c:TEXT_FAINT,whiteSpace:"nowrap"}}>{s.price}₴ · {s.duration} хв</span>
+              <span style={{fontSize:12,fontWeight:700,color:on?c:TEXT_FAINT,whiteSpace:"nowrap"}}>{effectivePrice(s, nbDateStr)}₴ · {s.duration} хв</span>
             </button>
           );
         })}
@@ -416,9 +439,10 @@ export default function NewBookingModal({ data, onClose, onConfirm, settings, bo
     if (finalName.length <= 1) need.push("учня");
     if (timeVal == null) need.push("час");
     if (!selSvc) need.push("послугу");
+    const noPhone = !need.length && !canConfirm && !durOutside && !durBusy;
     const msg = need.length ? `Оберіть ${need.join(", ")}, щоб створити запис`
       : durOutside ? "Запис виходить за робочий час — оберіть раніший час або коротшу послугу"
-      : durBusy ? "Цей час зайнятий або заблокований — оберіть інший" : null;
+      : durBusy ? "Цей час зайнятий або заблокований — оберіть інший" : noPhone ? "Введіть номер учня повністю" : null;
     const tl = TAG_PRESETS.filter(t => t.id !== "first");
     return (
       <div style={{display:"flex",flexDirection:"column",gap:12}}>
@@ -453,10 +477,10 @@ export default function NewBookingModal({ data, onClose, onConfirm, settings, bo
           </div>
         )}
 
-        {!finalPhone && finalName.length > 1 && (
+        {!storedPhone && (askPhone || !phoneFull(finalPhone)) && finalName.length > 1 && (
           <div>
             <SL>Телефон учня</SL>
-            <PhoneField placeholder="+380..." value={isNewStudent ? newPhone : phone} onChange={isNewStudent ? setNewPhone : setPhone} inputStyle={INP}/>
+            <PhoneField data-testid="nb-phone" placeholder="+380..." value={isNewStudent ? newPhone : phone} onChange={isNewStudent ? setNewPhone : setPhone} inputStyle={INP}/>
             {dupeBanner && <div style={{marginTop:8}}>{dupeBanner}</div>}
           </div>
         )}

@@ -3,10 +3,15 @@
 
 const dowOf = (ds) => (new Date(ds + "T12:00:00").getDay() + 6) % 7; // 0 = Пн
 
-// День закритий: override type=closed, або вимкнений у розкладі тижня, або «вихідний» без годин
+// День закритий: override type=closed, або вимкнений у розкладі тижня, або «вихідний» без годин.
+// Перенесений на цю дату обід (type=lunch) вихідний робочим не робить.
 export function isClosedDay(settings, ds) {
   const ov = (settings.dateOverrides || []).find(o => o.date === ds);
-  if (ov) return ov.type === "closed";
+  if (ov && ov.type !== "lunch") return ov.type === "closed";
+  return templateClosed(settings, ds);
+}
+// Вихідний за тижневим розкладом
+export function templateClosed(settings, ds) {
   const dow = dowOf(ds);
   const ws = (settings.weekSchedule || [])[dow] || {};
   return ws.enabled === false || (!ws.start && (settings.weekends || []).includes(dow));

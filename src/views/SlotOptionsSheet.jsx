@@ -3,17 +3,19 @@ import { GOLD, GREEN } from "../theme.js";
 import { TEXT_FAINT, fmtTime } from "./admin-shared.js";
 
 export default function SlotOptionsSheet(props) {
-  const { isBusyAt, BG_DEEP, TEXT, applySlotOption, deleteSlot, fixedPriceEditing, fixedPriceInput, ink, ltmOpenedAtRef, setBroadcastInit, setFixedPriceEditing, setFixedPriceInput, setFormData, setPersonalEventData, setSlotClosing, setSlotOptions, setSurchargeEditing, settings, shade, slotClosing, slotOptions, surchargeEditing, toggleSlotFree } = props;
+  const { isBusyAt, openSlots, BG_DEEP, TEXT, applySlotOption, deleteSlot, fixedPriceEditing, fixedPriceInput, ink, ltmOpenedAtRef, setBroadcastInit, setFixedPriceEditing, setFixedPriceInput, setFormData, setPersonalEventData, setSlotClosing, setSlotOptions, setSurchargeEditing, settings, shade, slotClosing, slotOptions, surchargeEditing, toggleSlotFree } = props;
   return (
     <>
     {/* ── Меню опцій слота (довгий тап на вільний слот) — bottom sheet ── */}
     {(slotOptions || slotClosing) && (()=>{
-      const _so = slotOptions || {};
+      const _so0 = slotOptions || {};
       const _closeSO = () => { setFixedPriceEditing(false); setSlotClosing(true); };
-      const _soStartMin = _so.startTime
-        ? (([h,m]) => h*60+m)(_so.startTime.split(":").map(Number))
+      const _soStartMin = _so0.startTime
+        ? (([h,m]) => h*60+m)(_so0.startTime.split(":").map(Number))
         : 0;
-      const _soSelMin = _so.selectedMin ?? _soStartMin;
+      const _soSelMin = _so0.selectedMin ?? _soStartMin;
+      // Позначки й кнопки — для вибраного чипом часу, а не для слота, з якого відкрили меню
+      const _so = { ..._so0, slot: openSlots[_so0.dateStr]?.[fmtTime(_soSelMin)] || (_soSelMin === _soStartMin ? _so0.slot : null) || {} };
       return (
       <>
         <style>{`

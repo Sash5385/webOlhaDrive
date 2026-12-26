@@ -84,7 +84,7 @@ export const computeBookingPrice = (b, servicesList) => {
   // Ціна, записана в слот при бронюванні (клієнт: тариф + надбавка − знижка/індив. ціна) —
   // джерело істини, поки тривалість не змінилась після запису.
   const _hrs = b.durationHours != null ? b.durationHours : b.durMin / 60;
-  if (typeof b.price === "number" && b.price > 0 && Math.round(_hrs * 60) === b.durMin) return b.price;
+  if (typeof b.price === "number" && b.price >= 0 && Math.round(_hrs * 60) === b.durMin) return b.price;
   // Індивідуальна фікс. ціна учня (₴/год у картці учня) — виставляється
   // адміном вручну і діє на всі уроки цього учня замість тарифу послуги;
   // знижка при цьому не застосовується (ціна вже персональна).
@@ -100,7 +100,7 @@ export const computeBookingPrice = (b, servicesList) => {
       ? Math.round((b.price / (b.durationHours * 60)) * b.durMin)
       : (b.price || 0);
   // Знижка учня (грн/год, фіксована сума) — діє на годину, масштабується на тривалість.
-  const discount = (b.discount || 0) * (b.durMin / 60);
+  const discount = (b.discountAmt ?? b.discount ?? 0) * (b.durMin / 60);
   return Math.max(0, Math.round(basePrice + (b.surcharge || 0) - discount));
 };
 

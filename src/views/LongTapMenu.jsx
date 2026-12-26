@@ -2,13 +2,10 @@ import { RAD } from "../radius.js";
 import { useContext } from "react";
 import { GREEN, ThemeContext } from "../theme.js";
 import { TEXT_FAINT, fmtTime } from "./admin-shared.js";
-import { db } from "../firebase";
-import { dbFail } from "../errorReporter.js";
-import { ref, update } from "firebase/database";
 
 export default function LongTapMenu(props) {
   const { SHEET } = useContext(ThemeContext); // суцільний фон шита для «Туману»
-  const { BG_DEEP, BORDER, SURFACE, TEXT, glow, ink, longTapMenu, ltmClosing, ltmOpenedAtRef, ltmScatter, setFormData, setLongTapMenu, setLtmClosing, setLtmScatter, setPersonalEventData, shade, toggleDayBlocked } = props;
+  const { BG_DEEP, BORDER, SURFACE, TEXT, glow, ink, isBusyAt, openFreeSlot, longTapMenu, ltmClosing, ltmOpenedAtRef, ltmScatter, setFormData, setLongTapMenu, setLtmClosing, setLtmScatter, setPersonalEventData, shade, toggleDayBlocked } = props;
   return (
     <>
 
@@ -75,6 +72,7 @@ export default function LongTapMenu(props) {
                 {[-60,-30,0,30,60].map(delta=>{
                   const _cm = _menu.startMin + delta;
                   if (_cm < 0 || _cm > 23*60+30) return null;
+                  if (delta !== 0 && isBusyAt(_menu.dateStr, _cm)) return null; // там урок або подія
                   const _isActive = _cm === (_menu.selectedMin ?? _menu.startMin);
                   return (
                     <button key={delta} onClick={()=>setLongTapMenu(prev=>({...prev,selectedMin:_cm}))} style={{
@@ -99,11 +97,7 @@ export default function LongTapMenu(props) {
                   окремий слот, не відкриваючи весь день. */}
               <button onClick={()=>{
                   const _sm = _menu.selectedMin ?? _menu.startMin;
-                  const _hh = String(Math.floor(_sm/60)).padStart(2,'0');
-                  const _mm = String(_sm%60).padStart(2,'0');
-                  // lunchOverride — сигнал клієнту не ховати цей слот своїм
-                  // фільтром обідньої перерви.
-                  update(ref(db, `timeslots/${_menu.dateStr}/slot${_hh}${_mm}`), { available: true, time: `${_hh}:${_mm}`, lunchOverride: true }).catch(dbFail("admin-v5:4830"));
+                  openFreeSlot(_menu.dateStr, _sm);
                   _closeLtm();
                 }} style={{
                   flex:1,padding:"16px 8px",borderRadius:RAD.md,cursor:"pointer",fontFamily:"inherit",

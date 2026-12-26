@@ -71,7 +71,7 @@ function LateNotifyRow({ booking }) {
   const [sentMin, setSentMin] = useState(null);
   const [sending, setSending] = useState(false);
   const [nowMs] = useState(() => Date.now());
-  if (!booking?.userId) return null;
+  if (!booking?.userId || booking.userId.startsWith("guest_")) return null; // гість без акаунта повідомлення не побачить
   const today = new Date(); today.setHours(0,0,0,0);
   const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
   const dateStr = booking.date || (typeof booking.day === "number" ? (() => {
@@ -79,7 +79,8 @@ function LateNotifyRow({ booking }) {
     return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   })() : null);
   if (dateStr !== todayStr) return null;
-  const endMs = today.getTime() + ((booking.startMin || 0) + (booking.durMin || 60)) * 60000;
+  const startAt = new Date(today); startAt.setHours(0, booking.startMin || 0);
+  const endMs = startAt.getTime() + (booking.durMin || 60) * 60000;
   if (endMs <= nowMs) return null;
   const hh = String(Math.floor((booking.startMin || 0) / 60)).padStart(2, "0");
   const mm = String((booking.startMin || 0) % 60).padStart(2, "0");
@@ -115,7 +116,7 @@ function LateNotifyRow({ booking }) {
   );
 }
 
-export default function BookingModal({ booking, onClose, onAction, settings, bookings, onViewStudent, mergeInfo, autoTag }) {
+export default function BookingModal({ booking, onClose, onAction, settings, bookings, onViewStudent, mergeInfo, autoTag, siblings, onPickSibling }) {
   useBackClose(!!booking, onClose); // «Назад» закриває вікно
   const { BG_DEEP, TEXT, DIM, FAINT, GREEN, BLUE, GOLD, RED } = useContext(ThemeContext);
   const TEXT_FAINT = FAINT;
@@ -140,12 +141,14 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
     const r = ref(db, `users/${booking.userId}/profile/filmingConsent`);
     const unsub = onValue(r, snap => setFilmingConsent(snap.exists() ? snap.val() : null));
     return () => unsub();
-  }, [booking]);
+  }, [booking?.id, booking?.userId]);
+  // Стан вікна скидаємо лише для ІНШОГО запису: сам обʼєкт booking оновлюється від будь-якої зміни в розкладі,
+  // і раніше через це закривалась форма редагування й «оживало» вікно, що вже закривається
+  useEffect(() => {
+    setClosing(false); setEditOpen(false); setTagPickerOpen(false); setBadgePickerOpen(false);
+  }, [booking?.id]);
   useEffect(() => {
     if (!booking) return;
-    setClosing(false);
-    setEditOpen(false);
-    setTagPickerOpen(false);
     const dateStr = booking.date || (() => {
       const d = new Date(); d.setHours(0,0,0,0);
       d.setDate(d.getDate() + booking.day);
@@ -163,7 +166,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
       setQueueEntries(entries);
     });
     return () => unsub();
-  }, [booking]);
+  }, [booking?.id, booking?.date, booking?.day, booking?.startMin]);
 
   // Маневри: залипаюча відмітка "відпрацьовано в цьому уроці" (на бронюванні) +
   // накопичувальний лічильник за весь час (на профілі учня).
@@ -171,7 +174,6 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
     if (!booking) return;
     setManeuverState(booking.maneuvers || {});
     setManeuverResults(booking.maneuverResults || {});
-    setBadgePickerOpen(false);
     if (!booking.userId) { setManeuverCounts({}); setAllBadges({}); return; }
     const r = ref(db, `users/${booking.userId}/maneuverCounts`);
     const unsub = onValue(r, snap => setManeuverCounts(snap.val() || {}));
@@ -180,8 +182,16 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
     return () => { unsub(); unsubB(); };
   }, [booking]);
 
+  // Поки вікно відкрите, урок могли скасувати (учень або з іншого пристрою) — показуємо це й нічого вже не міняємо
+  const gone = !!booking && !(bookings || []).some(x => x.id === booking.id);
+  useEffect(() => {
+    if (!gone) return;
+    const tm = setTimeout(() => setClosing(true), 3500);
+    return () => clearTimeout(tm);
+  }, [gone]);
+
   const toggleManeuver = (key) => {
-    if (!booking || maneuverState[key]) return;
+    if (!booking || gone || maneuverState[key]) return;
     setManeuverState(s => ({ ...s, [key]: true }));
     setManeuverResults(s => ({ ...s, [key]: "success" }));
     update(ref(db, `bookings/${booking.userId}/${booking.id}/maneuvers`), { [key]: true }).catch(dbFail("admin-v5:5707"));
@@ -217,6 +227,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
   // (сірий екран). Достатньо: немає booking — нічого не рендеримо. Анімацію закриття це
   // не ламає — при звичайному закритті booking лишається до кінця анімації (onClose на animationEnd).
   if (!booking) return null;
+  const act = (action, b) => { if (!gone) onAction(action, b); };
 
   // Минулий запис при увімкненому settings.lockPastBookings — заборонено
   // редагувати ціну/тривалість і скасовувати (перенос теж заблокований —
@@ -228,7 +239,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
       d.setDate(d.getDate() + booking.day);
       return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
     })();
-    const endMs = new Date(dateStr + "T00:00:00").getTime() + (booking.startMin + (booking.durMin||60)) * 60000;
+    const endMs = new Date(`${dateStr}T${String(Math.floor(booking.startMin/60)).padStart(2,'0')}:${String(booking.startMin%60).padStart(2,'0')}:00`).getTime() + (booking.durMin||60) * 60000; // від часу початку: так і в день переведення годинника
     return endMs <= Date.now();
   })();
 
@@ -285,16 +296,20 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
   const onDurChange = (v) => {
     setDraftDur(v);
     const n = parseInt(v, 10);
-    if (!isNaN(n) && editRate) setDraftPrice(String(Math.round(editRate * n)));
+    if (isNaN(n)) return;
+    // Ціна не ручна — рахуємо за тарифом (з надбавкою і знижкою), щоб після збереження вона лишилась автоматичною
+    if (booking.manualPrice == null) setDraftPrice(String(computeBookingPrice({ ...booking, durMin: n }, settings.services)));
+    else if (editRate) setDraftPrice(String(Math.round(editRate * n)));
   };
   const saveEdit = () => {
-    if (durConflict) return;
+    if (gone) return;
+    if (durConflict || draftPrice.trim() === "") return; // порожня ціна — не «0 ₴»: безкоштовний урок вводять нулем
     const p = Math.max(0, parseInt(draftPrice, 10) || 0);
     const d = Math.min(maxDurMin, Math.max(15, parseInt(draftDur, 10) || booking.durMin));
     // Ручну ціну фіксуємо лише якщо інструктор справді змінив суму; збіглася з розрахунковою (тариф, надбавка, знижка) — лишаємо авто,
     // щоб ціна далі сама відстежувала знижку/зміну тарифу.
     const autoP = computeBookingPrice({ ...booking, manualPrice: null, durMin: d }, settings.services);
-    onAction("editBooking", { ...booking, manualPrice: (p === autoP && d === booking.durMin) ? null : p, durMin: d, durationHours: d / 60 });
+    onAction("editBooking", { ...booking, manualPrice: p === autoP ? null : p, durMin: d, durationHours: d / 60 });
     setEditOpen(false);
   };
 
@@ -387,6 +402,21 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
             )}
           </div>
 
+          {siblings?.length > 1 && (
+            <div style={{display:"flex",gap:6,padding:"10px 10px 0",overflowX:"auto"}}>
+              {siblings.map(g => (
+                <button key={g.id} data-testid={`sib-${g.id}`} onClick={()=>onPickSibling(g)} style={{
+                  flex:"1 0 auto",padding:"8px 12px",borderRadius:RAD.sm,border:"none",cursor:"pointer",fontFamily:"inherit",fontSize:13,fontWeight:800,
+                  background: g.id === booking.id ? `${BLUE}2e` : ink(0.06), color: g.id === booking.id ? BLUE : TEXT_FAINT,
+                }}>{String(Math.floor(g.startMin/60)).padStart(2,"0")}:{String(g.startMin%60).padStart(2,"0")}{g.studentNote ? " 📝" : ""}</button>
+              ))}
+            </div>
+          )}
+          {gone && !closing && (
+            <div data-testid="booking-gone" style={{margin:"10px 10px 0",padding:"10px 12px",borderRadius:RAD.md,textAlign:"center",fontSize:13,fontWeight:800,background:"rgba(239,68,68,0.14)",color:"#ef4444"}}>
+              Цей урок уже скасовано
+            </div>
+          )}
           {/* Action buttons */}
           <div style={{padding:"10px 10px 4px",display:"flex",gap:8}}>
             <button onClick={() => onAction("call", booking)} style={{
@@ -394,7 +424,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
               padding:"11px",borderRadius:RAD.md,border:"none",cursor:"pointer",fontFamily:"inherit",
               background:"rgba(52,211,153,0.12)",color:"#34d399",fontSize:13,fontWeight:800,
             }}>{IcoPhone} Дзвонити</button>
-            {booking.status === "pending" && <button onClick={() => { onAction("confirm", booking); _close(); }} style={{
+            {booking.status === "pending" && <button onClick={() => { act("confirm", booking); _close(); }} style={{
               flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:7,
               padding:"11px",borderRadius:RAD.md,border:"none",cursor:"pointer",fontFamily:"inherit",
               background:"rgba(158,224,122,0.15)",color:"#5fb83d",fontSize:13,fontWeight:800,
@@ -466,7 +496,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
                   </div>
                 </div>
                 <div style={{marginBottom:8}}>
-                  <DurPicker dark value={parseInt(draftDur,10)||booking.durMin} onChange={v=>onDurChange(String(v))}/>
+                  <DurPicker dark max={maxDurMin} value={parseInt(draftDur,10)||booking.durMin} onChange={v=>onDurChange(String(v))}/>
                 </div>
                 {durConflict && (
                   <div style={{fontSize:12,color:"#ef4444",textAlign:"center",marginBottom:8,fontWeight:700}}>{durConflict}</div>
@@ -526,7 +556,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
                   if (!tp) return null;
                   const label = displayTag === "debt" && booking.debtAmount > 0 ? `${tp.label} ${booking.debtAmount}₴` : tp.label;
                   return (
-                    <div onClick={()=>onAction("setTag",{...booking,tag:null})} title="Тап — прибрати" style={{
+                    <div onClick={()=>act("setTag",{...booking,tag:null})} title="Тап — прибрати" style={{
                       display:"inline-flex",alignItems:"center",gap:5,padding:"5px 9px",borderRadius:RAD.lg,
                       background:"rgba(0,0,0,0.28)",border:`1px solid ${tp.color}66`,cursor:"pointer",
                     }}>
@@ -542,14 +572,14 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
                       placeholder="Сума боргу, ₴"
                       value={debtInput}
                       onChange={e=>setDebtInput(e.target.value)}
-                      onKeyDown={e=>{ if(e.key==="Enter") onAction("setTag",{...booking,tag:"debt",debtAmount:Number(debtInput)||0}); }}
+                      onKeyDown={e=>{ if(e.key==="Enter") act("setTag",{...booking,tag:"debt",debtAmount:Number(debtInput)||0}); }}
                       style={{
                         flex:1,padding:"7px 10px",borderRadius:RAD.sm,
                         border:"1px solid rgba(255,255,255,0.18)",background:"rgba(0,0,0,0.22)",color:"#fff",
                         fontSize:12,outline:"none",boxSizing:"border-box",
                       }}
                     />
-                    <button onClick={()=>onAction("setTag",{...booking,tag:"debt",debtAmount:Number(debtInput)||0})} style={{
+                    <button onClick={()=>act("setTag",{...booking,tag:"debt",debtAmount:Number(debtInput)||0})} style={{
                       padding:"7px 12px",borderRadius:RAD.sm,border:"none",cursor:"pointer",fontFamily:"inherit",
                       background:"rgba(0,0,0,0.28)",color:"#fff",fontSize:12,fontWeight:800,
                     }}>Зберегти</button>
@@ -558,7 +588,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
                 {tagPickerOpen && (
                   <div style={{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:7,paddingTop:displayTag?8:0}}>
                     {TAG_PRESETS.map(tp=>(
-                      <button key={tp.id} onClick={()=>{ onAction("setTag",{...booking,tag: displayTag===tp.id?null:tp.id}); setTagPickerOpen(false); }} style={{
+                      <button key={tp.id} onClick={()=>{ act("setTag",{...booking,tag: displayTag===tp.id?null:tp.id}); setTagPickerOpen(false); }} style={{
                         display:"flex",alignItems:"center",justifyContent:"center",gap:6,
                         padding:"9px 4px",borderRadius:RAD.md,cursor:"pointer",fontFamily:"inherit",
                         border: displayTag===tp.id ? `1.5px solid ${tp.color}` : "1px solid rgba(255,255,255,0.15)",
@@ -679,7 +709,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
               </div>
             )}
             <div style={{marginTop:8,fontSize:10.5,lineHeight:1.4,color:ink(0.55)}}>
-              Нагорода учню за цей урок. Учень побачить її у профілі в розділі «Мої заохочення». Тап по значку — прибрати.
+              Нагорода учню за цей урок. Учень побачить її біля цього уроку в «Моїх записах». Тап по значку — прибрати.
             </div>
           </div>
 
@@ -730,7 +760,7 @@ export default function BookingModal({ booking, onClose, onAction, settings, boo
               marginTop:4,marginBottom:20,
             }}>🔒 Минулий запис — редагування й скасування заблоковано</div>
           ) : (
-            <button onClick={() => { onAction("cancel", booking); _close(); }} style={{
+            <button onClick={() => { act("cancel", booking); _close(); }} style={{
               width:"100%",padding:"10px",border:"none",cursor:"pointer",
               background:"none",borderTop:`1px solid ${ink(0.06)}`,
               color:"rgba(248,113,113,0.7)",fontSize:11,fontWeight:600,

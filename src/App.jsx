@@ -1,5 +1,6 @@
 import { RAD } from "./radius.js";
 import React, { useState, useEffect, lazy, Suspense, createContext, useContext, useRef } from "react";
+import { studentRates, withStudentRate, lessonDiscount } from "./lessonPrice.js";
 import { useAppUpdate } from "./hooks/useAppUpdate"
 import { useLicense, isLicenseBlocked } from "./hooks/useLicense"
 import { APP_VERSION } from "./version.js";
@@ -706,7 +707,12 @@ export default function App() {
     if (workStart !== settings.workStart || workEnd !== settings.workEnd) setSettings(s => ({ ...s, workStart, workEnd }));
   }, [settings.weekSchedule]); // eslint-disable-line react-hooks/exhaustive-deps
   const [settingsLoaded, setSettingsLoaded] = useState(false);
-  const [bookings,   setBookings] = useState(INITIAL_BOOKINGS);
+  const [bookingsRaw, setBookings] = useState(INITIAL_BOOKINGS);
+  // Знижка й індивідуальна ціна живуть у картці учня — домішуємо їх до уроків для показу й перерахунку ціни
+  const [rates, setRates] = useState({});
+  const ratesRef = useRef(rates);
+  useEffect(() => { ratesRef.current = rates; }, [rates]);
+  const bookings = React.useMemo(() => bookingsRaw.map(b => withStudentRate(b, rates)), [bookingsRaw, rates]);
   const [, setSelectedBooking]  = useState(null);
   const [, setNewBookingData]    = useState(null);
   const [chatUnread,    setChatUnread]    = useState(0);
@@ -1025,6 +1031,8 @@ export default function App() {
       });
     });
     const allIds = new Set(all.map(fb => fb.id));
+    // Поки картку тримають, її зміни з бази чекають — потім застосуємо цей знімок ще раз
+    heldSnapRef.current = activeDragIds.current.size || Object.keys(moveSaveTimers.current).length ? data : null;
     setBookings(prev => {
       const prevMap = new Map(prev.map(b => [b.id, b]));
       return all
@@ -1106,6 +1114,8 @@ export default function App() {
     if (!adminUser) return;
     return onValue(ref(db, "users"), snap => {
       const data = snap.val();
+      const nr = studentRates(data);
+      setRates(p => JSON.stringify(p) === JSON.stringify(nr) ? p : nr);
       const readAt = parseInt(localStorage.getItem("journal_read_at") || "0", 10);
       if (!readAt || !data) return;
       let cnt = 0;
@@ -1117,6 +1127,15 @@ export default function App() {
     });
   }, [adminUser]);
 
+  // Знімок бази, відкладений через дотик до картки: щойно всі картки відпустили — застосовуємо
+  const heldSnapRef = React.useRef(null);
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (!heldSnapRef.current || activeDragIds.current.size || Object.keys(moveSaveTimers.current).length) return;
+      processBookingsSnap(heldSnapRef.current);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [processBookingsSnap]);
   // Debounce map for move/resize saves (avoids Firebase write on every pointermove)
   const moveSaveTimers = React.useRef({});
   // Останні відкладені збереження переміщення/розміру { id: doSaveMove } — щоб надіслати їх одразу,
@@ -1316,10 +1335,12 @@ const pendingDeletesRef = React.useRef(new Set());
               const sm = String(slotMin % 60).padStart(2, "0");
               newSurcharge += newSlotsForDate[`${sh}:${sm}`]?.surcharge || 0;
             }
-            // Знижка учня — фіксована сума ₴/год (b.discount, з картки учня), а не відсотки;
-            // індивідуальна ціна (b.customPrice, ₴/год) замінює тарифну і знижку.
-            const hasCustomPrice = b.customPrice > 0;
-            const discountRub = hasCustomPrice ? 0 : (b.discount || 0) * (b.durMin / 60);
+            // Знижка учня — фіксована сума ₴/год, а не відсотки; індивідуальна ціна (₴/год, з картки учня)
+            // замінює тариф і знижку. Правила ті самі, що на сервері (functions/pricing.js).
+            const rate = ratesRef.current[b.userId];
+            const customPrice = rate?.customPrice || null;
+            const disc = customPrice ? 0 : lessonDiscount(b, rate);
+            const discountRub = disc * (b.durMin / 60);
             // Базова ціна за послугою (як у розкладі/деталях запису) — а не
             // дельта від старої b.price, якої може не бути (записи, створені
             // вручну через NewBookingModal, price/surcharge не зберігають).
@@ -1328,7 +1349,8 @@ const pendingDeletesRef = React.useRef(new Set());
             const basePrice = svc
               ? Math.round((effectivePrice(svc, newDate) / svc.duration) * b.durMin)
               : b.price && b.durationHours
-                ? Math.round((b.price / (b.durationHours * 60)) * b.durMin)
+                // Послуги вже немає: з ціни уроку прибираємо стару надбавку й знижку — нижче їх додано заново
+                ? Math.round(((b.price - (b.surcharge || 0)) / b.durationHours + disc) * (b.durMin / 60))
                 : (b.price || 0);
             // Атомарність: звільнення старих слотів + блокування нових + оновлення
             // запису одним update(). Якщо Firebase відхилить — не запишеться нічого,
@@ -1350,21 +1372,23 @@ const pendingDeletesRef = React.useRef(new Set());
             upd[`${bp}/day`]           = b.day;
             upd[`${bp}/date`]          = newDate;
             upd[`${bp}/time`]          = `${hh}:${mm}`;
-            upd[`${bp}/rescheduledAt`] = Date.now();
+            // Змінилась лише тривалість — це не перенесення (інакше журнал показує «перенесено»)
+            if (!orig || origDate !== newDate || orig.startMin !== b.startMin) upd[`${bp}/rescheduledAt`] = Date.now();
             // Завжди перераховуємо ціну під нову позицію (навіть якщо price
             // раніше не зберігався) і надбавку саме нового слоту (0, якщо
             // новий слот без надбавки, — стара надбавка не має «прилипати»).
-            const newPrice = hasCustomPrice
-              ? Math.round(Number(b.customPrice) * (b.durMin / 60)) + newSurcharge
+            const newPrice = customPrice
+              ? Math.round(customPrice * (b.durMin / 60)) + newSurcharge
               : Math.max(0, Math.round(basePrice + newSurcharge - discountRub));
             upd[`${bp}/price`] = newPrice;
             upd[`${bp}/surcharge`] = newSurcharge || null;
+            upd[`${bp}/discountAmt`] = disc || null;
             update(ref(db, "/"), upd).then(() => {
               // Мержимо нову ціну/надбавку в локальний стан одразу — не чекаючи
               // наступного onValue з Firebase (без цього UI показував старе,
               // поки сторінку не перезавантажиш).
               setBookings(bs => bs.map(x => x.id === b.id
-                ? { ...x, price: newPrice, surcharge: newSurcharge || null }
+                ? { ...x, price: newPrice, surcharge: newSurcharge || null, discountAmt: disc || null }
                 : x));
             }).catch(() => {
               // Відкат: атомарний запис не пройшов, тож у Firebase нічого не

@@ -155,12 +155,12 @@ export default function PersonalEventSheet(props) {
               </select>
             </div>
             <button
-              disabled={!peEditTitle.trim()}
+              disabled={!peEditTitle.trim() || !peEditDate || !peEditTime}
               onClick={savePersonalEventEdit}
               style={{
                 width:"100%",padding:"12px",borderRadius:RAD.md,border:"none",cursor:"pointer",fontFamily:"inherit",
-                background: peEditTitle.trim() ? "linear-gradient(145deg,#2dd4bf,#14b8a6)" : ink(0.07),
-                color: peEditTitle.trim() ? "#fff" : FAINT,
+                background: peEditTitle.trim() && peEditDate && peEditTime ? "linear-gradient(145deg,#2dd4bf,#14b8a6)" : ink(0.07),
+                color: peEditTitle.trim() && peEditDate && peEditTime ? "#fff" : FAINT,
                 fontSize:14,fontWeight:800,
               }}
             >Зберегти</button>
