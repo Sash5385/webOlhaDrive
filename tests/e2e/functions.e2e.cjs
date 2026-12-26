@@ -173,7 +173,8 @@ const scenarios = {
     await L.waitDb(q, v => /о 14:00/.test(v?.body || ''), { timeout: 15000 })
     await L.put(`bookings/${L.STUDENT}/bk-1/time`, '15:00') // поправив
     const e = await L.waitDb(q, v => /о 15:00/.test(v?.body || ''), { timeout: 15000 })
-    check(e?.body === `Новий час: ${d} о 15:00 (було ${d} о 10:00)`, `у черзі один пуш з «було» = початковий час (${e?.body})`)
+    const dUa = new Date(`${d}T12:00:00Z`).toLocaleDateString('uk', { day: 'numeric', month: 'long', weekday: 'short', timeZone: 'Europe/Kyiv' })
+    check(e?.body === `Новий час: ${dUa} о 15:00 (було ${dUa} о 10:00)`, `у черзі один пуш з «було» = початковий час (${e?.body})`)
     await L.put(`${q}/sendAfter`, Date.now() - 1000) // не чекаємо хвилину
     await runSchedule('flushRescheduleQueue')
     const sent = (await pushes()).filter(x => /Урок перенесено/.test(x.title))

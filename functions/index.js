@@ -20,6 +20,7 @@ const OFFER_WINDOW_MS = 30 * 60 * 1000; // 30 хвилин
 // (Київ — UTC+2 взимку, UTC+3 влітку).
 function kyivLocalToMs(dateStr, timeStr) {
   const guessMs = new Date(`${dateStr}T${timeStr}:00Z`).getTime();
+  if (Number.isNaN(guessMs)) return NaN; // битий запис («99:99») не має зупиняти нагадування всім іншим
   const fmt = new Intl.DateTimeFormat("en-US", {
     timeZone: "Europe/Kiev", hour12: false,
     year: "numeric", month: "2-digit", day: "2-digit",
@@ -206,6 +207,7 @@ async function inviteNextInQueue(slotKey, excludeUids = [], freedDurationHours =
   // За 3 год і менше до уроку не записуємо мовчки — учень може не побачити й не прийти.
   // Лише пропозиція наступному: підтвердить сам.
   if (autoFifo && kyivLocalToMs(date, time) - Date.now() < 3 * 3600e3) {
+    if ((await db.ref("admin_settings/autoQueueOffer/enabled").get()).val() === false) return; // «Пропозиція з черги» вимкнена
     const upd = { status: "offered" };
     if (freedDurationHours || hoursFor(next) !== (next.durationHours || 1)) upd.offerDurationHours = hoursFor(next);
     await db.ref(`queue/${slotKey}/entries/${next.uid}`).update(upd);
@@ -319,7 +321,7 @@ async function autoBookFromQueue(next, date, time, slotKey, freedDurationHours =
   await db.ref(`queue/${slotKey}/entries/${next.uid}/status`).set("booked");
 
   const pushTitle = "🎉 Вас записано з черги!";
-  const pushBody = `${date} о ${time} · ${durationHours} год${price ? ` · ${price} ₴` : ""} — місце звільнилось, бронювання оформлено автоматично`;
+  const pushBody = `${fmtDay(date)} о ${time} · ${durationHours} год${price ? ` · ${price} ₴` : ""} — місце звільнилось, бронювання оформлено автоматично`;
   await pushStudent(next.uid, pushTitle, pushBody, { url: "https://olhadrive.kiev.ua/cabinet/bookings" });
   await saveNotification(next.uid, pushTitle, pushBody, "queue_auto_booked");
 
@@ -434,9 +436,12 @@ async function getActiveTemplateText(triggerId, vars = {}) {
   const snap = await db.ref("admin_data/templates").get();
   const list = snap.val();
   if (!Array.isArray(list)) return null;
-  const tpl = list.find(t => t && t.trigger === triggerId && t.active && (t.body || "").trim());
-  if (!tpl) return null;
-  return { title: tpl.title || "Повідомлення", body: renderTemplateBody(tpl.body, await templateVars(vars)) };
+  const own = list.filter(t => t && t.trigger === triggerId);
+  const tpl = own.find(t => t.active && (t.body || "").trim());
+  // Шаблон є, але вимкнений — інструктор не хоче цього повідомлення (як у sendActiveTemplates)
+  if (!tpl) return own.some(t => !t.active) ? "off" : null;
+  const all = await templateVars(vars);
+  return { title: tpl.title || "Повідомлення", bodyFor: (name) => renderTemplateBody(tpl.body, { ...all, "ім'я": name }) };
 }
 
 // Формат тексту пуша "Урок перенесено": ім'я · послуга тривалість / з дати на дату
@@ -465,8 +470,9 @@ async function pushAdmin(title, body, data = {}) {
   const snap = await db.ref("admin/fcmTokens").get();
   const devices = collectDeviceTokens(snap.val());
   console.log(`pushAdmin: devices=${devices.length}, title="${title}"`);
-  if (!devices.length) { console.warn("pushAdmin: no tokens at admin/fcmTokens"); return; }
+  if (!devices.length) { console.warn("pushAdmin: no tokens at admin/fcmTokens"); return false; }
   const link = data.url || "https://admin.olhadrive.kiev.ua";
+  let sent = false;
   for (const [deviceId, token] of devices) {
     try {
       // Data-only push — адмінка читає payload.data (App.jsx + SW), без
@@ -480,6 +486,7 @@ async function pushAdmin(title, body, data = {}) {
         },
       });
       console.log(`pushAdmin OK: ${title} messageId=${result}`);
+      sent = true;
     } catch (e) {
       console.error(`pushAdmin error: code=${e.code} msg=${e.message}`);
       // Якщо токен протухнув — очищаємо щоб не повторювати помилку
@@ -490,7 +497,11 @@ async function pushAdmin(title, body, data = {}) {
       }
     }
   }
+  return sent;
 }
+
+// «5 січня, пн» — дата в повідомленнях учню
+const fmtDay = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || "") ? new Date(`${d}T12:00:00Z`).toLocaleDateString("uk", { day: "numeric", month: "long", weekday: "short", timeZone: "Europe/Kyiv" }) : (d || "—");
 
 // Діапазон запису в хвилинах від півночі (або null, якщо даних замало)
 function bookingRange(bookingData) {
@@ -642,6 +653,7 @@ exports.onBookingChanged = onValueWritten(
     const name       = (after || before)?.studentName || "Учень";
     const date       = (after || before)?.date || "—";
     const time       = (after || before)?.time || "—";
+    const dateUa     = fmtDay(date); // так само, як у перегляді шаблонів і в нагадуваннях
     const adminLink  = () => buildAdminLink("https://admin.olhadrive.kiev.ua", { date, time, uid, bookingId });
 
     // Запис перенесено з картки-заглушки в акаунт учня (mergeStubInto) — він не новий: push не шлемо,
@@ -681,10 +693,10 @@ exports.onBookingChanged = onValueWritten(
       if (after.createdBy === "admin" && uid !== "admin") {
         // Адмін вручну записав учня — сповіщаємо учня
         console.log(`onBookingChanged: admin manual booking uid=${uid}`);
-        await pushStudent(uid, "📋 Урок заплановано", `${date} о ${time}`, {
+        await pushStudent(uid, "📋 Урок заплановано", `${dateUa} о ${time}`, {
           url: "https://olhadrive.kiev.ua/cabinet/bookings",
         });
-        await saveNotification(uid, "📋 Урок заплановано", `${date} о ${time}`, "booking_confirmed");
+        await saveNotification(uid, "📋 Урок заплановано", `${dateUa} о ${time}`, "booking_confirmed");
       } else if (after.createdBy !== "admin" && after.status !== "personal") {
         // Учень записався сам — сповіщаємо адміна
         // (особисті події адміна не мають генерувати цей пуш — у них є власне
@@ -707,7 +719,7 @@ exports.onBookingChanged = onValueWritten(
     // Без return: зміна reviewRequestedAt/lessonRating/lessonNote не зачіпає інші гілки нижче.
     if (after.reviewRequestedAt && before.reviewRequestedAt !== after.reviewRequestedAt && after.status !== "cancelled" && after.status !== "personal" && uid !== "admin" && uid !== "personal") {
       console.log(`onBookingChanged: review requested uid=${uid} bookingId=${bookingId}`);
-      await pushStudent(uid, "⭐ Оцініть урок", `Як пройшов урок ${date} о ${time}? Залиште відгук`, {
+      await pushStudent(uid, "⭐ Оцініть урок", `Як пройшов урок ${dateUa} о ${time}? Залиште відгук`, {
         url: `https://olhadrive.kiev.ua/cabinet/bookings?review=${encodeURIComponent(bookingId)}`, date, time,
       }).catch(() => {});
     }
@@ -755,21 +767,21 @@ exports.onBookingChanged = onValueWritten(
       if (Object.keys(back).length) await db.ref("/").update(back).catch(() => {});
       await db.ref(`freedByMove/${date}_${time}`).remove().catch(() => {});
       if (after.source === "finddrive" || !(kyivLocalToMs(date, time) > Date.now())) return;
-      await pushStudent(uid, "↩ Урок відновлено", `${date} о ${time} — урок знову в силі`, { url: "https://olhadrive.kiev.ua/cabinet/bookings" });
-      await saveNotification(uid, "↩ Урок відновлено", `${date} о ${time} — урок знову в силі`, "booking_confirmed");
+      await pushStudent(uid, "↩ Урок відновлено", `${dateUa} о ${time} — урок знову в силі`, { url: "https://olhadrive.kiev.ua/cabinet/bookings" });
+      await saveNotification(uid, "↩ Урок відновлено", `${dateUa} о ${time} — урок знову в силі`, "booking_confirmed");
       return;
     }
 
     // Адмін підтвердив
     if (after.status === "confirmed" && before.status !== "confirmed") {
       console.log(`onBookingChanged: admin confirmed uid=${uid}`);
-      const vars = { "ім'я": name, "дата": date, "час": time, ...(await lessonVars(uid, after)) };
+      const vars = { "ім'я": name, "дата": dateUa, "час": time, ...(await lessonVars(uid, after)) };
       const usedTpl = await sendActiveTemplates(uid, "auto_confirm", vars).catch(() => false);
       if (!usedTpl) {
-        await pushStudent(uid, "✅ Урок підтверджено", `${date} о ${time}`, {
+        await pushStudent(uid, "✅ Урок підтверджено", `${dateUa} о ${time}`, {
           url: "https://olhadrive.kiev.ua/cabinet/bookings",
         });
-        await saveNotification(uid, "✅ Урок підтверджено", `${date} о ${time}`, "booking_confirmed");
+        await saveNotification(uid, "✅ Урок підтверджено", `${dateUa} о ${time}`, "booking_confirmed");
       }
       return;
     }
@@ -786,15 +798,15 @@ exports.onBookingChanged = onValueWritten(
     if (after.status === "cancelled" && before.status !== "cancelled" && after.cancelledBy === "admin") {
       console.log(`onBookingChanged: admin cancelled uid=${uid}`);
       if (!(await freeCancelledSlots(before, uid, bookingId))) return;
-      const cancelVars = { "ім'я": name, "дата": date, "час": time, ...(await lessonVars(uid, before)) };
+      const cancelVars = { "ім'я": name, "дата": dateUa, "час": time, ...(await lessonVars(uid, before)) };
       // «Повідомлення про скасування» вимкнено в Налаштуваннях — учню не пишемо
       const cancelNoticeOff = (await db.ref("admin_settings/autoCancel/enabled").get()).val() === false;
       const usedCancelTpl = cancelNoticeOff ? true : await sendActiveTemplates(uid, "auto_cancel", cancelVars).catch(() => false);
       if (!usedCancelTpl) {
-        await pushStudent(uid, "❌ Урок скасовано", `${date} о ${time}`, {
+        await pushStudent(uid, "❌ Урок скасовано", `${dateUa} о ${time}`, {
           url: "https://olhadrive.kiev.ua/cabinet/bookings",
         });
-        await saveNotification(uid, "❌ Урок скасовано", `${date} о ${time}`, "booking_cancelled");
+        await saveNotification(uid, "❌ Урок скасовано", `${dateUa} о ${time}`, "booking_cancelled");
       }
       if (date !== "—" && time !== "—") {
         const freedDurationHours = before.durationHours || (before.durMin ? before.durMin / 60 : 1);
@@ -849,7 +861,7 @@ exports.onBookingChanged = onValueWritten(
         await qRef.remove().catch(() => {});
         return;
       }
-      const body = `Новий час: ${cur.date} о ${cur.time} (було ${oldDate} о ${oldTime})`;
+      const body = `Новий час: ${fmtDay(cur.date)} о ${cur.time} (було ${fmtDay(oldDate)} о ${oldTime})`;
       console.log(`onBookingChanged: rescheduled uid=${uid} bookingId=${bookingId} — queuing notif`);
       await qRef.set({
         uid, body, fromDate: oldDate, fromTime: oldTime, sendAfter: Date.now() + 60000,
@@ -1120,8 +1132,18 @@ exports.onQueueInvite = onValueUpdated(
     if (!date || !time) return;
     const slotId = `slot${time.replace(":", "")}`;
 
+    // Час зайнятий або вже минув — «слот зарезервовано» було б неправдою: повертаємо в чергу без push
+    const slotNow = (await db.ref(`timeslots/${date}/${slotId}`).get()).val();
+    if (slotNow?.available === false || slotNow?.adminBlocked === true || !(kyivLocalToMs(date, time) > Date.now())) {
+      await db.ref(`queue/${slotKey}/entries/${uid}`).update({ status: "waiting", offeredAt: null, offerDurationHours: null }).catch(() => {});
+      return;
+    }
+
     // Додаємо uid до offeredTo зі строком дії (перший → теж залишається)
     const until = Date.now() + OFFER_WINDOW_MS;
+    // «Розсилка»: запрошення отримали всі в черзі одразу — «зарезервовано для вас» було б неправдою
+    const others = Object.entries(slotNow?.offeredTo || {}).some(([u, o]) => u !== uid && Number(o?.until) > Date.now());
+    const shared = others || (await db.ref("admin_settings/queueBroadcast").get()).val() === true;
     await db.ref(`timeslots/${date}/${slotId}/offeredTo/${uid}`).set({ until }).catch(() => {});
     await refreshHold(date, slotId, after.offerDurationHours || after.durationHours || 1).catch((e) => console.error("refreshHold:", e));
 
@@ -1131,11 +1153,12 @@ exports.onQueueInvite = onValueUpdated(
     await db.ref(`users/${uid}/queueOffers/${slotKey}`).set({
       date, time, until, slotKey,
       ...(after.offerDurationHours ? { durationHours: after.offerDurationHours } : {}),
+      ...(shared ? { shared: true } : {}),
     }).catch(() => {});
 
     const url = `https://olhadrive.kiev.ua/cabinet?date=${date}&time=${encodeURIComponent(time)}`;
-    const pushTitle = "🎉 Слот зарезервовано для вас!";
-    const pushBody = `${new Date(date + "T12:00:00Z").toLocaleDateString("uk", { day: "numeric", month: "long", timeZone: "Europe/Kyiv" })} о ${time} — у вас 30 хвилин щоб записатись`;
+    const pushTitle = shared ? "🎉 Звільнилось місце!" : "🎉 Слот зарезервовано для вас!";
+    const pushBody = `${new Date(date + "T12:00:00Z").toLocaleDateString("uk", { day: "numeric", month: "long", timeZone: "Europe/Kyiv" })} о ${time} — ${shared ? "дістанеться тому, хто підтвердить першим" : "у вас 30 хвилин, щоб записатись"}`;
     await pushStudent(uid, pushTitle, pushBody, { url, date, time, slotKey });
     await saveNotification(uid, pushTitle, pushBody, "queue_offer");
 
@@ -1351,12 +1374,13 @@ exports.flushSlotFreedQueue = onSchedule(
       // Broadcast на всіх учнів — беремо текст першого активного шаблону
       // auto_queue (без запису в чат, щоб не заспамити чат усіх учнів)
       const tpl = await getActiveTemplateText("auto_queue", { "дата": dateFormatted, "час": time }).catch(() => null);
+      if (tpl === "off") continue;
       const title = tpl?.title || "🚗 Звільнився слот!";
-      const body  = tpl?.body  || `${dateFormatted} о ${time} — є вільне місце`;
       const url   = `https://olhadrive.kiev.ua/cabinet?date=${date}`;
 
       for (const uid of notifyUids) {
         if (lastNotifData[uid] && now - lastNotifData[uid] < RATE_LIMIT_MS) continue;
+        const body = tpl ? tpl.bodyFor(users[uid]?.profile?.name || users[uid]?.name || "Учень") : `${dateFormatted} о ${time} — є вільне місце`;
         const sent = await pushStudent(uid, title, body, { url, date, time }).catch(() => false);
         if (!sent) continue; // токен мертвий/не знайдено — не займаємо rate-limit слот даремно
         await saveNotification(uid, title, body, "slot_freed").catch(() => {});
@@ -1419,7 +1443,7 @@ exports.onStudentMessage = onValueCreated(
     }
 
     const text = msg.text || "";
-    await pushAdmin(`💬 ${name}`, text.length > 100 ? text.slice(0, 100) + "…" : text);
+    await pushAdmin(`💬 ${name}`, text.length > 100 ? text.slice(0, 100) + "…" : text, { url: `https://admin.olhadrive.kiev.ua/?chat=${encodeURIComponent(uid)}` });
   }
 );
 
@@ -1548,7 +1572,7 @@ exports.sendLessonReminders = onSchedule(
 
         const lessonMs = kyivLocalToMs(b.date, b.time);
         const diffMs = lessonMs - now;
-        if (diffMs <= 0) continue;
+        if (!(diffMs > 0)) continue;
 
         const sent = sentData[uid]?.[bookingId] || {};
         const dateFmt = new Date(b.date + "T00:00:00").toLocaleDateString("uk", {
@@ -1563,20 +1587,23 @@ exports.sendLessonReminders = onSchedule(
           if (sent[key]) continue;
           const long = h >= 12;
           // Вікно: за 12+ год — година від порога (якщо поріг уночі — надсилаємо ввечері, о 22:00), ближчі — 15 хв
-          const due = long ? eveningIfNight(lessonMs - h * 3600000) : lessonMs - h * 3600000;
-          if (now < due || now > due + (long ? 60 : 15) * 60000) continue;
-          if (long && (kyivHour >= 23 || kyivHour < 6)) continue;
+          // Нічна тиша (23:00–6:00) — для всіх нагадувань за 3+ год: «за 6 год» до ранкового уроку не будить о 2-й ночі
+          const plain = lessonMs - h * 3600000, due = h >= 3 ? eveningIfNight(plain) : plain;
+          if (now < due || now > due + (long || due !== plain ? 60 : 15) * 60000) continue;
+          if (h >= 3 && (kyivHour >= 23 || kyivHour < 6)) continue;
+          const left = due === plain ? h : Math.max(1, Math.round(diffMs / 3600000)); // перенесли на вечір — до уроку більше, ніж h
           // Позначаємо "відправлено" лише якщо повідомлення реально дійшло — інакше
           // (немає токена/помилка) прапорець блокував би повторні спроби.
           const reminderVars = { "ім'я": b.studentName || "Учень", "дата": dateFmt, "час": b.time, ...(await lessonVars(uid, b)), lessonDate: b.date };
           let delivered = await sendActiveTemplates(uid, "auto_reminder", reminderVars, t => matchesReminderBucket(t, long ? 24 : 2), { url: confirmUrl }).catch(() => false);
           if (!delivered) {
-            const title = long ? "🚗 Нагадування про урок" : `⏰ Урок через ${h} ${h === 1 ? "годину" : h < 5 ? "години" : "годин"}`;
+            const title = long ? "🚗 Нагадування про урок" : `⏰ Урок через ${left} ${left % 10 === 1 && left !== 11 ? "годину" : left % 10 >= 2 && left % 10 <= 4 && (left < 10 || left > 20) ? "години" : "годин"}`;
             const body = `${h === 24 ? "Завтра " : ""}о ${b.time} — ${dateFmt}`;
             delivered = await pushStudent(uid, title, body, { url: confirmUrl }).catch(() => false);
             if (delivered) await saveNotification(uid, title, body, "reminder");
           }
-          if (delivered) updates[`sentReminders/${uid}/${bookingId}/${key}`] = true;
+          // Одразу, а не наприкінці: збій на іншому учневі не має повторювати вже надіслане
+          if (delivered) await db.ref(`sentReminders/${uid}/${bookingId}/${key}`).set(true).catch(() => {});
         }
       }
     }
@@ -1604,19 +1631,19 @@ exports.sendPersonalEventReminders = onSchedule(
 
       const startMs = kyivLocalToMs(ev.date, ev.time);
       const diffMs = startMs - now;
-      if (diffMs <= 0) continue; // подія вже почалась
+      if (!(diffMs > 0)) continue; // подія вже почалась або час битий
 
       const thresholdMs = ev.reminderHours * 3600000;
       if (diffMs <= thresholdMs) {
         const dateFmt = new Date(ev.date + "T00:00:00").toLocaleDateString("uk", {
           day: "numeric", month: "long", weekday: "short",
         });
-        await pushAdmin(
+        const ok = await pushAdmin(
           `⏰ ${ev.name || "Нагадування"}`,
           `${dateFmt} о ${ev.time}${ev.note ? " · " + ev.note : ""}`,
           { url: `https://admin.olhadrive.kiev.ua/?date=${ev.date}`, alarm: "1" }
         );
-        updates[`bookings/personal/${id}/reminderSent`] = true;
+        if (ok) updates[`bookings/personal/${id}/reminderSent`] = true; // не дійшло — спробуємо ще раз за хвилину
       }
     }
 
@@ -1657,11 +1684,8 @@ exports.onPushTask = onValueCreated(
     }
 
     const tokenSnap = await db.ref("studentTokens").get();
-    const tokened = tokenSnap.exists()
-      ? Object.entries(tokenSnap.val()).flatMap(([uid, devices]) =>
-          Object.values(devices || {}).filter(Boolean).map(token => ({ uid, token }))
-        )
-      : [];
+    const all = (await db.ref("users").get()).val() || {};
+    const tokened = flattenStudentTokens(tokenSnap.val()).filter(({ uid }) => all[uid]?.blocked !== true); // заблокований однак не зможе записатись
 
     if (!tokened.length) {
       await db.ref(`push_tasks/${taskId}`).update({ status: "sent", sentCount: 0, sentAt: Date.now() });
@@ -1686,7 +1710,7 @@ exports.onPushTask = onValueCreated(
         tokens: batch.map(t => t.token),
         data: { title, body, url, date, time: slotsArr[0] || "" },
         webpush: { headers: WEBPUSH_HEADERS, fcmOptions: { link: url } },
-      }).catch(() => ({ successCount: 0 }));
+      }).catch((e) => { console.error(`onPushTask send error: ${e.code} ${e.message}`); return { successCount: 0 }; });
       sentCount += res?.successCount || 0;
     }
 
@@ -1724,8 +1748,8 @@ exports.flushDayNoteReminders = onSchedule(
       console.log(`flushDayNoteReminders: sending push for key=${key}`);
       const title = "🔔 Нагадування";
       const body = note.text || `Нотатка на ${dateStr}`;
-      await pushAdmin(title, body, { url: `https://admin.olhadrive.kiev.ua/?date=${dateStr}`, alarm: "1" });
-      await db.ref(`dayNotes/${dateStr}/notes/${key}/notified`).set(true).catch(() => {});
+      const ok = await pushAdmin(title, body, { url: `https://admin.olhadrive.kiev.ua/?date=${dateStr}`, alarm: "1" });
+      if (ok) await db.ref(`dayNotes/${dateStr}/notes/${key}/notified`).set(true).catch(() => {});
     }
   }
 );
@@ -1749,15 +1773,7 @@ exports.reportError = onRequest({ region: "europe-west1", cors: true }, async (r
     const ip = String(req.headers["x-forwarded-for"] || req.ip || "").split(",")[0].trim();
     const ipHash = crypto.createHash("sha256").update(ip).digest("hex").slice(0, 16);
     const now = Date.now();
-    const rate = await db.ref(`system/errorRate/${ipHash}`).transaction(cur => {
-      const c = cur || { w: now, n: 0 };
-      if (now - c.w > 60000) { c.w = now; c.n = 0; }
-      if (c.n >= 20) return; // перевищено ліміт — скасовуємо транзакцію
-      c.n += 1;
-      return c;
-    });
-    if (!rate.committed) { res.status(429).json({ ok: false }); return; }
-    // Адресу в X-Forwarded-For можна підробити — тому ще й загальна межа на всіх
+    // Адресу в X-Forwarded-For можна підробити — тому спершу загальна межа на всіх (відхилені запити не лишають у базі нічого)
     const total = await db.ref("system/errorRate/_all").transaction(cur => {
       const c = cur || { w: now, n: 0 };
       if (now - c.w > 60000) { c.w = now; c.n = 0; }
@@ -1766,7 +1782,20 @@ exports.reportError = onRequest({ region: "europe-west1", cors: true }, async (r
       return c;
     });
     if (!total.committed) { res.status(429).json({ ok: false }); return; }
+    const rate = await db.ref(`system/errorRate/${ipHash}`).transaction(cur => {
+      const c = cur || { w: now, n: 0 };
+      if (now - c.w > 60000) { c.w = now; c.n = 0; }
+      if (c.n >= 20) return; // перевищено ліміт — скасовуємо транзакцію
+      c.n += 1;
+      return c;
+    });
+    if (!rate.committed) { res.status(429).json({ ok: false }); return; }
     const fp = crypto.createHash("sha1").update(`${app}|${message}|${stack.split("\n").slice(0, 2).join("|")}`).digest("hex").slice(0, 16);
+    // Різних помилок зберігаємо до 500: далі лише лічильники вже відомих, щоб сторонній не роздув базу
+    if (!(await db.ref(`system/errorLog/${fp}/last`).get()).exists()) {
+      const n = Object.keys((await db.ref("system/errorLog").orderByKey().limitToFirst(500).get()).val() || {}).length;
+      if (n >= 500) { res.status(200).json({ ok: true }); return; }
+    }
     await db.ref(`system/errorLog/${fp}`).transaction(cur => (
       cur
         ? { ...cur, count: (cur.count || 1) + 1, last: now, version, url, ua }
@@ -1797,9 +1826,12 @@ exports.calendarLink = onRequest({ region: "europe-west1", cors: true }, async (
     const tokRef = db.ref(`users/${uid}/calToken`);
     const old = (await tokRef.get()).val();
     if (old && TOKEN_RE.test(old) && b.reset !== true) { res.status(200).json({ ok: true, token: old }); return; }
-    const token = newCalToken();
-    const upd = { [`calFeeds/${token}`]: uid, [`users/${uid}/calToken`]: token };
-    if (old && TOKEN_RE.test(old)) upd[`calFeeds/${old}`] = null; // старе посилання перестає працювати
+    // Транзакція: два запити одночасно (запит наперед + натискання) отримують один і той самий токен
+    const fresh = newCalToken();
+    const tx = await tokRef.transaction((cur) => (cur && TOKEN_RE.test(cur) && (b.reset !== true || cur !== old) ? cur : fresh));
+    const token = tx.snapshot.val();
+    const upd = { [`calFeeds/${token}`]: uid };
+    if (old && TOKEN_RE.test(old) && old !== token) upd[`calFeeds/${old}`] = null; // старе посилання перестає працювати
     await db.ref().update(upd);
     res.status(200).json({ ok: true, token });
   } catch (e) {
