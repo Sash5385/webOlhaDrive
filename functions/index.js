@@ -5,6 +5,7 @@ const { onValueCreated, onValueUpdated, onValueWritten } = require("firebase-fun
 const admin = require("firebase-admin");
 const { blockRangeUpdates, restoreRangeUpdates } = require("./slotRules");
 const { computeExpectedBookingPrice, buildPricePatch, findBaseService } = require("./pricing");
+const { logBookingEdit } = require("./bookingLog");
 const { buildIcs, newCalToken, tokenFromPath, TOKEN_RE } = require("./calendarFeed");
 
 admin.initializeApp();
@@ -657,6 +658,10 @@ exports.onBookingChanged = onValueWritten(
     const time       = (after || before)?.time || "—";
     const dateUa     = fmtDay(date); // так само, як у перегляді шаблонів і в нагадуваннях
     const adminLink  = () => buildAdminLink("https://admin.olhadrive.kiev.ua", { date, time, uid, bookingId });
+
+    if (before && after && uid !== "personal" && uid !== "admin") {
+      await logBookingEdit(db, bookingId, before, after, event).catch((e) => console.error("logBookingEdit:", e));
+    }
 
     // Запис перенесено з картки-заглушки в акаунт учня (mergeStubInto) — він не новий: push не шлемо,
     // лише для активних майбутніх уроків робимо учня власником слотів.
