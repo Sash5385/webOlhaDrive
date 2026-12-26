@@ -5,6 +5,7 @@ import { ref, get, onValue, update, remove } from "firebase/database";
 import { db, auth } from "../firebase";
 import { LangContext } from "../App";
 import { APP_VERSION } from "../version.js";
+import { LogoutButton } from "../logout.jsx";
 import { UI_SCALES, readUiScale, setUiScale } from "../uiScale.js";
 import { ThemeContext, plaqueInk } from "../theme.js";
 import { UICss, useFX, useBackClose } from "../ui";
@@ -1226,6 +1227,7 @@ select{color-scheme:${isKava?"light":"dark"}}
           </div>
         );
       })()}
+      <LogoutButton/>
       <div onClick={forceUpdate} style={{textAlign:"center",padding:"8px 0 2px",color:FAINT,fontSize:13,fontWeight:600,letterSpacing:0.5,cursor:"pointer"}}>
         {APP_VERSION}
       </div>
