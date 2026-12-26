@@ -642,6 +642,13 @@ async function carryOverFields(uid, bookingId, after) {
 // uid власника слота для bookedBy: лише реальні акаунти (не особисті події адміна)
 const slotOwnerUid = (uid, b) => (uid && uid !== "personal" && uid !== "admin" && b?.status !== "personal") ? uid : null;
 
+// Хелпер: розгорнути studentTokens у список { uid, deviceId, token }
+function flattenStudentTokens(val) {
+  return Object.entries(val || {}).flatMap(([uid, devices]) =>
+    Object.entries(devices || {}).filter(([, t]) => !!t).map(([deviceId, token]) => ({ uid, deviceId, token }))
+  );
+}
+
 // Всі зміни букінгу → push адміну або клієнту + синхронізація timeslots
 exports.onBookingChanged = onValueWritten(
   { ref: "bookings/{uid}/{bookingId}", region: "europe-west1" },
@@ -1985,7 +1992,7 @@ async function runBackup(trigger) {
     const kept = all.slice(old.length);
     const list = {};
     for (const f of kept) {
-      const id = f.name.slice(BACKUP_PREFIX.length).replace(/\.json\.gz$/, "").replace(/[.#$\[\]\/]/g, "_");
+      const id = f.name.slice(BACKUP_PREFIX.length).replace(/\.json\.gz$/, "").replace(/[.#$[\]/]/g, "_");
       list[id] = { file: f.name, size: Number(f.metadata?.size) || (f.name === name ? gz.length : 0), at: Date.parse(f.metadata?.timeCreated) || t0 };
     }
     await db.ref("system/backup").update({
