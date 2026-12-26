@@ -28,15 +28,6 @@ jobs:
       - name: Rules tests (emulator)
         run: npx --yes firebase-tools@13 emulators:exec --only database --project demo-rt "node tests/rules/rules.test.mjs"
 
-      - name: Pricing tests
-        run: node functions/pricing.test.js
-
-      - name: Slot reconcile tests
-        run: node --test functions/slotReconcile.test.js
-
-      - name: Availability unit tests
-        run: npm run test:unit
-
       - name: Install dependencies
         run: npm ci
 
@@ -46,6 +37,9 @@ jobs:
       - name: Install functions dependencies
         run: npm ci
         working-directory: functions
+
+      - name: Юніт-тести (слоти, ціни, календар) — той самий набір, що й локально
+        run: npm run test:unit
 
       - name: Серверні сценарії (черга, нагадування, оплата, календар) на емуляторі
         run: npm run test:functions
