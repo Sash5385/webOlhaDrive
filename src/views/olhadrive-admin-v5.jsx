@@ -10,6 +10,7 @@ import { ref, update, get, onValue, remove, push as fbPush, runTransaction } fro
 import { useWeekWeather } from "../weather.js";
 import { WeatherIcon } from "../weatherIcon.jsx";
 import { db } from "../firebase";
+import { FreeWindowsSheet } from "../FreeWindowsSheet.jsx";
 import { cacheGet, cacheSet, cachedSnap, isDbConnected, usePendingSync, isPendingBooking } from "../offline";
 import { blockRangeUpdates, restoreRangeUpdates } from "../slotRules";
 
@@ -1084,6 +1085,7 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
   const STICKY_BG   = isLight ? "rgba(58,140,30,0.16)"   : "rgba(99,211,120,0.15)";
   const STICKY_BD   = isLight ? "rgba(58,140,30,0.65)"   : "rgba(99,211,120,0.45)";
   const [showMonthCal, setShowMonthCal] = useState(false);
+  const [showFreeWin, setShowFreeWin] = useState(false); // «Вільні вікна на тиждень» — картинка для сторіс
   // Лічильник, а не просто boolean — при кожному тапі на кнопку календар
   // монтується заново (key змінюється), навіть якщо попередній стан
   // технічно ще "відкрито" (напр. учень прогорнув сторінку і календар
@@ -4767,8 +4769,27 @@ function ScheduleView({ settings, setSettings, onSlotClick, bookings, setBooking
         }} className="neu">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>
       </button>
+      <button
+        onClick={()=>setShowFreeWin(true)}
+        title="Вільні вікна на тиждень"
+        aria-label="Вільні вікна на тиждень"
+        data-testid="free-windows-btn"
+        style={{
+          width:32, height:32, borderRadius:RAD.sm, cursor:"pointer",
+          background:`linear-gradient(135deg,color-mix(in srgb,${GREEN} 45%,${BG_DEEP}) 0%,${BG_DEEP} 100%)`,
+          border:`1px solid color-mix(in srgb,${GREEN} 35%,transparent)`,
+          display:"flex", alignItems:"center", justifyContent:"center",
+          transition:"background .15s", flexShrink:0, ...neu({GLOW,SHADE}),
+        }} className="neu">
+        {/* «поділитися» */}
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+      </button>
       </div>
     , keyPortalEl)}
+
+    {showFreeWin && (
+      <FreeWindowsSheet settings={settings} brand="OlhaDrive" link="https://olhadrive.kiev.ua" onClose={()=>setShowFreeWin(false)}/>
+    )}
 
     {showMonthCal && (
       <MonthCalendarSheet
