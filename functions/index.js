@@ -638,6 +638,37 @@ async function carryOverFields(uid, bookingId, after) {
 // uid власника слота для bookedBy: лише реальні акаунти (не особисті події адміна)
 const slotOwnerUid = (uid, b) => (uid && uid !== "personal" && uid !== "admin" && b?.status !== "personal") ? uid : null;
 
+const DEAD_TOKEN_CODES = new Set([
+  "messaging/registration-token-not-registered",
+  "messaging/invalid-registration-token",
+]);
+
+// Хелпер: розгорнути studentTokens у список { uid, deviceId, token }
+function flattenStudentTokens(val) {
+  return Object.entries(val || {}).flatMap(([uid, devices]) =>
+    Object.entries(devices || {}).filter(([, t]) => !!t).map(([deviceId, token]) => ({ uid, deviceId, token }))
+  );
+}
+
+// Хелпер: після sendEachForMulticast прибрати мертві токени (обидві копії)
+// і залогувати інші помилки — раніше результат розсилки не перевірявся взагалі.
+async function cleanupMulticast(res, batch, label) {
+  if (!res || !Array.isArray(res.responses)) return;
+  const other = {};
+  await Promise.all(res.responses.map(async (r, i) => {
+    if (r.success) return;
+    const code = r.error?.code || "unknown";
+    const t = batch[i];
+    if (DEAD_TOKEN_CODES.has(code) && t?.uid && t?.deviceId) {
+      await db.ref(`studentTokens/${t.uid}/${t.deviceId}`).remove().catch(() => {});
+      await db.ref(`users/${t.uid}/fcmTokens/${t.deviceId}`).remove().catch(() => {});
+    } else {
+      other[code] = (other[code] || 0) + 1;
+    }
+  }));
+  console.log(`${label}: ok=${res.successCount} fail=${res.failureCount}`, Object.keys(other).length ? other : "");
+}
+
 // Хелпер: розгорнути studentTokens у список { uid, deviceId, token }
 function flattenStudentTokens(val) {
   return Object.entries(val || {}).flatMap(([uid, devices]) =>
@@ -1759,6 +1790,7 @@ exports.onPushTask = onValueCreated(
         data: { title, body, url, date, time: slotsArr[0] || "" },
         webpush: { headers: WEBPUSH_HEADERS, fcmOptions: { link: url } },
       }).catch((e) => { console.error(`onPushTask send error: ${e.code} ${e.message}`); return { successCount: 0 }; });
+      await cleanupMulticast(res, batch, "onPushTask"); // мертві токени (перевстановили застосунок) — прибрати
       sentCount += res?.successCount || 0;
     }
 
