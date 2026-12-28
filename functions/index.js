@@ -669,13 +669,6 @@ async function cleanupMulticast(res, batch, label) {
   console.log(`${label}: ok=${res.successCount} fail=${res.failureCount}`, Object.keys(other).length ? other : "");
 }
 
-// Хелпер: розгорнути studentTokens у список { uid, deviceId, token }
-function flattenStudentTokens(val) {
-  return Object.entries(val || {}).flatMap(([uid, devices]) =>
-    Object.entries(devices || {}).filter(([, t]) => !!t).map(([deviceId, token]) => ({ uid, deviceId, token }))
-  );
-}
-
 // Всі зміни букінгу → push адміну або клієнту + синхронізація timeslots
 exports.onBookingChanged = onValueWritten(
   { ref: "bookings/{uid}/{bookingId}", region: "europe-west1" },
