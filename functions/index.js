@@ -31,7 +31,7 @@ async function cancelBreachNote(date, time, cancelMs) {
   const limit = Number.isFinite(Number(minH)) && minH !== null ? Number(minH) : 24;
   const hoursLeft = (kyivLocalToMs(date, time) - cancelMs) / 3600000;
   if (can === false) return "\n🚫 Скасування учнем вимкнено в налаштуваннях";
-  if (hoursLeft < limit) return `\n🚫 Скасовано за ${hoursLeft < 1 ? "<1" : Math.round(hoursLeft)} год — дозволено не пізніше ніж за ${limit} год`;
+  if (hoursLeft < limit) return `\n🚫 В обхід правил: скасовувати можна не пізніше ніж за ${limit} год до уроку`;
   return "";
 }
 function kyivLocalToMs(dateStr, timeStr) {
@@ -781,8 +781,8 @@ exports.onBookingChanged = onValueWritten(
       const breach = await cancelBreachNote(date, time, Date.now());
       if (breach) await db.ref(`bookings/${uid}/${bookingId}/cancelBreach`).set(true).catch(() => {});
       await pushAdmin(
-        breach ? "🚫 Скасовано в обхід правил" : late ? "⚠️ Пізнє скасування" : "❌ Урок скасовано",
-        `${name} · ${date} о ${time}${late && !breach ? ` · за ${hoursLeft < 1 ? "<1" : Math.round(hoursLeft)} год` : ""}${breach}`,
+        late ? "⚠️ Пізнє скасування" : breach ? "🚫 Скасовано в обхід правил" : "❌ Урок скасовано",
+        `${name} · ${date} о ${time}${late ? ` · за ${hoursLeft < 1 ? "<1" : Math.round(hoursLeft)} год` : ""}${breach}`,
         { url: adminLink() },
       );
       if (date !== "—" && time !== "—") {
