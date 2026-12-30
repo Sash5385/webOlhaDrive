@@ -38,7 +38,7 @@ const INIT_SERVICES = [
 // ─── HELPERS ────────────────────────────────────────────────────
 const fmtDur = min => {
   const h = Math.floor(min/60), m = min%60;
-  return m ? `${h}г ${m}хв` : `${h} год`;
+  return m ? (h ? `${h} год ${m} хв` : `${m} хв`) : `${h} год`;
 };
 
 function Pill({ label, color, bg }) {
